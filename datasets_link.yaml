@@ -1,0 +1,16 @@
+smartphone_interaction: 
+  download: true
+  command: uv run nemar-py download on007537 -o .
+  link: https://nemar.org/dataset/on007537
+
+matb_II_train:
+  download: false
+  link: https://zenodo.org/records/4917218
+
+matb_II_val:
+  download: false
+  link: https://zenodo.org/records/5055046
+
+arousal_decision:
+  download: false
+  link: https://uvaauas.figshare.com/articles/dataset/Raw_data_behavioral_eye-tracking_and_EEG_/31297489?file=62530507
