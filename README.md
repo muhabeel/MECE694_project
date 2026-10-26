@@ -21,18 +21,24 @@ Unzip the data so the layout is `data/P01/S1/eeg/*.set` … `data/P15/S3/eeg/*.s
 
 | Step | Command | Output |
 |---|---|---|
-| 1. Feature cache (~25 s) | `.venv/bin/python dataloader.py` | `eda/cache/spectral_features.npz` |
+| 1. Feature cache (~25 s) | `.venv/bin/python features.py` | `eda/cache/spectral_features.npz` |
 | 2. EDA | open `eda/eda.ipynb` (or `jupyter nbconvert --execute --inplace eda/eda.ipynb`) | `eda/figures/` |
-| 3. NSGA-II feature selection (~5 min on 20 cores) | `.venv/bin/python run_nsga2.py` | `results/nsga2/` |
+| 3. NSGA-II feature selection (~5 min on 20 cores) | `.venv/bin/python experiments/run_nsga2.py --dataset neuroergonomics` | `results/nsga2/neuroergonomics/` |
 
 ## Files
 
-- `dataloader.py`: loads the EEGLAB files (fixes the FT8/FT10 channel swap in session 3),
-  computes Welch band power, region × band features, per-session z-scoring.
+- `dataloader.py`: loads the EEGLAB files (fixes the FT8/FT10 channel swap in session 3).
+- `features.py`: Welch band power, region × band features, per-session z-scoring and the
+  on-disk feature cache.
+- `preprocessing.py`: dataset-independent signal preprocessing (band-pass/notch filtering,
+  re-referencing, bad-channel detection, epoching, amplitude rejection, z-scoring).
 - `algorithms.py`: from-scratch NSGA-II (non-dominated sort, crowding distance, tournament
-  selection, uniform crossover, bit-flip mutation, elitist survival), 2-D hypervolume and
-  classification metrics (accuracy, sensitivity, specificity, balanced accuracy).
-- `run_nsga2.py`: Stage 3. NSGA-II over 50 EEG features (5 regions × 5 bands, absolute
+  selection, uniform crossover, bit-flip mutation, elitist survival, Pareto-front extraction).
+- `metrics.py`: classification metrics (accuracy, sensitivity, specificity, balanced
+  accuracy) and the 2-D hypervolume of a Pareto front.
+- `plotting.py`: figures for the NSGA-II results and the shared plot style.
+- `experiments/run_nsga2.py`: Stage 3 (runs from the project root or from `experiments/`). `--dataset` picks a registered dataset, which is loaded with
+  `dataloader.py`; `run()` returns the results for use in notebooks. NSGA-II over 50 EEG features (5 regions × 5 bands, absolute
   and relative log power). Objectives: 1 − cross-session balanced accuracy (shrinkage LDA,
   train S1→test S2 and S2→S1) and the number of features. Evaluated with an outer 3-fold
   CV over subjects, followed by a final run on all subjects.
@@ -40,7 +46,7 @@ Unzip the data so the layout is `data/P01/S1/eeg/*.set` … `data/P15/S3/eeg/*.s
 
 ## Results
 
-- `results/nsga2/pareto_front_final.csv`: final Pareto front with the outer-CV estimate
+- `results/nsga2/<dataset>/pareto_front_final.csv`: final Pareto front with the outer-CV estimate
   for each subset size.
-- `results/nsga2/nsga2_results.json`: the feature subsets for Stage 4.
-- `results/nsga2/figures/`: Pareto front, convergence, selection matrix, region × band frequency.
+- `results/nsga2/<dataset>/nsga2_results.json`: the feature subsets for Stage 4.
+- `results/nsga2/<dataset>/figures/`: Pareto front, convergence, selection matrix, region × band frequency.

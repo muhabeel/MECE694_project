@@ -1,37 +1,6 @@
 """From-scratch algorithms for the project: NSGA-II for binary feature selection
-(Deb et al., 2002) and classification metrics. NumPy only."""
+(Deb et al., 2002). NumPy only. Metrics (incl. hypervolume) live in metrics.py."""
 import numpy as np
-
-
-# --------------------------------------------------------------------------- #
-# Metrics
-# --------------------------------------------------------------------------- #
-def confusion_matrix(y_true, y_pred, n_classes):
-    cm = np.zeros((n_classes, n_classes), dtype=int)
-    np.add.at(cm, (y_true, y_pred), 1)
-    return cm
-
-
-def compute_metrics(y_true, y_pred, n_classes=3):
-    """Accuracy, per-class one-vs-rest sensitivity/specificity, balanced accuracy."""
-    cm = confusion_matrix(y_true, y_pred, n_classes)
-    tp = np.diag(cm)
-    fn = cm.sum(1) - tp
-    fp = cm.sum(0) - tp
-    tn = cm.sum() - tp - fn - fp
-    sens = tp / np.maximum(tp + fn, 1)
-    spec = tn / np.maximum(tn + fp, 1)
-    return {
-        "accuracy": tp.sum() / cm.sum(),
-        "balanced_accuracy": sens.mean(),
-        "sensitivity": sens,
-        "specificity": spec,
-        "confusion_matrix": cm,
-    }
-
-
-def balanced_accuracy(y_true, y_pred, n_classes=3):
-    return compute_metrics(y_true, y_pred, n_classes)["balanced_accuracy"]
 
 
 # --------------------------------------------------------------------------- #
@@ -109,18 +78,13 @@ def repair_empty(X, rng):
     return X
 
 
-def hypervolume_2d(F, ref):
-    """Area dominated by the non-dominated points of F (minimisation) up to ref."""
-    P = F[np.all(F < ref, axis=1)]
-    if not len(P):
-        return 0.0
-    P = P[fast_non_dominated_sort(P)[0]]
-    P = P[np.argsort(P[:, 0])]
-    hv, prev_y = 0.0, ref[1]
-    for x, y in P:
-        hv += (ref[0] - x) * (prev_y - y)
-        prev_y = y
-    return hv
+def pareto_front(X, F):
+    """Rank-0 solutions of a population, one per value of the second objective
+    (e.g. subset size), sorted by that objective."""
+    idx = fast_non_dominated_sort(F)[0]
+    idx = idx[np.argsort(F[idx, 1], kind="stable")]
+    _, first = np.unique(F[idx, 1], return_index=True)
+    return X[idx[first]], F[idx[first]]
 
 
 # --------------------------------------------------------------------------- #
