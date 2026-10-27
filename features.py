@@ -90,7 +90,7 @@ def workload_features(data=None):
 # --------------------------------------------------------------------------- #
 # OLD_PIPELINE: on-disk feature cache (not used by experiments/run_nsga2.py).
 # Until commit 7500da9, `python features.py` built the cache and run_nsga2.py
-# read it through workload_features(). run_nsga2.prepare_neuroergonomics now
+# read it through workload_features(). data_preparation.prepare_neuroergonomics now
 # computes the band power in memory; the cache remains for EDA (eda/eda.ipynb).
 # --------------------------------------------------------------------------- #
 # Old pipeline: where build_feature_cache writes and load_feature_cache reads.
@@ -101,7 +101,7 @@ def _extract(subject, session, condition):
     """Per-epoch features of one recording, for build_feature_cache.
 
     Old pipeline: its 'bp' part now lives inline in
-    run_nsga2.prepare_neuroergonomics; 'region_psd', 'ptp' and 'rms' were only
+    data_preparation.prepare_neuroergonomics; 'region_psd', 'ptp' and 'rms' were only
     ever used for EDA."""
     X = load_array(subject, session, condition)
     freqs, psd = compute_psd(X)
@@ -127,7 +127,7 @@ def build_feature_cache(path=CACHE_PATH, force=False, verbose=True):
 
     Old pipeline: this was README step 1 (`python features.py`), and run_nsga2.py
     read the resulting .npz through workload_features() until commit 7500da9.
-    run_nsga2.prepare_neuroergonomics now computes the same 'bp' (sessions 1-2,
+    data_preparation.prepare_neuroergonomics now computes the same 'bp' (sessions 1-2,
     MATB conditions only) in memory, so the cache is only used for EDA.
     """
     path = Path(path)
