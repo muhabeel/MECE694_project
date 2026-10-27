@@ -1,5 +1,6 @@
 # Download every dataset in datasets_link.yaml whose download flag is true.
-# Each dataset's command runs from inside datasets/<dataset_name>.
+# Each dataset's command runs from inside datasets/<dataset_name>. A dataset whose
+# link is a Zenodo record needs no command: download_zenodo.py fetches and unzips it.
 #
 # Usage (from anywhere):  .\scripts\download_datasets.ps1
 
@@ -25,11 +26,14 @@ try {
 
     $Failed = @()
     foreach ($Line in $Entries) {
-        $Name, $Download, $Command = $Line -split "`t", 3
+        $Name, $Download, $Command, $Link = $Line -split "`t", 4
 
         if ($Download -ne "true") {
             Write-Host "[skip] $Name (download: false)"
             continue
+        }
+        if ([string]::IsNullOrWhiteSpace($Command) -and $Link -match "zenodo\.org/records?/\d+") {
+            $Command = "python `"$(Join-Path $PSScriptRoot 'download_zenodo.py')`" `"$Link`""
         }
         if ([string]::IsNullOrWhiteSpace($Command)) {
             Write-Warning "[skip] $Name has download: true but no command."
