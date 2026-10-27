@@ -3,7 +3,8 @@
 neuroergonomics: Neuroergonomics 2021 passive-BCI MATB-II EEG dataset
 (Hinss et al., 2021). load_neuroergonomics_data / load_epochs / load_array.
 
-Layout on disk: data/P{01..15}/S{1,2,3}/eeg/*.set
+Layout on disk: datasets/neuroergonomics_val/P{01..15}/S{1,2,3}/eeg/*.set
+(Zenodo 5055046, fetched by scripts/download_datasets.sh / .ps1)
   S1, S2 : alldata_sbjXX_sessN_{MATBeasy,MATBmed,MATBdiff,RS,RSraw}.set
   S3     : testset_sbjXX_sess3.set (unlabelled) + RS/RSraw
 
@@ -19,11 +20,13 @@ import numpy as np
 
 mne.set_log_level("ERROR")
 
+DATASETS_DIR = Path(__file__).resolve().parent / "datasets"
+
 # ---------------------------------------------------------------------------
 # neuroergonomics (MATB-II, Zenodo 4917218 / 5055046)
 # ---------------------------------------------------------------------------
 
-DATA_DIR = Path(__file__).resolve().parent / "data"
+DATA_DIR = DATASETS_DIR / "neuroergonomics_val"
 
 SUBJECTS = list(range(1, 16))
 SESSIONS = [1, 2, 3]
@@ -125,8 +128,6 @@ def load_neuroergonomics_data(subject, session, conditions=None, dtype=np.float3
     electrode = {i: f"EEG_{ch}" for i, ch in enumerate(CHANNELS)}
     return {"time_series": time_series, "electrode": electrode}
 
-
-DATASETS_DIR = Path(__file__).resolve().parent / "datasets"
 
 # ---------------------------------------------------------------------------
 # smartphone_interaction (NEMAR on007537 / OpenNeuro ds007537)

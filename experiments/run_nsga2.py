@@ -17,8 +17,8 @@ Protocol
   3. Baselines on all subjects: random subsets of the same size, all features,
      absolute-power only, relative-power only.
 
-Datasets are registered in DATASETS: each entry loads its data with dataloader.py,
-computes features and defines the per-subject train/test splits.
+Datasets are registered in DATASETS in data_preparation.py: each entry loads its data
+with dataloader.py, computes features and defines the per-subject train/test splits.
 
 Usage (from the project root or from experiments/):
          python experiments/run_nsga2.py --dataset neuroergonomics [--pop 100] [--gen 200] [--seed 0]
@@ -52,52 +52,12 @@ import pandas as pd
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 
 from algorithms import nsga2, pareto_front
-from dataloader import CONDITIONS, EPOCH_SAMPLES, SUBJECTS, load_neuroergonomics_data
-from features import BANDS, REGIONS, band_power, compute_psd, workload_features
+from data_preparation import DATASETS
 from metrics import balanced_accuracy, hypervolume_2d
 from plotting import plot_convergence, plot_pareto, plot_region_band, plot_selection_matrix
 
 RESULTS_DIR = PROJECT_ROOT / "results" / "nsga2"
 N_OUTER_FOLDS = 3
-
-
-# --------------------------------------------------------------------------- #
-# Datasets: name -> prepare function returning
-#   feature_names  list of str, absolute-power features first, then relative
-#   splits         {subject: [(X_train, y_train, X_test, y_test), ...]}
-#   n_classes, regions, bands
-# --------------------------------------------------------------------------- #
-def prepare_neuroergonomics(subjects=SUBJECTS):
-    """MATB-II easy/medium/difficult, sessions 1-2. Features: log absolute and
-    relative band power for 5 regions x 5 bands, z-scored per subject-session.
-    Splits: train session 1 -> test session 2, and 2 -> 1."""
-    rows, bps = [], []
-    for subject in subjects:
-        for session in (1, 2):
-            data = load_neuroergonomics_data(subject, session, conditions=list(CONDITIONS),
-                                             dtype=np.float64)
-            for condition, ts in data["time_series"].items():
-                epochs = ts.reshape(ts.shape[0], -1, EPOCH_SAMPLES).transpose(1, 0, 2)
-                freqs, psd = compute_psd(epochs)
-                bps.append(np.log10(band_power(psd, freqs)).astype(np.float32))
-                rows.append(pd.DataFrame({
-                    "subject": subject, "session": session, "condition": condition,
-                    "label": CONDITIONS[condition], "epoch": np.arange(len(epochs)),
-                }))
-    meta = pd.concat(rows, ignore_index=True)
-    meta, features = workload_features({"bp": np.concatenate(bps), "meta": meta})
-
-    by_session = {key: (features.loc[idx].to_numpy(), meta.loc[idx, "label"].to_numpy())
-                  for key, idx in meta.groupby(["subject", "session"]).groups.items()}
-    splits = {s: [(*by_session[(s, 1)], *by_session[(s, 2)]),
-                  (*by_session[(s, 2)], *by_session[(s, 1)])] for s in subjects}
-    return {"feature_names": list(features.columns), "splits": splits,
-            "n_classes": len(CONDITIONS), "regions": REGIONS, "bands": BANDS}
-
-
-DATASETS = {
-    "neuroergonomics": prepare_neuroergonomics,
-}
 
 
 # --------------------------------------------------------------------------- #
