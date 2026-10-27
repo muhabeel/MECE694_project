@@ -44,15 +44,28 @@ smartphone use followed by 5 min video viewing.
 NSGA-II feature selection (~5 min on 20 cores), from the project root or from `experiments/`:
 
 ```bash
-uv run python experiments/run_nsga2.py --dataset neuroergonomics [--pop 100] [--gen 200] [--seed 0] [--workers N]
+uv run python experiments/run_nsga2.py --dataset neuroergonomics [--outliers none|mahalanobis|knn] [--pop 100] [--gen 200] [--seed 0] [--workers N]
 ```
 
 Features are computed in memory by `data_preparation.py`, so no feature-cache step is
-needed. Results go to `results/nsga2/neuroergonomics/`. From Python or a notebook:
+needed. `--outliers` removes flagged epochs from the training sessions only (test sessions
+are never touched). Results go to `results/nsga2/neuroergonomics/<outliers>/`. From Python
+or a notebook:
 
 ```python
 from experiments.run_nsga2 import run
 results = run("neuroergonomics", pop=50, gen=50)
+```
+
+**Outlier-detection comparison** (Mahalanobis-Beta, Mahalanobis-χ², k-NN top 5%, k-NN
+O_k > 1, peak amplitude): detection statistics and agreement (A), synthetic artifact
+injection (B), NSGA-II per outlier track × seed (C) and PCA / Kernel PCA / LDA
+separability before vs after NSGA-II (D). Results go to `results/outliers/`.
+
+```bash
+uv run python experiments/compare_outliers.py                    # all parts: 4 tracks x 5 seeds, pop 100, gen 100
+uv run python experiments/compare_outliers.py --parts A B        # detection only, a few minutes
+uv run python experiments/compare_outliers.py --subjects 1 2 3 --seeds 1 --pop 12 --gen 3   # quick check
 ```
 
 **EDA (optional).** `eda/eda.ipynb` reads the old on-disk feature cache. Build it first
@@ -70,7 +83,11 @@ with `uv run python features.py` (~25 s), which writes `eda/cache/spectral_featu
 - `data_preparation.py`: one prepare function per dataset (feature matrix + per-subject
   train/test splits), registered by name in `DATASETS`.
 - `preprocessing.py`: dataset-independent signal preprocessing (band-pass/notch filtering,
-  re-referencing, bad-channel detection, epoching, amplitude rejection, z-scoring).
+  re-referencing, bad-channel detection, epoching, amplitude rejection, z-scoring) and
+  label-free outlier detection on feature matrices (Mahalanobis distance with Beta or χ²
+  threshold, local k-NN outlierness, per-group application).
+- `dimensionality.py`: from-scratch PCA, Gaussian Kernel PCA and Fisher LDA
+  (fit / transform), plus the Fisher-ratio separability score.
 - `algorithms.py`: from-scratch NSGA-II (non-dominated sort, crowding distance, tournament
   selection, uniform crossover, bit-flip mutation, elitist survival, Pareto-front extraction).
 - `metrics.py`: classification metrics (accuracy, sensitivity, specificity, balanced
@@ -82,8 +99,11 @@ with `uv run python features.py` (~25 s), which writes `eda/cache/spectral_featu
   and relative log power). Objectives: 1 − cross-session balanced accuracy (shrinkage LDA,
   train S1→test S2 and S2→S1) and the number of features. Evaluated with an outer 3-fold
   CV over subjects, followed by a final run on all subjects.
+- `experiments/compare_outliers.py`: the outlier-detection comparison (parts A–D above).
 - `eda/eda.ipynb`: exploratory data analysis (local; `eda/` and `results/` are gitignored).
 - `notebooks/`: experimenting notebooks.
+- `next_steps.md`: open work (experiments to run, deferred fixes, classifier phase,
+  smartphone dataset, report notes, differences from the project plan).
 - `datasets_link.yaml`: dataset names, download flags, commands and links.
 - `scripts/download_datasets.sh` / `.ps1`: download every dataset flagged `download: true`.
 - `scripts/download_zenodo.py`: download, verify and unzip a Zenodo record (resumable).
@@ -92,7 +112,11 @@ with `uv run python features.py` (~25 s), which writes `eda/cache/spectral_featu
 
 ## Results
 
-- `results/nsga2/<dataset>/pareto_front_final.csv`: final Pareto front with the outer-CV estimate
+- `results/nsga2/<dataset>/<outliers>/pareto_front_final.csv`: final Pareto front with the outer-CV estimate
   for each subset size.
-- `results/nsga2/<dataset>/nsga2_results.json`: the feature subsets for Stage 4.
-- `results/nsga2/<dataset>/figures/`: Pareto front, convergence, selection matrix, region × band frequency.
+- `results/nsga2/<dataset>/<outliers>/nsga2_results.json`: the feature subsets for Stage 4.
+- `results/nsga2/<dataset>/<outliers>/figures/`: Pareto front, convergence, selection matrix, region × band frequency.
+- `results/outliers/A_detection/`: flag rates, agreement (Jaccard, Cohen's κ), d² vs O_k.
+- `results/outliers/B_injection/`: precision / recall / F1 per detector, artifact type and severity.
+- `results/outliers/C_nsga2/`: per-track outer-CV fronts, hypervolume and knees (mean ± SD over seeds).
+- `results/outliers/D_dimensionality/`: held-out 2-D BA and Fisher ratio (all 50 vs knee) and example projections.

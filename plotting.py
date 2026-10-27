@@ -114,3 +114,31 @@ def plot_region_band(final, outer, feature_names, regions, bands, path):
     fig.suptitle("How often each region × band feature appears on the Pareto fronts (3 outer folds + final run)",
                  x=0.01, y=1.04, ha="left", fontweight="bold")
     fig.savefig(path, bbox_inches="tight"); plt.close(fig)
+
+
+CLASS_COLORS = ["#2a78d6", "#eb6834", "#2f9e5b", "#8a5cd1", "#c43c6b"]
+
+
+def plot_projections(projections, y, class_names, path, title=None, ncols=None):
+    """Grid of 2-D scatter plots, one panel per projection.
+
+    projections : {panel title: (n_samples, 2) array}, all rows aligned with y.
+    class_names : {label: name}, e.g. {0: "easy", 1: "medium", 2: "difficult"}.
+    ncols       : panels per row (default: all in one row).
+    """
+    n = len(projections)
+    ncols = ncols or n
+    nrows = -(-n // ncols)
+    fig, axes = plt.subplots(nrows, ncols, figsize=(3.6 * ncols, 3.6 * nrows), squeeze=False)
+    for ax in axes.flat[n:]:
+        ax.set_visible(False)
+    for ax, (name, Z) in zip(axes.flat, projections.items()):
+        for (label, cname), col in zip(class_names.items(), CLASS_COLORS):
+            pts = Z[y == label]
+            ax.scatter(pts[:, 0], pts[:, 1] if Z.shape[1] > 1 else np.zeros(len(pts)),
+                       s=8, alpha=0.6, color=col, lw=0, label=cname)
+        ax.set_title(name); ax.set_xlabel("component 1"); ax.set_ylabel("component 2")
+    axes[0][0].legend(markerscale=2)
+    if title:
+        fig.suptitle(title, x=0.01, ha="left", fontweight="bold")
+    fig.tight_layout(); fig.savefig(path, bbox_inches="tight"); plt.close(fig)

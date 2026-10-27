@@ -20,11 +20,14 @@ Protocol
 Datasets are registered in DATASETS in data_preparation.py: each entry loads its data
 with dataloader.py, computes features and defines the per-subject train/test splits.
 
+Outlier tracks: --outliers mahalanobis|knn removes flagged epochs from the training
+sessions only (test sessions are never touched); 'none' keeps every epoch.
+
 Usage (from the project root or from experiments/):
-         python experiments/run_nsga2.py --dataset neuroergonomics [--pop 100] [--gen 200] [--seed 0]
+         python experiments/run_nsga2.py --dataset neuroergonomics [--outliers none] [--pop 100] [--gen 200] [--seed 0]
          python run_nsga2.py --dataset neuroergonomics ...
 Python:  from experiments.run_nsga2 import run; results = run("neuroergonomics", pop=50, gen=50)
-Outputs: results/nsga2/<dataset>/ in the project root  (CSV/JSON tables + figures/)
+Outputs: results/nsga2/<dataset>/<outliers>/ in the project root  (CSV/JSON tables + figures/)
 """
 import os
 
@@ -52,7 +55,7 @@ import pandas as pd
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 
 from algorithms import nsga2, pareto_front
-from data_preparation import DATASETS
+from data_preparation import DATASETS, DETECTORS
 from metrics import balanced_accuracy, hypervolume_2d
 from plotting import plot_convergence, plot_pareto, plot_region_band, plot_selection_matrix
 
@@ -105,25 +108,32 @@ def _search(subjects, n_features, pop, gen, seed, map_fn, tag, verbose):
 
 # --------------------------------------------------------------------------- #
 def run(dataset="neuroergonomics", pop=100, gen=200, seed=0, workers=None,
-        out_dir=None, save=True, verbose=True):
+        outliers=None, detector_kwargs=None, data=None, out_dir=None, save=True, verbose=True):
     """Run the full protocol on one dataset and return the results.
 
-    workers : number of processes (default: all cores); 1 runs in this process.
-    save    : write tables and figures to out_dir (default results/nsga2/<dataset>).
+    workers  : number of processes (default: all cores); 1 runs in this process.
+    outliers : None, 'mahalanobis' or 'knn' (see data_preparation.DETECTORS);
+               detector_kwargs override the detector's defaults.
+    data     : an already prepared dataset (DATASETS[dataset](...) output), to reuse
+               it across seeds; outliers/detector_kwargs are then taken as given.
+    save     : write tables and figures to out_dir
+               (default results/nsga2/<dataset>/<outliers or 'none'>).
 
     Returns a dict with DataFrames 'final' (Pareto front, all subjects, with the
     outer-CV estimate), 'outer' (per-fold fronts), 'cv' (outer CV per k),
     'random_baseline' and 'hypervolume'; plus 'baselines' {name: (k, BA)},
     'knee_k', 'knee_features', 'history' (final run), 'feature_names',
-    'outer_folds' and 'config'.
+    'outer_folds', 'outlier_report' and 'config'.
     """
     if dataset not in DATASETS:
         raise ValueError(f"unknown dataset {dataset!r}; choose from {sorted(DATASETS)}")
     workers = os.cpu_count() if workers is None else workers
-    config = {"dataset": dataset, "pop": pop, "gen": gen, "seed": seed, "workers": workers}
+    config = {"dataset": dataset, "pop": pop, "gen": gen, "seed": seed, "workers": workers,
+              "outliers": outliers or "none", "detector_kwargs": detector_kwargs or {}}
     t0 = time.time()
 
-    data = DATASETS[dataset]()
+    if data is None:
+        data = DATASETS[dataset](outliers=outliers, detector_kwargs=detector_kwargs)
     feature_names = data["feature_names"]
     n_features = len(feature_names)
     subjects = sorted(data["splits"])
@@ -133,6 +143,11 @@ def run(dataset="neuroergonomics", pop=100, gen=200, seed=0, workers=None,
     if verbose:
         print(f"{dataset}: {len(subjects)} subjects, {n_features} features, pop {pop}, "
               f"{gen} generations, seed {seed} (data ready in {time.time() - t0:.0f}s)")
+        if data["outlier_report"] is not None:
+            rep = data["outlier_report"]
+            print(f"outliers ({config['outliers']}): {int(rep.n_flagged.sum())} of {int(rep.n_epochs.sum())} "
+                  f"epochs flagged ({100 * rep.n_flagged.sum() / rep.n_epochs.sum():.1f}%), "
+                  "removed from training sessions only")
 
     hv_all, outer_rows = [], []
     # 'spawn' (not fork): forked workers can inherit a held lock and deadlock
@@ -195,10 +210,11 @@ def run(dataset="neuroergonomics", pop=100, gen=200, seed=0, workers=None,
         "hypervolume": pd.DataFrame(hv_all), "baselines": baselines, "knee_k": knee_k,
         "knee_features": final.loc[final.k == knee_k, "features"].iloc[0],
         "history": history, "feature_names": feature_names, "outer_folds": outer_folds,
-        "config": config,
+        "outlier_report": data["outlier_report"], "config": config,
     }
     if save:
-        save_results(results, data, Path(out_dir) if out_dir else RESULTS_DIR / dataset)
+        save_results(results, data, Path(out_dir) if out_dir else
+                     RESULTS_DIR / dataset / config["outliers"])
     if verbose:
         print_summary(results)
         print(f"done in {time.time() - t0:.0f}s")
@@ -213,6 +229,8 @@ def save_results(results, data, out):
     outer.assign(features=outer.features.map(" ".join)).to_csv(out / "pareto_front_outer_cv.csv", index=False)
     results["random_baseline"].rename_axis("k").to_csv(out / "random_subset_baseline.csv")
     results["hypervolume"].to_csv(out / "hypervolume.csv", index=False)
+    if results["outlier_report"] is not None:
+        results["outlier_report"].to_csv(out / "outlier_report.csv", index=False)
     with open(out / "nsga2_results.json", "w") as fh:
         json.dump({
             "config": results["config"] | {"outer_folds_held_out": results["outer_folds"]},
@@ -252,8 +270,11 @@ def main():
     ap.add_argument("--gen", type=int, default=200)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--workers", type=int, default=os.cpu_count())
+    ap.add_argument("--outliers", default="none", choices=["none", *sorted(DETECTORS)],
+                    help="remove outlier epochs from training sessions (test sessions are kept whole)")
     args = ap.parse_args()
-    run(args.dataset, pop=args.pop, gen=args.gen, seed=args.seed, workers=args.workers)
+    run(args.dataset, pop=args.pop, gen=args.gen, seed=args.seed, workers=args.workers,
+        outliers=None if args.outliers == "none" else args.outliers)
 
 
 if __name__ == "__main__":
