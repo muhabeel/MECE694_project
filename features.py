@@ -1,7 +1,8 @@
 """Spectral feature extraction for the MATB-II EEG dataset: Welch PSD, band power,
 region x band features, per-session z-scoring and an on-disk feature cache.
 
-Data loading lives in dataloader.py.
+Data loading lives in dataloader.py. The on-disk feature cache is kept in the
+OLD_PIPELINE section at the bottom; experiments/run_nsga2.py no longer uses it.
 """
 from pathlib import Path
 
@@ -9,9 +10,7 @@ import numpy as np
 import pandas as pd
 from scipy.signal import welch
 
-from dataloader import CHANNELS, CONDITIONS, SFREQ, load_array, recordings
-
-CACHE_PATH = Path(__file__).resolve().parent / "eda" / "cache" / "spectral_features.npz"
+from dataloader import CHANNELS, CONDITIONS, SFREQ, load_array, recordings  # load_array, recordings: OLD_PIPELINE only
 
 REGIONS = {
     "frontal": ["Fp1", "Fp2", "AF7", "AF3", "AFz", "AF4", "AF8", "F7", "F5",
@@ -52,7 +51,58 @@ def band_power(psd, freqs, bands=BANDS):
     )
 
 
+def region_band_features(bp):
+    """Average log band power within each region -> DataFrame of 25 features
+    named '<region>_<band>' (e.g. 'frontal_theta')."""
+    cols = {}
+    for region, chs in REGIONS.items():
+        idx = [CHANNELS.index(c) for c in chs]
+        for b, band in enumerate(BANDS):
+            cols[f"{region}_{band}"] = bp[:, idx, b].mean(1)
+    return pd.DataFrame(cols)
+
+
+def zscore_per_session(F, meta):
+    """z-score every feature within each subject-session, using that session's
+    task (or test) epochs only. Needs no labels, so it also applies to session 3."""
+    out = F.copy()
+    for _, idx in meta.groupby(["subject", "session"]).groups.items():
+        task = idx[meta.loc[idx, "condition"].to_numpy() != "RS"]
+        out.loc[idx] = (F.loc[idx] - F.loc[task].mean()) / F.loc[task].std()
+    return out
+
+
+def workload_features(data=None):
+    """The 50 candidate features used for feature selection: log absolute and log
+    relative power for 5 regions x 5 bands ('abs_frontal_theta', 'rel_parietal_alpha',
+    ...), z-scored per session. Returns (meta, features DataFrame).
+
+    data=None falls back to the old on-disk cache (see OLD_PIPELINE)."""
+    data = load_feature_cache() if data is None else data
+    bp = data["bp"].astype(np.float64)
+    lin = 10 ** bp
+    rel = np.log10(lin / lin.sum(-1, keepdims=True))
+    F = pd.concat([region_band_features(bp).add_prefix("abs_"),
+                   region_band_features(rel).add_prefix("rel_")], axis=1)
+    return data["meta"], zscore_per_session(F, data["meta"])
+
+
+# --------------------------------------------------------------------------- #
+# OLD_PIPELINE: on-disk feature cache (not used by experiments/run_nsga2.py).
+# Until commit 7500da9, `python features.py` built the cache and run_nsga2.py
+# read it through workload_features(). run_nsga2.prepare_neuroergonomics now
+# computes the band power in memory; the cache remains for EDA (eda/eda.ipynb).
+# --------------------------------------------------------------------------- #
+# Old pipeline: where build_feature_cache writes and load_feature_cache reads.
+CACHE_PATH = Path(__file__).resolve().parent / "eda" / "cache" / "spectral_features.npz"
+
+
 def _extract(subject, session, condition):
+    """Per-epoch features of one recording, for build_feature_cache.
+
+    Old pipeline: its 'bp' part now lives inline in
+    run_nsga2.prepare_neuroergonomics; 'region_psd', 'ptp' and 'rms' were only
+    ever used for EDA."""
     X = load_array(subject, session, condition)
     freqs, psd = compute_psd(X)
     region_idx = [[CHANNELS.index(c) for c in chs] for chs in REGIONS.values()]
@@ -74,6 +124,11 @@ def build_feature_cache(path=CACHE_PATH, force=False, verbose=True):
       region_psd (N, 5, F)   PSD averaged within each region (uV^2/Hz)
       ptp, rms   (N, 61)     peak-to-peak and RMS amplitude per channel (uV)
       freqs      (F,)
+
+    Old pipeline: this was README step 1 (`python features.py`), and run_nsga2.py
+    read the resulting .npz through workload_features() until commit 7500da9.
+    run_nsga2.prepare_neuroergonomics now computes the same 'bp' (sessions 1-2,
+    MATB conditions only) in memory, so the cache is only used for EDA.
     """
     path = Path(path)
     if path.exists() and not force:
@@ -107,45 +162,15 @@ def build_feature_cache(path=CACHE_PATH, force=False, verbose=True):
 
 
 def load_feature_cache(path=CACHE_PATH):
+    """Load the cache written by build_feature_cache.
+
+    Old pipeline: read by workload_features() when called without data, which
+    is how run_nsga2.py got its features before commit 7500da9."""
     z = np.load(path, allow_pickle=False)
     meta = pd.DataFrame({k[5:]: z[k] for k in z.files if k.startswith("meta_")})
     out = {k: z[k] for k in z.files if not k.startswith("meta_")}
     out["meta"] = meta
     return out
-
-
-def region_band_features(bp):
-    """Average log band power within each region -> DataFrame of 25 features
-    named '<region>_<band>' (e.g. 'frontal_theta')."""
-    cols = {}
-    for region, chs in REGIONS.items():
-        idx = [CHANNELS.index(c) for c in chs]
-        for b, band in enumerate(BANDS):
-            cols[f"{region}_{band}"] = bp[:, idx, b].mean(1)
-    return pd.DataFrame(cols)
-
-
-def zscore_per_session(F, meta):
-    """z-score every feature within each subject-session, using that session's
-    task (or test) epochs only. Needs no labels, so it also applies to session 3."""
-    out = F.copy()
-    for _, idx in meta.groupby(["subject", "session"]).groups.items():
-        task = idx[meta.loc[idx, "condition"].to_numpy() != "RS"]
-        out.loc[idx] = (F.loc[idx] - F.loc[task].mean()) / F.loc[task].std()
-    return out
-
-
-def workload_features(data=None):
-    """The 50 candidate features used for feature selection: log absolute and log
-    relative power for 5 regions x 5 bands ('abs_frontal_theta', 'rel_parietal_alpha',
-    ...), z-scored per session. Returns (meta, features DataFrame)."""
-    data = load_feature_cache() if data is None else data
-    bp = data["bp"].astype(np.float64)
-    lin = 10 ** bp
-    rel = np.log10(lin / lin.sum(-1, keepdims=True))
-    F = pd.concat([region_band_features(bp).add_prefix("abs_"),
-                   region_band_features(rel).add_prefix("rel_")], axis=1)
-    return data["meta"], zscore_per_session(F, data["meta"])
 
 
 if __name__ == "__main__":
