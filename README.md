@@ -15,28 +15,48 @@ smartphone use followed by 5 min video viewing.
 
 ## Setup
 
-The environment is managed with [uv](https://docs.astral.sh/uv/) (Python 3.12, pinned in
-`.python-version`; dependencies in `pyproject.toml` / `uv.lock`):
+1. **Environment.** Managed with [uv](https://docs.astral.sh/uv/) (Python 3.12, pinned in
+   `.python-version`; dependencies in `pyproject.toml` / `uv.lock`):
 
-```bash
-uv sync
-```
+   ```bash
+   uv sync
+   ```
 
-Activate it with `.venv\Scripts\Activate.ps1` (PowerShell) or `source .venv/bin/activate`
-(bash), or prefix commands with `uv run`. For Jupyter, select the `.venv` kernel.
+   Activate it with `.venv\Scripts\Activate.ps1` (PowerShell) or `source .venv/bin/activate`
+   (bash), or prefix commands with `uv run`. For Jupyter, select the `.venv` kernel.
 
-**Data.** Unzip the MATB-II data so the layout is `data/P01/S1/eeg/*.set` …
-`data/P15/S3/eeg/*.set`. Datasets listed in `datasets_link.yaml` with `download: true`
-are fetched into `datasets/<name>/` by `scripts/download_datasets.ps1` (PowerShell) or
-`scripts/download_datasets.sh` (bash).
+2. **Data.** Run from the project root, after `uv sync`:
+
+   ```bash
+   bash scripts/download_datasets.sh      # bash
+   .\scripts\download_datasets.ps1        # PowerShell
+   ```
+
+   Every dataset in `datasets_link.yaml` with `download: true` is fetched into
+   `datasets/<name>/`. A dataset whose link is a Zenodo record needs no `command`:
+   `scripts/download_zenodo.py` downloads, verifies and unzips it (rerun to resume). The
+   MATB-II data (`neuroergonomics_val`, Zenodo 5055046, ~2.7 GB) lands in
+   `datasets/neuroergonomics_val/P01/S1/eeg/*.set` … `P15/S3/eeg/*.set`, where
+   `dataloader.py` reads it.
 
 ## Run
 
-| Step | Command | Output |
-|---|---|---|
-| 1. Feature cache (~25 s) | `uv run python features.py` | `eda/cache/spectral_features.npz` |
-| 2. EDA | open `eda/eda.ipynb` | `eda/figures/` |
-| 3. NSGA-II feature selection (~5 min on 20 cores) | `uv run python experiments/run_nsga2.py --dataset neuroergonomics` | `results/nsga2/neuroergonomics/` |
+NSGA-II feature selection (~5 min on 20 cores), from the project root or from `experiments/`:
+
+```bash
+uv run python experiments/run_nsga2.py --dataset neuroergonomics [--pop 100] [--gen 200] [--seed 0] [--workers N]
+```
+
+Features are computed in memory by `data_preparation.py`, so no feature-cache step is
+needed. Results go to `results/nsga2/neuroergonomics/`. From Python or a notebook:
+
+```python
+from experiments.run_nsga2 import run
+results = run("neuroergonomics", pop=50, gen=50)
+```
+
+**EDA (optional).** `eda/eda.ipynb` reads the old on-disk feature cache. Build it first
+with `uv run python features.py` (~25 s), which writes `eda/cache/spectral_features.npz`.
 
 ## Files
 
@@ -44,8 +64,11 @@ are fetched into `datasets/<name>/` by `scripts/download_datasets.ps1` (PowerShe
   `{"time_series": {event: (N_electrodes, T)}, "electrode": {i: "<type>_<name>"}}`.
   `load_neuroergonomics_data` (EEGLAB files; fixes the FT8/FT10 channel swap in session 3)
   and `load_smartphone_interaction` (BrainVision EEG + GSR + PPG per condition).
-- `features.py`: Welch band power, region × band features, per-session z-scoring and the
-  on-disk feature cache.
+- `features.py`: Welch band power, region × band features and per-session z-scoring,
+  used by `data_preparation.py`. Its on-disk feature cache (`python features.py`) is the
+  old pipeline, kept for EDA only.
+- `data_preparation.py`: one prepare function per dataset (feature matrix + per-subject
+  train/test splits), registered by name in `DATASETS`.
 - `preprocessing.py`: dataset-independent signal preprocessing (band-pass/notch filtering,
   re-referencing, bad-channel detection, epoching, amplitude rejection, z-scoring).
 - `algorithms.py`: from-scratch NSGA-II (non-dominated sort, crowding distance, tournament
@@ -53,14 +76,19 @@ are fetched into `datasets/<name>/` by `scripts/download_datasets.ps1` (PowerShe
 - `metrics.py`: classification metrics (accuracy, sensitivity, specificity, balanced
   accuracy) and the 2-D hypervolume of a Pareto front.
 - `plotting.py`: figures for the NSGA-II results and the shared plot style.
-- `experiments/run_nsga2.py`: Stage 3 (runs from the project root or from `experiments/`). `--dataset` picks a registered dataset, which is loaded with
-  `dataloader.py`; `run()` returns the results for use in notebooks. NSGA-II over 50 EEG features (5 regions × 5 bands, absolute
+- `experiments/run_nsga2.py`: Stage 3 (runs from the project root or from `experiments/`).
+  `--dataset` picks a dataset registered in `data_preparation.py`; `run()` returns the
+  results for use in notebooks. NSGA-II over 50 EEG features (5 regions × 5 bands, absolute
   and relative log power). Objectives: 1 − cross-session balanced accuracy (shrinkage LDA,
   train S1→test S2 and S2→S1) and the number of features. Evaluated with an outer 3-fold
   CV over subjects, followed by a final run on all subjects.
-- `eda/eda.ipynb`: exploratory data analysis.
+- `eda/eda.ipynb`: exploratory data analysis (local; `eda/` and `results/` are gitignored).
 - `notebooks/`: experimenting notebooks.
-- `datasets_link.yaml` + `scripts/`: dataset links and the download scripts.
+- `datasets_link.yaml`: dataset names, download flags, commands and links.
+- `scripts/download_datasets.sh` / `.ps1`: download every dataset flagged `download: true`.
+- `scripts/download_zenodo.py`: download, verify and unzip a Zenodo record (resumable).
+- `scripts/list_datasets.py`: print `datasets_link.yaml` as tab-separated lines for the
+  download scripts.
 
 ## Results
 
