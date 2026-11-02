@@ -1,5 +1,10 @@
-"""Spectral feature extraction for the MATB-II EEG dataset: Welch PSD, band power,
-region x band features, per-session z-scoring and an on-disk feature cache.
+"""Feature extraction: Welch PSD, band power, region x band EEG features,
+per-session z-scoring, physiological (GSR / PPG) epoch features and an on-disk
+feature cache (MATB only).
+
+EEG functions default to the MATB channel order (dataloader.CHANNELS); pass
+`channels=` for other montages. Channels whose band power is NaN (e.g. bad
+channels) are left out of the region averages.
 
 Data loading lives in dataloader.py. The on-disk feature cache is kept in the
 OLD_PIPELINE section at the bottom; experiments/run_nsga2.py no longer uses it.
@@ -8,9 +13,10 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.signal import welch
+from scipy.signal import find_peaks, welch
 
 from dataloader import CHANNELS, CONDITIONS, SFREQ, load_array, recordings  # load_array, recordings: OLD_PIPELINE only
+from preprocessing import bandpass_filter
 
 REGIONS = {
     "frontal": ["Fp1", "Fp2", "AF7", "AF3", "AFz", "AF4", "AF8", "F7", "F5",
@@ -51,40 +57,108 @@ def band_power(psd, freqs, bands=BANDS):
     )
 
 
-def region_band_features(bp):
+def region_band_features(bp, channels=CHANNELS):
     """Average log band power within each region -> DataFrame of 25 features
-    named '<region>_<band>' (e.g. 'frontal_theta')."""
+    named '<region>_<band>' (e.g. 'frontal_theta'). `channels` names the channel
+    axis of bp; NaN channels (e.g. bad channels) are skipped in the average."""
     cols = {}
     for region, chs in REGIONS.items():
-        idx = [CHANNELS.index(c) for c in chs]
+        idx = [channels.index(c) for c in chs]
         for b, band in enumerate(BANDS):
-            cols[f"{region}_{band}"] = bp[:, idx, b].mean(1)
+            vals = bp[:, idx, b]
+            cols[f"{region}_{band}"] = np.nanmean(vals, 1) if np.isnan(vals).any() else vals.mean(1)
     return pd.DataFrame(cols)
 
 
 def zscore_per_session(F, meta):
     """z-score every feature within each subject-session, using that session's
-    task (or test) epochs only. Needs no labels, so it also applies to session 3."""
+    task (or test) epochs only. Needs no labels, so it also applies to session 3.
+    A feature that is constant within a session (e.g. no skin-conductance responses
+    at all) becomes 0 there instead of NaN."""
     out = F.copy()
     for _, idx in meta.groupby(["subject", "session"]).groups.items():
         task = idx[meta.loc[idx, "condition"].to_numpy() != "RS"]
-        out.loc[idx] = (F.loc[idx] - F.loc[task].mean()) / F.loc[task].std()
+        std = F.loc[task].std()
+        out.loc[idx] = (F.loc[idx] - F.loc[task].mean()) / std.where(std > 0, 1.0)
     return out
 
 
-def workload_features(data=None):
-    """The 50 candidate features used for feature selection: log absolute and log
+def workload_features(data=None, channels=CHANNELS, extra=None):
+    """The 50 EEG candidate features used for feature selection: log absolute and log
     relative power for 5 regions x 5 bands ('abs_frontal_theta', 'rel_parietal_alpha',
-    ...), z-scored per session. Returns (meta, features DataFrame).
+    ...), plus any `extra` per-epoch features (DataFrame aligned with data["meta"],
+    e.g. physiological ones), all z-scored per session. Returns (meta, features).
 
     data=None falls back to the old on-disk cache (see OLD_PIPELINE)."""
     data = load_feature_cache() if data is None else data
     bp = data["bp"].astype(np.float64)
     lin = 10 ** bp
     rel = np.log10(lin / lin.sum(-1, keepdims=True))
-    F = pd.concat([region_band_features(bp).add_prefix("abs_"),
-                   region_band_features(rel).add_prefix("rel_")], axis=1)
+    F = pd.concat([region_band_features(bp, channels).add_prefix("abs_"),
+                   region_band_features(rel, channels).add_prefix("rel_")], axis=1)
+    if extra is not None:
+        F = pd.concat([F, extra.reset_index(drop=True).set_axis(F.index)], axis=1)
     return data["meta"], zscore_per_session(F, data["meta"])
+
+
+# --------------------------------------------------------------------------- #
+# Physiological epoch features (GSR / PPG), dataset-independent
+# --------------------------------------------------------------------------- #
+def _epoch_windows(n_epochs, epoch_samples, window_samples, n_samples):
+    """(start, stop) of a window centred on every epoch, clipped to [0, n_samples)."""
+    centre = np.arange(n_epochs) * epoch_samples + epoch_samples // 2
+    start = np.clip(centre - window_samples // 2, 0, n_samples)
+    return start, np.clip(start + window_samples, 0, n_samples)
+
+
+def gsr_epoch_features(gsr, sfreq, n_epochs, epoch_s=2.0, window_s=20.0):
+    """Skin-conductance features for consecutive epochs of a GSR segment (µS).
+
+    gsr is low-pass filtered (2 Hz). gsr_scl = mean tonic level within each epoch;
+    gsr_scr_rate = skin-conductance responses per minute in a window_s window centred
+    on the epoch (clipped to the segment). SCRs are detected on the phasic component
+    (0.05-2 Hz, slow tonic drift removed) as peaks above mean + 0.02 SD of the segment
+    (Mishra et al., 2026), at least 1 s apart and with >= 0.01 µS prominence (the usual
+    minimum SCR amplitude).
+    """
+    raw = np.asarray(gsr, dtype=float)
+    x = bandpass_filter(raw, sfreq, h_freq=2.0, order=2)
+    phasic = bandpass_filter(raw, sfreq, 0.05, 2.0, order=2)
+    n_ep = int(round(epoch_s * sfreq))
+    scl = x[:n_epochs * n_ep].reshape(n_epochs, n_ep).mean(1)
+    peaks, _ = find_peaks(phasic, height=phasic.mean() + 0.02 * phasic.std(),
+                          distance=int(sfreq), prominence=0.01)
+    start, stop = _epoch_windows(n_epochs, n_ep, int(round(window_s * sfreq)), len(x))
+    count = np.searchsorted(peaks, stop) - np.searchsorted(peaks, start)
+    return pd.DataFrame({"gsr_scl": scl, "gsr_scr_rate": count / ((stop - start) / sfreq / 60)})
+
+
+def ppg_epoch_features(ppg, sfreq, n_epochs, epoch_s=2.0, window_s=20.0):
+    """Cardiac features for consecutive epochs of a PPG segment.
+
+    ppg is band-passed (0.5-8 Hz) and systolic peaks are detected (>= 0.33 s apart,
+    i.e. <= 180 bpm). In a window_s window centred on each epoch (clipped to the
+    segment): ppg_hr = 60 / mean inter-beat interval (bpm) and ppg_rmssd = RMS of
+    successive inter-beat-interval differences (ms). Intervals outside 0.33-1.5 s are
+    discarded; windows with too few beats get NaN.
+    """
+    x = bandpass_filter(np.asarray(ppg, dtype=float), sfreq, 0.5, 8.0, order=2)
+    peaks, _ = find_peaks(x, distance=int(0.33 * sfreq), prominence=0.3 * x.std())
+    ibi = np.diff(peaks) / sfreq                        # interval ending at peaks[1:]
+    ok = (ibi >= 0.33) & (ibi <= 1.5)
+    beat_t = peaks[1:]
+    n_ep = int(round(epoch_s * sfreq))
+    start, stop = _epoch_windows(n_epochs, n_ep, int(round(window_s * sfreq)), len(x))
+    hr, rmssd = np.full(n_epochs, np.nan), np.full(n_epochs, np.nan)
+    for i in range(n_epochs):
+        sel = (beat_t >= start[i]) & (beat_t < stop[i])
+        w = ibi[sel & ok]
+        if len(w) >= 2:
+            hr[i] = 60.0 / w.mean()
+        consecutive = ibi[sel][1:][ok[sel][1:] & ok[sel][:-1]] - ibi[sel][:-1][ok[sel][1:] & ok[sel][:-1]]
+        if len(consecutive) >= 2:
+            rmssd[i] = 1000 * np.sqrt(np.mean(consecutive ** 2))
+    return pd.DataFrame({"ppg_hr": hr, "ppg_rmssd": rmssd})
 
 
 # --------------------------------------------------------------------------- #

@@ -2,8 +2,10 @@
 
 Objectives (both minimised):
   f1 = 1 - balanced accuracy, averaged over each subject's train/test splits
-       (neuroergonomics: train session 1 -> test session 2 and 2 -> 1)
-  f2 = number of selected features (out of 50 region x band EEG features)
+       (neuroergonomics: train session 1 -> test session 2 and 2 -> 1;
+        smartphone_interaction: first half of each condition -> second half and back)
+  f2 = number of selected features (50 region x band EEG features, plus 4 GSR/PPG
+       features for smartphone_interaction)
 
 Classifier inside the fitness: shrinkage LDA (fast and robust; MATLAB equivalent:
 fitcdiscr with Gamma regularisation).
@@ -199,11 +201,11 @@ def run(dataset="neuroergonomics", pop=100, gen=200, seed=0, workers=None,
         rand[k] = {"mean": np.mean(accs), "std": np.std(accs)}
     rand = pd.DataFrame(rand).T
     is_abs = np.array([f.startswith("abs_") for f in feature_names])
-    baselines = {
-        f"all {n_features}": (n_features, subject_scores(np.ones(n_features, bool), subjects).mean()),
-        f"{is_abs.sum()} absolute": (int(is_abs.sum()), subject_scores(is_abs, subjects).mean()),
-        f"{(~is_abs).sum()} relative": (int((~is_abs).sum()), subject_scores(~is_abs, subjects).mean()),
-    }
+    is_rel = np.array([f.startswith("rel_") for f in feature_names])
+    groups = {"absolute": is_abs, "relative": is_rel, "physiological": ~(is_abs | is_rel)}
+    baselines = {f"all {n_features}": (n_features, subject_scores(np.ones(n_features, bool), subjects).mean())}
+    baselines |= {f"{m.sum()} {name}": (int(m.sum()), subject_scores(m, subjects).mean())
+                  for name, m in groups.items() if m.any()}
 
     results = {
         "final": final, "outer": outer, "cv": cv, "random_baseline": rand,
@@ -245,7 +247,9 @@ def save_results(results, data, out):
     feature_names = results["feature_names"]
     plot_pareto(final, outer, results["cv"], results["random_baseline"], results["baselines"],
                 results["knee_k"], len(feature_names), len(results["outer_folds"]),
-                fig_dir / "pareto_front.png")
+                fig_dir / "pareto_front.png", n_classes=data["n_classes"],
+                n_subjects=sum(len(f) for f in results["outer_folds"]),
+                eeg_only=all(f[:4] in ("abs_", "rel_") for f in feature_names))
     plot_convergence(results["history"], results["hypervolume"], fig_dir / "convergence.png")
     plot_selection_matrix(final, outer, feature_names, fig_dir / "selection_matrix.png")
     plot_region_band(final, outer, feature_names, data["regions"], data["bands"],

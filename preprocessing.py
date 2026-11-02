@@ -12,7 +12,9 @@ outliers_per_group.
 Dataset-specific pipelines are composed from these in notebooks or scripts.
 """
 import numpy as np
-from scipy.signal import butter, filtfilt, iirnotch, sosfiltfilt
+from math import gcd
+
+from scipy.signal import butter, filtfilt, iirnotch, resample_poly, sosfiltfilt
 from scipy.stats import beta, chi2
 
 
@@ -42,6 +44,14 @@ def notch_filter(x, sfreq, freq=50.0, harmonics=True, quality=30.0):
         b, a = iirnotch(f, quality, fs=sfreq)
         x = filtfilt(b, a, x, axis=-1)
     return x
+
+
+def resample(x, sfreq, new_sfreq):
+    """Resample along the last axis from sfreq to new_sfreq (polyphase FIR with
+    built-in anti-aliasing low-pass). Both rates must be integers."""
+    up, down = int(new_sfreq), int(sfreq)
+    g = gcd(up, down)
+    return resample_poly(x, up // g, down // g, axis=-1)
 
 
 # --------------------------------------------------------------------------- #
