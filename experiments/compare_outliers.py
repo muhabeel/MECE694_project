@@ -16,10 +16,11 @@ Parts (results/outliers/<dataset>/<part>/):
   B_injection    synthetic artifacts (blink, muscle, flat channels) at three severities
                  injected into a known random 5% of raw epochs per subject-session; features
                  recomputed; precision / recall / F1 of every detector.
-  C_nsga2        NSGA-II (experiments/run_nsga2.run) for each track in NSGA_TRACKS x seeds.
+  C_nsga2/<classifier>  NSGA-II (experiments/run_nsga2.run, --classifier, default lda) for each
+                 track in NSGA_TRACKS x seeds.
                  Flagged epochs leave the TRAINING part only (session / half); test parts are fixed.
                  Outer-CV BA per k and final-run hypervolume, mean +- SD over seeds.
-  D_dimensionality  PCA / Kernel PCA / LDA fitted on the (cleaned) training part and
+  D_dimensionality/<classifier>  PCA / Kernel PCA / LDA fitted on the (cleaned) training part and
                  applied to the fixed test part, all features vs each seed's NSGA-II
                  knee subset. Separability: 2-D held-out BA (nearest class mean) and
                  Fisher ratio. Uses part C's knees (re-read from disk if C is not rerun).
@@ -58,7 +59,11 @@ from dimensionality import PCA, LDA, KernelPCA, fisher_ratio
 from experiments.run_nsga2 import run
 from features import BANDS, REGIONS, workload_features
 from metrics import balanced_accuracy
-from plotting import CLASS_COLORS, INK, INK2, MUTED, plot_projections
+from classifiers import CLASSIFIERS
+from comparison_plots import plot_outlier_tracks
+from plotting import (DATASET_LABELS, DOUBLE, INK, INK2, MUTED, SEQUENTIAL_CMAP, SURFACE, band_handle,
+                      chance_line, classifier_style, finish, line_handle, percent_axis, plot_projections,
+                      save_figure, track_style)
 from preprocessing import bandpass_filter, knn_outlierness, mahalanobis_distance
 
 OUT = PROJECT_ROOT / "results" / "outliers"
@@ -232,33 +237,48 @@ def part_a(features, meta, amp, out):
         out / "flags_per_epoch.csv", index=False)
 
     # Figure 1: flag rate per subject-session for each option
-    fig, ax = plt.subplots(figsize=(9, 3.8))
-    for i, o in enumerate(flags):
-        v = per_session.loc[per_session.option == o, "pct_flagged"]
-        ax.scatter(np.full(len(v), i) + np.random.default_rng(i).uniform(-0.15, 0.15, len(v)), v,
-                   s=14, color=CLASS_COLORS[i % len(CLASS_COLORS)], alpha=0.7, lw=0)
-        ax.hlines(v.mean(), i - 0.3, i + 0.3, color=INK, lw=1.5)
-    ax.axhline(100 * RATE, color=INK2, ls="--", lw=1)
-    ax.set_xticks(range(len(flags)), list(flags), rotation=15)
-    ax.set_ylabel("% epochs flagged per subject-session"); ax.set_title("Flag rates (bar = mean)")
-    fig.tight_layout(); fig.savefig(out / "flag_rates.png", bbox_inches="tight"); plt.close(fig)
-
-    # Figure 2: Jaccard agreement matrix
     names = list(flags)
-    J = np.eye(len(names))
+    fig, ax = plt.subplots(figsize=(DOUBLE, 2.7))
+    for i, o in enumerate(names):
+        st = track_style(o)
+        v = per_session.loc[per_session.option == o, "pct_flagged"]
+        ax.scatter(np.full(len(v), i) + np.random.default_rng(i).uniform(-0.16, 0.16, len(v)), v,
+                   s=11, color=st["color"], marker=st["marker"], alpha=0.65, lw=0)
+        ax.hlines(v.mean(), i - 0.3, i + 0.3, color=INK, lw=1.6)
+    ax.axhline(100 * RATE, color=INK2, ls=(0, (4, 3)), lw=0.9)
+    ax.annotate(f"nominal {100 * RATE:.0f}%", (0.995, 100 * RATE), xycoords=("axes fraction", "data"),
+                xytext=(0, 2), textcoords="offset points", ha="right", va="bottom", fontsize=7, color=INK2)
+    ax.set_xticks(range(len(names)), [track_style(o)["label"].replace(" (", "\n(") for o in names], fontsize=7)
+    ax.grid(axis="x", visible=False)
+    ax.set_ylabel("% of epochs flagged")
+    percent_axis(ax)
+    save_figure(finish(fig, "Outlier flag rates per subject-session",
+                       "Dots: one subject-session. Bar: mean. Detectors run within each subject-session, "
+                       "without labels.", [line_handle(INK, "mean over subject-sessions", lw=1.6)]),
+                out / "flag_rates")
+
+    # Figure 2: Jaccard agreement matrix (lower triangle)
+    J = np.full((len(names), len(names)), np.nan)
     for r in pairs.itertuples():
-        i, j = names.index(r.a), names.index(r.b)
-        J[i, j] = J[j, i] = r.jaccard
-    fig, ax = plt.subplots(figsize=(5.6, 4.8))
-    im = ax.imshow(J, cmap="Blues", vmin=0, vmax=1)
-    ax.set_xticks(range(len(names)), names, rotation=35, ha="right"); ax.set_yticks(range(len(names)), names)
-    for i in range(len(names)):
-        for j in range(len(names)):
-            ax.text(j, i, f"{J[i, j]:.2f}", ha="center", va="center",
-                    color="white" if J[i, j] > 0.6 else INK, fontsize=8)
-    ax.grid(False); fig.colorbar(im, ax=ax, shrink=0.8, label="Jaccard index")
-    ax.set_title("Agreement between detectors")
-    fig.tight_layout(); fig.savefig(out / "agreement_jaccard.png", bbox_inches="tight"); plt.close(fig)
+        i, j = sorted([names.index(r.a), names.index(r.b)], reverse=True)
+        J[i, j] = r.jaccard
+    fig, ax = plt.subplots(figsize=(4.6, 3.8))
+    im = ax.imshow(J[1:, :-1], cmap=SEQUENTIAL_CMAP, vmin=0, vmax=1)
+    labels = [track_style(o)["label"] for o in names]
+    ax.set_xticks(range(len(names) - 1), labels[:-1], rotation=35, ha="right", fontsize=7)
+    ax.set_yticks(range(len(names) - 1), labels[1:], fontsize=7)
+    for (i, j), v in np.ndenumerate(J[1:, :-1]):
+        if np.isfinite(v):
+            ax.text(j, i, f"{v:.2f}", ha="center", va="center", fontsize=7,
+                    color=SURFACE if v > 0.6 else INK)
+    ax.grid(False)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    cb = fig.colorbar(im, ax=ax, shrink=0.8)
+    cb.outline.set_visible(False)
+    cb.set_label("Jaccard index (shared flags / union)", fontsize=7, color=INK2)
+    save_figure(finish(fig, "Agreement between detectors", "1 = flag exactly the same epochs, 0 = no overlap."),
+                out / "agreement_jaccard")
 
     # Figure 3: Mahalanobis d^2 vs k-NN O_k, coloured by which detector flags the epoch
     X = features.to_numpy()
@@ -266,14 +286,17 @@ def part_a(features, meta, amp, out):
     for idx in meta.groupby(["subject", "session"]).indices.values():
         d2[idx], ok[idx] = mahalanobis_distance(X[idx]), knn_outlierness(X[idx], k=5)
     m, k = flags["mahalanobis_beta"], flags["knn_top5"]
-    fig, ax = plt.subplots(figsize=(6.4, 4.8))
-    for sel, name, col in [(~m & ~k, "neither", MUTED), (m & ~k, "Mahalanobis only", CLASS_COLORS[0]),
-                           (~m & k, "k-NN only", CLASS_COLORS[1]), (m & k, "both", INK)]:
-        ax.scatter(d2[sel], ok[sel], s=7, alpha=0.6, color=col, lw=0, label=f"{name} ({sel.sum()})")
+    fig, ax = plt.subplots(figsize=(4.8, 3.8))
+    groups = [(~m & ~k, "neither", MUTED), (m & ~k, "Mahalanobis only", track_style("mahalanobis_beta")["color"]),
+              (~m & k, "k-NN only", track_style("knn_top5")["color"]), (m & k, "both", INK)]
+    for sel, name, col in groups:
+        ax.scatter(d2[sel], ok[sel], s=6, alpha=0.6, color=col, lw=0)
     ax.set_xscale("log"); ax.set_yscale("log")
-    ax.set_xlabel("Mahalanobis d² (within subject-session)"); ax.set_ylabel("k-NN outlierness O_k (k=5)")
-    ax.set_title("mahalanobis_beta vs knn_top5"); ax.legend(markerscale=2)
-    fig.tight_layout(); fig.savefig(out / "d2_vs_Ok.png", bbox_inches="tight"); plt.close(fig)
+    ax.set_xlabel("Mahalanobis d² (within subject-session)"); ax.set_ylabel("k-NN outlierness Oₖ (k = 5)")
+    handles = [line_handle(col, f"{name} ({sel.sum()})", "o", ls="") for sel, name, col in groups]
+    save_figure(finish(fig, "Mahalanobis (Beta) vs k-NN (top 5%)",
+                       "Each dot is one epoch; colour = which detector flags it.", handles, ncol=2),
+                out / "d2_vs_Ok")
 
     print("\n[A] flag rates:\n" + rates.round(2).to_string(index=False))
     print("\n[A] agreement:\n" + pairs.round(3).to_string(index=False))
@@ -303,22 +326,28 @@ def part_b(raw, out):
     res.to_csv(out / "injection_detection.csv", index=False)
 
     detectors = list(dict.fromkeys(res.detector))
-    fig, axes = plt.subplots(3, len(ARTIFACTS), figsize=(4.2 * len(ARTIFACTS), 9), sharey="row")
+    fig, axes = plt.subplots(3, len(ARTIFACTS), figsize=(DOUBLE, 5.4), sharey=True, sharex=True)
     for j, artifact in enumerate(ARTIFACTS):
         for i, metric in enumerate(["recall", "precision", "f1"]):
             ax = axes[i, j]
-            for d, col in zip(detectors, CLASS_COLORS):
+            for d in detectors:
+                st = track_style(d)
                 r = res[(res.artifact == artifact) & (res.detector == d)].set_index("severity").loc[list(SEVERITIES)]
-                ax.plot(list(SEVERITIES), r[metric], "-o", color=col, ms=4, label=d)
-            ax.set_ylim(-0.03, 1.03)
+                ax.plot(list(SEVERITIES), r[metric] * 100, color=st["color"], marker=st["marker"], ms=4, lw=1.4)
+            ax.set_ylim(-3, 103)
+            percent_axis(ax)
             if i == 0:
-                ax.set_title(f"{artifact}")
+                ax.set_title(f"{artifact} artifact")
             if j == 0:
-                ax.set_ylabel(metric)
-    axes[0, 0].legend(fontsize=7)
-    fig.suptitle(f"Detection of injected artifacts ({100 * RATE:.0f}% of epochs per subject-session); "
-                 "severity: blink/muscle = x channel SD, flat = channels", x=0.01, ha="left", fontweight="bold")
-    fig.tight_layout(); fig.savefig(out / "injection_detection.png", bbox_inches="tight"); plt.close(fig)
+                ax.set_ylabel({"f1": "F1 score"}.get(metric, metric))
+            if i == 2:
+                ax.set_xlabel("severity")
+    handles = [line_handle(track_style(d)["color"], track_style(d)["label"], track_style(d)["marker"])
+               for d in detectors]
+    save_figure(finish(fig, "Detection of synthetic artifacts",
+                       f"Artifacts injected into a known random {100 * RATE:.0f}% of epochs per subject-session. "
+                       "Severity: blink / muscle amplitude in channel SDs, flat = number of channels.",
+                       handles, ncol=3), out / "injection_detection")
     print("\n[B] F1 by detector, artifact and severity:\n"
           + res.pivot_table(index="detector", columns=["artifact", "severity"], values="f1").round(2).to_string())
     return res
@@ -327,7 +356,7 @@ def part_b(raw, out):
 # --------------------------------------------------------------------------- #
 # C. NSGA-II per track x seed
 # --------------------------------------------------------------------------- #
-def part_c(dataset, features, meta, subjects, tracks, seeds, pop, gen, workers, out):
+def part_c(dataset, features, meta, subjects, tracks, seeds, pop, gen, workers, out, classifier="lda"):
     out.mkdir(parents=True, exist_ok=True)
     spec = DATASET_SPECS[dataset]
     base = {"feature_names": list(features.columns), "n_classes": len(spec["class_names"]),
@@ -342,7 +371,7 @@ def part_c(dataset, features, meta, subjects, tracks, seeds, pop, gen, workers, 
         method, overrides = (None, None) if track == "none" else OPTIONS[track]
         for seed in seeds:
             t0 = time.time()
-            r = run(dataset, pop=pop, gen=gen, seed=seed, workers=workers, outliers=method,
+            r = run(dataset, classifier=classifier, pop=pop, gen=gen, seed=seed, workers=workers, outliers=method,
                     detector_kwargs=overrides, data=data, save=False, verbose=False)
             tag = {"track": track, "seed": seed}
             fronts.append(r["final"].assign(**tag, features=r["final"].features.map(" ".join)))
@@ -377,23 +406,9 @@ def part_c(dataset, features, meta, subjects, tracks, seeds, pop, gen, workers, 
         final_hv_mean=("final_hypervolume", "mean"), final_hv_sd=("final_hypervolume", "std"))
     summary.to_csv(out / "summary.csv")
 
-    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(13, 4.6), gridspec_kw={"width_ratios": [2.2, 1]})
-    for track, col in zip(tracks, CLASS_COLORS):
-        g = by_k[(by_k.track == track) & (by_k["count"] == len(seeds))]
-        ax.plot(g.k, g["mean"] * 100, "-o", ms=3.5, color=col, label=track)
-        ax.fill_between(g.k, (g["mean"] - g["std"].fillna(0)) * 100, (g["mean"] + g["std"].fillna(0)) * 100,
-                        color=col, alpha=0.15, lw=0)
-    ax.axhline(100 / base["n_classes"], color=INK2, ls="--", lw=1)
-    ax.set_xlabel("number of selected features"); ax.set_ylabel("outer-CV balanced accuracy (%)")
-    ax.set_title(f"Outer-CV Pareto fronts (mean ± SD over {len(seeds)} seeds; sizes found by every seed)")
-    ax.legend()
-    for i, (track, col) in enumerate(zip(tracks, CLASS_COLORS)):
-        v = knees.loc[knees.track == track, "final_hypervolume"]
-        ax2.scatter(np.full(len(v), i), v, color=col, s=22, lw=0)
-        ax2.hlines(v.mean(), i - 0.3, i + 0.3, color=INK, lw=1.5)
-    ax2.set_xticks(range(len(tracks)), tracks, rotation=20)
-    ax2.set_ylabel("final-run hypervolume"); ax2.set_title("Hypervolume per seed (bar = mean)")
-    fig.tight_layout(); fig.savefig(out / "nsga2_tracks.png", bbox_inches="tight"); plt.close(fig)
+    title = (f"{DATASET_LABELS.get(dataset, dataset)} · outlier removal before NSGA-II "
+             f"({classifier_style(classifier)['label']})")
+    save_figure(plot_outlier_tracks(by_k, knees, len(seeds), title=title), out / "outlier_tracks")
     print("\n[C] summary per track:\n" + summary.round(4).to_string())
     return knees
 
@@ -448,26 +463,38 @@ def part_d(dataset, features, meta, subjects, knees, out, example_subject=None):
         n_features_mean=("n_features", "mean")).reset_index()
     summary.to_csv(out / "dr_separability_summary.csv", index=False)
 
-    # Summary figure: held-out 2-D BA and Fisher ratio, all features vs knee, per method and track
+    # Summary figure: all features (hollow) -> NSGA-II knee (filled), per method and track
     tracks = list(dict.fromkeys(summary.track))
-    fig, axes = plt.subplots(1, 2, figsize=(13, 4.2))
-    for ax, metric, label in [(axes[0], "ba_2d", "held-out 2-D balanced accuracy"),
-                              (axes[1], "fisher", "held-out Fisher ratio")]:
-        width = 0.8 / len(tracks)
-        for i, (track, col) in enumerate(zip(tracks, CLASS_COLORS)):
-            for j, fs in enumerate([all_name, "NSGA-II knee"]):
-                g = summary[(summary.track == track) & (summary.feature_set == fs)].set_index("method").loc[["PCA", "KPCA", "LDA"]]
-                x = np.arange(3) * 2 + j + i * width - 0.4
-                ax.bar(x, g[f"{metric}_mean"], width, yerr=g[f"{metric}_sd"], color=col,
-                       alpha=0.45 if j == 0 else 1.0, error_kw={"lw": 0.6}, label=track if j else None)
-        ax.set_xticks([0.5, 2.5, 4.5], ["PCA", "KPCA", "LDA"])
-        ax.set_ylabel(label); ax.grid(axis="x", visible=False)
-        ax.set_title(f"{label}  (light = {all_name}, solid = knee)")
+    methods = ["PCA", "KPCA", "LDA"]
+    fig, axes = plt.subplots(1, 2, figsize=(DOUBLE, 2.9))
+    width = 0.7 / len(tracks)
+    for ax, metric, label in [(axes[0], "ba_2d", "2-D balanced accuracy (held-out)"),
+                              (axes[1], "fisher", "Fisher ratio (held-out)")]:
+        scale = 100 if metric == "ba_2d" else 1
+        for i, track in enumerate(tracks):
+            st = track_style(track)
+            g = summary[summary.track == track].set_index(["method", "feature_set"])[f"{metric}_mean"] * scale
+            for m_i, method in enumerate(methods):
+                x = m_i + (i - (len(tracks) - 1) / 2) * width
+                a, b = g.get((method, all_name), np.nan), g.get((method, "NSGA-II knee"), np.nan)
+                ax.plot([x, x], [a, b], color=st["color"], lw=1.2)
+                ax.plot(x, a, st["marker"], color=st["color"], mfc=SURFACE, ms=4.5)
+                ax.plot(x, b, st["marker"], color=st["color"], ms=4.5)
+        ax.set_xticks(range(len(methods)), ["PCA", "Kernel PCA", "LDA"])
+        ax.set_xlim(-0.6, len(methods) - 0.4)
+        ax.grid(axis="x", visible=False)
+        ax.set_title(label)
         if metric == "ba_2d":
-            ax.axhline(1 / n_classes, color=INK2, ls="--", lw=1)
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=len(tracks),
-               bbox_to_anchor=(0.5, 1.07), fontsize=9)
-    fig.tight_layout(); fig.savefig(out / "dr_separability.png", bbox_inches="tight"); plt.close(fig)
+            chance_line(ax, n_classes)
+            percent_axis(ax)
+    handles = [line_handle(track_style(t)["color"], track_style(t)["label"], track_style(t)["marker"], ls="")
+               for t in tracks]
+    handles += [line_handle(INK2, f"all {len(names)} features", "o", ls="", mfc=SURFACE),
+                line_handle(INK2, "NSGA-II knee subset", "o", ls="")]
+    save_figure(finish(fig, "Class separability in 2-D: all features vs NSGA-II knee",
+                       "Projection fitted on the (cleaned) training part, applied to the untouched test part. "
+                       "Mean over subjects and both directions.", handles, ncol=3),
+                out / "dr_separability")
 
     # Example scatter grids: one subject, train S1 -> test S2, first seed's knee
     s = example_subject or subjects[0]
@@ -480,7 +507,7 @@ def part_d(dataset, features, meta, subjects, knees, out, example_subject=None):
         for fs_name, cols in [(all_name, list(range(len(names)))), (f"knee ({len(knee_cols)})", knee_cols)]:
             for method in ("PCA", "KPCA", "LDA"):
                 panels[f"{method}, {fs_name}"] = project(method, X[itr][:, cols], y[itr], X[ite][:, cols])[1]
-        plot_projections(panels, y[ite], spec["class_names"], out / f"projections_S{s:02d}_{track}.png",
+        plot_projections(panels, y[ite], spec["class_names"], out / f"projections_S{s:02d}_{track}",
                          ncols=3, title=f"Subject {s}, {track}: fitted on {split_col} 1 (cleaned), "
                                         f"{split_col} 2 projected")
     print("\n[D] separability summary:\n" + summary.round(3).to_string(index=False))
@@ -498,6 +525,8 @@ def main():
     ap.add_argument("--pop", type=int, default=100)
     ap.add_argument("--gen", type=int, default=100)
     ap.add_argument("--workers", type=int, default=os.cpu_count())
+    ap.add_argument("--classifier", default="lda", choices=list(CLASSIFIERS),
+                    help="classifier inside the NSGA-II fitness (parts C and D)")
     ap.add_argument("--out", type=Path, default=None, help="default: results/outliers/<dataset>")
     args = ap.parse_args()
     args.subjects = args.subjects or list(DATASET_SPECS[args.dataset]["subjects"])
@@ -520,15 +549,16 @@ def main():
     knees = None
     if "C" in parts:
         knees = part_c(args.dataset, features, meta, args.subjects, args.tracks, range(args.seeds),
-                       args.pop, args.gen, args.workers, out / "C_nsga2")
+                       args.pop, args.gen, args.workers, out / "C_nsga2" / args.classifier,
+                       classifier=args.classifier)
     if "D" in parts:
         if knees is None:
-            path = out / "C_nsga2" / "knees.csv"
+            path = out / "C_nsga2" / args.classifier / "knees.csv"
             if not path.exists():
                 sys.exit(f"Part D needs part C's knees ({path}); run with --parts C D first.")
             knees = pd.read_csv(path)
             knees = knees[knees.track.isin(args.tracks)]
-        part_d(args.dataset, features, meta, args.subjects, knees, out / "D_dimensionality")
+        part_d(args.dataset, features, meta, args.subjects, knees, out / "D_dimensionality" / args.classifier)
     print(f"\ndone in {time.time() - t0:.0f}s -> {out}")
 
 

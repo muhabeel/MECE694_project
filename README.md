@@ -47,20 +47,45 @@ Classification is within subject: first half of each condition → second half a
 
 ## Run
 
-NSGA-II feature selection (~5 min on 20 cores), from the project root or from `experiments/`:
+Every classifier is registered by name in `classifiers.py` (`lda`, `mlp`, `svm`, `rbf`)
+and selected with `--classifier`, the same way datasets and outlier detectors are.
+
+**1. NSGA-II feature selection** with a classifier inside the fitness, from the project root
+or from `experiments/`. Pop / gen default to the classifier's budget (LDA 100/200, SVM and
+RBF 100/100, MLP 40/50); about 5 min (LDA) to 30 min (MLP) on 20 cores for MATB:
 
 ```bash
-uv run python experiments/run_nsga2.py --dataset neuroergonomics|smartphone_interaction [--outliers none|mahalanobis|knn] [--pop 100] [--gen 200] [--seed 0] [--workers N]
+uv run python experiments/run_nsga2.py --dataset neuroergonomics|smartphone_interaction \
+    [--classifier lda|mlp|svm|rbf] [--outliers none|mahalanobis|knn] [--pop P] [--gen G] \
+    [--seed 0] [--workers N] [--subjects 1 2 3]
 ```
 
 Features are computed in memory by `data_preparation.py`, so no feature-cache step is
 needed. `--outliers` removes flagged epochs from the training part of each split only
 (test sessions / halves are never touched). Results go to
-`results/nsga2/<dataset>/<outliers>/`. From Python or a notebook:
+`results/nsga2/<dataset>/<outliers>/<classifier>_seed<seed>/`. From Python or a notebook:
 
 ```python
 from experiments.run_nsga2 import run
-results = run("neuroergonomics", pop=50, gen=50)
+results = run("neuroergonomics", classifier="svm", pop=50, gen=50)
+```
+
+**2. Classifier benchmark** (Stage 4) on the subsets of finished NSGA-II runs. For every
+outer fold it takes all features, the minimum-error subset and the sparse subset (fewest
+features within 5% of the minimum error) from that fold's front, tunes each classifier's
+grid on the fold's selection subjects, and tests on its held-out subjects. Paired Wilcoxon
+tests (Holm) compare the classifiers. `--selectors` lists the NSGA-II runs to use:
+
+```bash
+uv run python experiments/benchmark_classifiers.py --dataset neuroergonomics --selectors lda svm \
+    [--classifiers lda mlp svm rbf] [--outliers none] [--seed 0]
+```
+
+**3. Figures.** Every run writes its own figures. To redraw all figures from saved results
+(nothing is recomputed) and draw the cross-run comparisons:
+
+```bash
+uv run python experiments/make_figures.py [--dataset neuroergonomics]
 ```
 
 **Outlier-detection comparison** (Mahalanobis-Beta, Mahalanobis-χ², k-NN top 5%, k-NN
@@ -73,6 +98,7 @@ uv run python experiments/compare_outliers.py                    # MATB, all par
 uv run python experiments/compare_outliers.py --dataset smartphone_interaction
 uv run python experiments/compare_outliers.py --parts A B        # detection only, a few minutes
 uv run python experiments/compare_outliers.py --subjects 1 2 3 --seeds 1 --pop 12 --gen 3   # quick check
+uv run python experiments/compare_outliers.py --parts C D --classifier svm   # NSGA-II tracks with SVM
 ```
 
 **EDA (optional).** `eda/eda.ipynb` reads the old on-disk feature cache. Build it first
@@ -102,14 +128,25 @@ with `uv run python features.py` (~25 s), which writes `eda/cache/spectral_featu
   selection, uniform crossover, bit-flip mutation, elitist survival, Pareto-front extraction).
 - `metrics.py`: classification metrics (accuracy, sensitivity, specificity, balanced
   accuracy) and the 2-D hypervolume of a Pareto front.
-- `plotting.py`: figures for the NSGA-II results and the shared plot style.
+- `classifiers.py`: classifier registry `CLASSIFIERS` (LDA, MLP, kernel SVM, RBF network)
+  with default parameters, tuning grids and NSGA-II budgets; `make_classifier(name, **params)`,
+  `param_grid(name)`; the from-scratch `RBFNetwork` (k-means centres, pseudo-inverse weights).
+- `evaluation.py`: `score_splits`, the train/test scoring shared by NSGA-II and the benchmark
+  (per-subject BA, or with `detail=True` accuracy, sensitivity, specificity, confusion matrix,
+  fit time).
+- `plotting.py`: the shared figure style (fixed colour + marker per classifier / outlier track,
+  PNG + PDF output, report-width sizes) and the per-run NSGA-II figures.
+- `comparison_plots.py`: cross-run figures (fronts by classifier, classifier benchmark,
+  confusion matrices, sensitivity / specificity, accuracy vs cost, outlier tracks).
 - `experiments/run_nsga2.py`: Stage 3 (runs from the project root or from `experiments/`).
   `--dataset` picks a dataset registered in `data_preparation.py`; `run()` returns the
   results for use in notebooks. NSGA-II over 50 EEG features (5 regions × 5 bands, absolute
   and relative log power; plus 4 GSR/PPG features for smartphone_interaction). Objectives:
-  1 − held-out balanced accuracy (shrinkage LDA; MATB: train S1→test S2 and back;
+  1 − held-out balanced accuracy (`--classifier`, default shrinkage LDA; MATB: train S1→test S2 and back;
   smartphone: first half → second half and back) and the number of features. Evaluated
   with an outer 3-fold CV over subjects, followed by a final run on all subjects.
+- `experiments/benchmark_classifiers.py`: Stage 4, the classifier benchmark (above).
+- `experiments/make_figures.py`: redraws every figure from `results/`.
 - `experiments/compare_outliers.py`: the outlier-detection comparison (parts A–D above).
 - `eda/eda.ipynb`: exploratory data analysis (local; `eda/` and `results/` are gitignored).
 - `notebooks/`: experimenting notebooks.
@@ -123,11 +160,26 @@ with `uv run python features.py` (~25 s), which writes `eda/cache/spectral_featu
 
 ## Results
 
-- `results/nsga2/<dataset>/<outliers>/pareto_front_final.csv`: final Pareto front with the outer-CV estimate
-  for each subset size.
-- `results/nsga2/<dataset>/<outliers>/nsga2_results.json`: the feature subsets for Stage 4.
-- `results/nsga2/<dataset>/<outliers>/figures/`: Pareto front, convergence, selection matrix, region × band frequency.
-- `results/outliers/<dataset>/A_detection/`: flag rates, agreement (Jaccard, Cohen's κ), d² vs O_k.
-- `results/outliers/<dataset>/B_injection/`: precision / recall / F1 per detector, artifact type and severity.
-- `results/outliers/<dataset>/C_nsga2/`: per-track outer-CV fronts, hypervolume and knees (mean ± SD over seeds).
-- `results/outliers/<dataset>/D_dimensionality/`: held-out 2-D BA and Fisher ratio (all features vs knee) and example projections.
+```
+results/
+  nsga2/<dataset>/<outliers>/<classifier>_seed<s>/   one NSGA-II run
+  benchmark/<dataset>/<outliers>/                    classifier benchmark
+  outliers/<dataset>/A_detection, B_injection         outlier-detector comparison
+  outliers/<dataset>/C_nsga2/<classifier>, D_dimensionality/<classifier>
+  figures/<dataset>/                                 cross-run comparison figures (make_figures.py)
+```
+
+- `nsga2/.../pareto_front_final.csv`: final Pareto front with the outer-CV estimate for each
+  subset size; `pareto_front_outer_cv.csv`: each fold's front with held-out BA.
+- `nsga2/.../nsga2_results.json`: config, feature subsets, knee and baselines.
+- `nsga2/.../figures/`: `pareto_front`, `convergence`, `feature_selection` (PNG + PDF).
+- `benchmark/.../per_subject.csv`: held-out BA, accuracy, per-class sensitivity / specificity
+  and fit time per selector × subset × classifier × subject; `summary.csv` (mean, SD, 95% CI),
+  `stats.csv` (Wilcoxon, Holm), `grid_search.csv`, `confusion.json`,
+  `summary_table.md` / `.tex` (for the report), `figures/`.
+- `figures/<dataset>/`: `fronts_by_classifier_*`, `benchmark_<outliers>/` (benchmark figures),
+  `outlier_tracks_<classifier>`.
+- `outliers/<dataset>/A_detection/`: flag rates, agreement (Jaccard, Cohen's κ), d² vs O_k.
+- `outliers/<dataset>/B_injection/`: precision / recall / F1 per detector, artifact type and severity.
+- `outliers/<dataset>/C_nsga2/<classifier>/`: per-track outer-CV fronts, hypervolume and knees (mean ± SD over seeds).
+- `outliers/<dataset>/D_dimensionality/<classifier>/`: held-out 2-D BA and Fisher ratio (all features vs knee) and example projections.

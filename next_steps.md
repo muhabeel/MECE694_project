@@ -37,22 +37,21 @@ experiment scripts take `--dataset neuroergonomics|smartphone_interaction`.
 - [ ] Check `datasets/neuroergonomics_val/estimation_results_session3.csv` (447 rows, columns `epochID,prediction`, one row per session-3 test epoch) against `documentation_pBCI_hackathon.pdf`. Are these the **true labels** or an example submission?
 - [ ] If they are true labels, add a session-3 test split to `prepare_neuroergonomics`. It's never used for feature selection, so it is the cleanest test for the classifier benchmark (see 4).
 
-## 4. Classifier phase (LDA → SVM, MLP, RBF network)
-The user will implement the MLP, RBF network and other classifiers. Notes for when we get there:
-- **Where the classifier is:** one line in `subject_scores` in `experiments/run_nsga2.py` (`LinearDiscriminantAnalysis(solver="lsqr", shrinkage="auto")`). Anything with `fit`/`predict` can replace it. `algorithms.py` (NSGA-II) needs no change.
-- **Proposed implementation:**
-  - A module-level registry of presets, e.g. `CLASSIFIERS = {"lda": ..., "svm": ..., "mlp": ..., "rbf": ...}`. Each is a picklable zero-argument factory.
-  - `run(..., classifier="lda")` plus `--classifier`. The name is passed to workers via `init_worker` / `_STATE`.
-  - Output to `results/nsga2/<dataset>/<outliers>/<classifier>/`.
-  - `--classifier lda` must reproduce the current results exactly.
-- **Considerations:**
-  1. **Cost.** There are 2 fits per subject for every new mask: up to about 10⁶ fits with pop 100 / gen 200. An RBF-kernel SVM is about 5–20× slower than LDA, an MLP about 50–500× slower. Reduce pop/gen or add workers.
-  2. **Hyperparameters.** Fix them beforehand; tuning inside the fitness multiplies the cost. The project plan uses a documented manual grid search: MLP h ∈ {5, 10, 20}; SVM C ∈ {0.1, 1, 10}, γ ∈ {0.01, 0.1, 1}; RBF network m ∈ {3, 5, 10} k-means centres, σ = d_max/√(2m), pseudoinverse weights.
-  3. **Determinism.** Set `random_state` for MLP and RF. NSGA-II caches the first score it gets for a mask, so noisy scores corrupt the search.
-  4. **The selected features are specific to the classifier** (a wrapper method). Compare classifiers by **outer-CV BA**, each with its own NSGA-II search.
-  5. **Scaling.** The features are already z-scored per subject-session, so no extra scaler is needed.
-- **Pitfall 5: selection bias in the classifier benchmark.** The Pareto subsets were chosen *with LDA* on the *same subjects*, so benchmarking MLP / SVM / RBF on them is optimistic and favours LDA. Benchmark on the outer-CV held-out subjects, or on session 3 if its labels are confirmed (see 3).
-- Report BA, sensitivity, specificity and confusion matrices with `metrics.compute_metrics`.
+## 4. Classifier phase (implemented 2026-11-05; full runs pending)
+- **Done:**
+  - `classifiers.py` registry: LDA, MLP, SVM and RBF network, each with defaults, a grid and an NSGA-II budget;
+  - `evaluation.score_splits`;
+  - `run_nsga2.py --classifier`;
+  - `experiments/benchmark_classifiers.py`: nested tuning on outer-fold selection subjects, tested on held-out subjects, Wilcoxon + Holm;
+  - `comparison_plots.py` and `experiments/make_figures.py`.
+- **Checks:**
+  - `--classifier lda` reproduces the earlier LDA results exactly;
+  - smoke runs pass for every classifier on both datasets.
+- **Cost per fit+predict on one 447×50 split:** LDA ≈ 2 ms, SVM ≈ 7 ms, RBF ≈ 22 ms, MLP ≈ 160 ms.
+- [ ] Full NSGA-II runs per classifier and dataset, then `benchmark_classifiers.py --selectors lda mlp svm rbf`, then `make_figures.py`.
+- Keep in mind:
+  - wrapper subsets are classifier-specific, so compare classifiers by held-out (outer-CV) BA, as the benchmark does;
+  - inside NSGA-II the classifiers use fixed defaults (SVM γ = "scale", which adapts to subset size); only the benchmark tunes.
 
 ## 5. smartphone_interaction dataset (done; open items)
 - **Done:** `prepare_smartphone_interaction` / `smartphone_epochs` in `data_preparation.py`.
