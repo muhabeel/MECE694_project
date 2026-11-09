@@ -14,3 +14,8 @@ neuroergonomics_val:
 arousal_decision:
   download: false
   link: https://uvaauas.figshare.com/articles/dataset/Raw_data_behavioral_eye-tracking_and_EEG_/31297489?file=62530507
+
+cog_bci:
+  download: true
+  command: uv run python ../../scripts/download_zenodo.py https://zenodo.org/records/7413650 "sub-0[1-6].zip" "*.pdf" "*.txt" "*.mat"
+  link: https://zenodo.org/records/7413650

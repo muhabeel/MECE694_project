@@ -11,12 +11,19 @@ Layout on disk: datasets/neuroergonomics_val/P{01..15}/S{1,2,3}/eeg/*.set
 All epoched files are 2 s, 250 Hz, 61 channels, already cleaned (1-40 Hz,
 SOBI/ICLabel, average reference). Session 3 stores FT8/FT10 in swapped
 positions, so channels are always re-ordered to CHANNELS by name.
+
+smartphone_interaction: load_smartphone_interaction (raw EEG + GSR + PPG, 1000 Hz).
+
+cog_bci: COG-BCI MATB runs (raw EEG + ECG, 500 Hz, 3 sessions a week apart) with the
+joystick-tracking log, load_cog_bci; behavioural .mat files, load_cog_bci_behavior.
+Layout: datasets/cog_bci/sub-XX/ses-S{1,2,3}/{eeg/MATB{easy,med,diff}.set, behavioral/}
 """
 import warnings
 from pathlib import Path
 
 import mne
 import numpy as np
+import pandas as pd
 
 mne.set_log_level("ERROR")
 
@@ -223,3 +230,94 @@ def load_smartphone_interaction(subject, root=SMARTPHONE_ROOT, dtype=np.float32)
         time_series[event_name] = data.astype(dtype, copy=False)
 
     return {"time_series": time_series, "electrode": electrode}
+
+
+# ---------------------------------------------------------------------------
+# cog_bci (COG-BCI database, Hinss et al. 2023, Zenodo 7413650)
+# ---------------------------------------------------------------------------
+
+COGBCI_ROOT = DATASETS_DIR / "cog_bci"
+COGBCI_SFREQ = 500.0
+COGBCI_SESSIONS = [1, 2, 3]                 # one week apart
+COGBCI_LEVELS = {"MATBeasy": "easy", "MATBmed": "medium", "MATBdiff": "difficult"}
+_COGBCI_BEHAVIOR = {"MATBeasy": "MATB_Easy", "MATBmed": "MATB_Med", "MATBdiff": "MATB_Diff"}
+# 62 EEG channels = the MATB montage + TP10. Cz exists only from subject 10 on and is
+# dropped so that every subject has the same montage. ECG1 is the ECG lead (left
+# fifth intercostal space), recorded on EEG input 10.
+COGBCI_CHANNELS = CHANNELS + ["TP10"]
+COGBCI_ECG = "ECG1"
+
+
+def cog_bci_subjects(root=COGBCI_ROOT):
+    """Subject numbers present on disk (sub-XX folders), so new downloads are picked up."""
+    return sorted(int(p.name[4:]) for p in Path(root).glob("sub-[0-9][0-9]") if p.is_dir())
+
+
+def load_cog_bci(subject, session, conditions=tuple(COGBCI_LEVELS), root=COGBCI_ROOT,
+                 dtype=np.float32):
+    """Load one subject-session of the COG-BCI MATB recordings (raw, 500 Hz).
+
+    Parameters
+    ----------
+    subject : int
+        Subject number (1 to 29).
+    session : int
+        Session number, 1 to 3 (one week apart).
+    conditions : sequence of str
+        MATB levels to load: 'MATBeasy', 'MATBmed', 'MATBdiff' (5 min each).
+
+    Returns
+    -------
+    dict
+        ``time_series``: ``{condition: array (N_electrodes, T_condition)}``, cropped at
+            the recording's ``MATB<level>end`` marker.
+        ``electrode``: ``{row_index: "EEG_<channel>"}`` in ``COGBCI_CHANNELS`` order,
+            then ``"ECG_LeftFifthIntercostal"`` as the last row.
+        ``tracking``: ``{condition: DataFrame(time, x, y)}``, the joystick-tracking
+            target offset logged at ~2 Hz (time in s from the start of the recording,
+            same clock as ``time_series``). ``hypot(x, y)`` is the tracking error.
+
+    Notes
+    -----
+    Raw data in µV: DC offsets of several mV and no re-referencing (the online
+    reference is not documented), so high-pass filter and re-reference before use.
+    """
+    folder = Path(root) / f"sub-{subject:02d}" / f"ses-S{session}" / "eeg"
+    names = COGBCI_CHANNELS + [COGBCI_ECG]
+    time_series, tracking = {}, {}
+    for condition in conditions:
+        raw = mne.io.read_raw_eeglab(folder / f"{condition}.set", preload=False)
+        missing = [n for n in names if n not in raw.ch_names]
+        if missing:
+            raise ValueError(f"sub-{subject:02d} S{session} {condition}: missing channels {missing}")
+        sfreq = raw.info["sfreq"]
+        ann = raw.annotations
+        ends = [o for o, d in zip(ann.onset, ann.description) if d.startswith("MATB") and d.endswith("end")]
+        stop = min(int(round(ends[0] * sfreq)), raw.n_times) if ends else raw.n_times
+        data = raw.get_data(picks=[raw.ch_names.index(n) for n in names], stop=stop) * 1e6
+        time_series[condition] = data.astype(dtype, copy=False)
+
+        rows = []
+        for onset, desc in zip(ann.onset, ann.description):
+            parts = desc.split()
+            if len(parts) == 5 and parts[1] == "TRACKING":
+                rows.append((onset, float(parts[3]), float(parts[4])))
+        tracking[condition] = pd.DataFrame(rows, columns=["time", "x", "y"])
+
+    electrode = {i: f"EEG_{ch}" for i, ch in enumerate(COGBCI_CHANNELS)}
+    electrode[len(COGBCI_CHANNELS)] = "ECG_LeftFifthIntercostal"
+    return {"time_series": time_series, "electrode": electrode, "tracking": tracking}
+
+
+def load_cog_bci_behavior(subject, session, condition, root=COGBCI_ROOT):
+    """MATB behavioural log of one run: ``{"TRACK": (n, 2) x/y target offset at 2 Hz,
+    "SYSMON": (n, 2) alarm id / reaction time (s), ...}`` (RESMAN, COMM when present).
+    condition: 'MATBeasy' | 'MATBmed' | 'MATBdiff'."""
+    from scipy.io import loadmat
+    path = (Path(root) / f"sub-{subject:02d}" / f"ses-S{session}" / "behavioral"
+            / f"{_COGBCI_BEHAVIOR[condition]}.mat")
+    m = loadmat(path, squeeze_me=True, struct_as_record=False)
+    out = m.get("output")
+    if out is None:                                    # MATB_Diff.mat nests it: MATB_diff.output
+        out = next(v for k, v in m.items() if not k.startswith("__")).output
+    return {f: getattr(out, f) for f in out._fieldnames}

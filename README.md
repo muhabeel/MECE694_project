@@ -3,7 +3,8 @@
 Classification of cognitive state from EEG (and physiological signals) with NSGA-II
 multi-objective feature selection (accuracy vs. number of features), on two datasets:
 `neuroergonomics` (MATB-II mental workload: easy / medium / difficult) and
-`smartphone_interaction` (smartphone use vs video viewing).
+`smartphone_interaction` (smartphone use vs video viewing) and `cog_bci` (motor-learning
+state: novice in session 1 vs proficient in session 3 of MATB practice).
 
 **Dataset:** Hinss et al. (2021), *An EEG dataset for cross-session mental workload
 estimation*, Passive BCI competition, Neuroergonomics Conference 2021 (Zenodo).
@@ -18,6 +19,15 @@ to match MATB (50 Hz notch, 1–40 Hz band-pass, bad channels left out of the re
 averages, average reference, 250 Hz, 2-s epochs: 300 + 150 per subject) and adds four
 GSR / PPG features per epoch (tonic SCL, SCR rate, heart rate, RMSSD; 20-s windows).
 Classification is within subject: first half of each condition → second half and back.
+
+**Dataset:** Hinss et al. (2023), *COG-BCI database* (Zenodo 7413650). 29 subjects × 3
+sessions one week apart. `cog_bci` uses the three 5-min MATB runs (easy / medium / difficult) per
+session: 62-channel EEG + ECG at 500 Hz (raw), plus the joystick-tracking log. Labels: session
+1 = novice, session 3 = proficient (tracking error falls from session 1 to session 3).
+`data_preparation.py` preprocesses the EEG like the smartphone data (bad channels = union over
+both sessions) and adds two ECG features (heart rate, RMSSD; 20-s windows). Features are z-scored
+per subject, not per session, because the classes are sessions. Splits: first half of every run →
+second half and back. Session 2 is kept out, to check the classifier later.
 
 ## Setup
 
@@ -55,7 +65,7 @@ or from `experiments/`. Pop / gen default to the classifier's budget (LDA 100/20
 RBF 100/100, MLP 40/50); about 5 min (LDA) to 30 min (MLP) on 20 cores for MATB:
 
 ```bash
-uv run python experiments/run_nsga2.py --dataset neuroergonomics|smartphone_interaction \
+uv run python experiments/run_nsga2.py --dataset neuroergonomics|smartphone_interaction|cog_bci \
     [--classifier lda|mlp|svm|rbf] [--outliers none|mahalanobis|knn] [--pop P] [--gen G] \
     [--seed 0] [--workers N] [--subjects 1 2 3]
 ```
@@ -101,6 +111,25 @@ uv run python experiments/compare_outliers.py --subjects 1 2 3 --seeds 1 --pop 1
 uv run python experiments/compare_outliers.py --parts C D --classifier svm   # NSGA-II tracks with SVM
 ```
 
+**Session-2 check** (`cog_bci` only): trains novice (S1) vs proficient (S3) per subject on one half
+of every run and predicts the other half and all of session 2. If the classifier tracks skill,
+S2 should land between S1 and S3 and follow each subject's tracking-error progress. If it only
+tracks "which day", S2 falls on one side. Feature sets: all, EEG only, ECG only and the NSGA-II
+knee (if `results/nsga2/cog_bci/none/<classifier>_seed0` exists). Results go to `results/session2/<classifier>/`.
+
+```bash
+uv run python experiments/session2_check.py [--classifier lda] [--subjects 1 2 3]
+```
+
+**Workload by session** (`cog_bci` only): classifies easy vs difficult separately within each
+practice session (both classes recorded the same day). It reports held-out BA, decision-score d′
+and per-feature Cohen's d per session, and relates their S1→S3 change to tracking-error
+improvement. Results go to `results/workload_by_session/<classifier>/`.
+
+```bash
+uv run python experiments/workload_by_session.py [--classifier lda] [--levels easy difficult]
+```
+
 **EDA (optional).** `eda/eda.ipynb` reads the old on-disk feature cache. Build it first
 with `uv run python features.py` (~25 s), which writes `eda/cache/spectral_features.npz`.
 
@@ -109,7 +138,9 @@ with `uv run python features.py` (~25 s), which writes `eda/cache/spectral_featu
 - `dataloader.py`: one loader per dataset, each returning
   `{"time_series": {event: (N_electrodes, T)}, "electrode": {i: "<type>_<name>"}}`.
   `load_neuroergonomics_data` (EEGLAB files; fixes the FT8/FT10 channel swap in session 3)
-  and `load_smartphone_interaction` (BrainVision EEG + GSR + PPG per condition).
+  and `load_smartphone_interaction` (BrainVision EEG + GSR + PPG per condition);
+  `load_cog_bci` (EEGLAB EEG + ECG per MATB level, plus the tracking log from the annotations)
+  and `load_cog_bci_behavior` (MATB behavioural `.mat`).
 - `features.py`: Welch band power, region × band EEG features (any montage; bad channels
   skipped), GSR / PPG epoch features and per-session z-scoring, used by
   `data_preparation.py`. Its on-disk feature cache (`python features.py`) is the old MATB
@@ -141,13 +172,16 @@ with `uv run python features.py` (~25 s), which writes `eda/cache/spectral_featu
 - `experiments/run_nsga2.py`: Stage 3 (runs from the project root or from `experiments/`).
   `--dataset` picks a dataset registered in `data_preparation.py`; `run()` returns the
   results for use in notebooks. NSGA-II over 50 EEG features (5 regions × 5 bands, absolute
-  and relative log power; plus 4 GSR/PPG features for smartphone_interaction). Objectives:
+  and relative log power; plus 4 GSR/PPG features for smartphone_interaction, 2 ECG features
+  for cog_bci). Objectives:
   1 − held-out balanced accuracy (`--classifier`, default shrinkage LDA; MATB: train S1→test S2 and back;
   smartphone: first half → second half and back) and the number of features. Evaluated
   with an outer 3-fold CV over subjects, followed by a final run on all subjects.
 - `experiments/benchmark_classifiers.py`: Stage 4, the classifier benchmark (above).
 - `experiments/make_figures.py`: redraws every figure from `results/`.
 - `experiments/compare_outliers.py`: the outlier-detection comparison (parts A–D above).
+- `experiments/session2_check.py`: the cog_bci session-2 check (skill vs day effect, above).
+- `experiments/workload_by_session.py`: cog_bci easy vs difficult within each session (above).
 - `eda/eda.ipynb`: exploratory data analysis (local; `eda/` and `results/` are gitignored).
 - `notebooks/`: experimenting notebooks.
 - `next_steps.md`: open work (experiments to run, deferred fixes, classifier phase,
@@ -166,6 +200,8 @@ results/
   benchmark/<dataset>/<outliers>/                    classifier benchmark
   outliers/<dataset>/A_detection, B_injection         outlier-detector comparison
   outliers/<dataset>/C_nsga2/<classifier>, D_dimensionality/<classifier>
+  session2/<classifier>/                             cog_bci session-2 check
+  workload_by_session/<classifier>/                  cog_bci easy vs difficult per session
   figures/<dataset>/                                 cross-run comparison figures (make_figures.py)
 ```
 

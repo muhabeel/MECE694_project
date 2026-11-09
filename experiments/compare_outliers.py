@@ -168,6 +168,7 @@ def raw_pass(dataset, subjects, inject, seed=0):
         print(f"  subject {subject} session {session}: {len(epochs)} epochs"
               + (f", {int(truth[-1].sum())} injected" if inject else ""), flush=True)
     out = {"meta": pd.concat(metas, ignore_index=True), "channels": channels,
+           "zscore_by": DATASET_SPECS[dataset].get("zscore_by", ("subject", "session")),
            "bp": np.concatenate(bp_clean), "amp": np.concatenate(amp_clean),
            "extra": None if extras[0] is None else pd.concat(extras, ignore_index=True)}
     if inject:
@@ -180,7 +181,7 @@ def raw_pass(dataset, subjects, inject, seed=0):
 def features_of(bp, raw):
     """z-scored features (EEG region x band + any extra features) from log band power."""
     return workload_features({"bp": bp, "meta": raw["meta"]}, channels=raw["channels"],
-                             extra=raw["extra"])[1]
+                             extra=raw["extra"], zscore_by=raw["zscore_by"])[1]
 
 
 def option_flags(features, meta, option):

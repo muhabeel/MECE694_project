@@ -68,7 +68,8 @@ SUBSET_NOTE = ("Sparse = fewest features within 5% of the fold's minimum error; 
                "minimum-error = the fold's most accurate subset.")
 BAND_SYMBOLS = {"delta": "δ", "theta": "θ", "alpha": "α", "beta": "β", "gamma": "γ"}
 PHYSIO_LABELS = {"gsr_scl": "GSR level", "gsr_scr_rate": "GSR response rate",
-                 "ppg_hr": "heart rate", "ppg_rmssd": "HRV (RMSSD)"}
+                 "ppg_hr": "heart rate", "ppg_rmssd": "HRV (RMSSD)",
+                 "ecg_hr": "heart rate (ECG)", "ecg_rmssd": "HRV (ECG RMSSD)"}
 
 plt.rcParams.update({
     "figure.dpi": 110, "savefig.dpi": 200, "figure.facecolor": SURFACE, "axes.facecolor": SURFACE,
@@ -369,7 +370,7 @@ def plot_feature_selection(final, outer, feature_names, regions, bands, title=No
     axb.set_title(f"Top {top} features")
     handles = [band_handle(CATEGORICAL[0], "EEG band power", 1.0)]
     if any(c == CATEGORICAL[1] for c in colors):
-        handles.append(band_handle(CATEGORICAL[1], "physiological (GSR / PPG)", 1.0))
+        handles.append(band_handle(CATEGORICAL[1], "physiological", 1.0))
     subtitle = (f"Share of the {len(outer) + len(final)} Pareto solutions (outer-CV folds + final run) "
                 "that contain each feature. δ θ α β γ = delta … gamma band.")
     w, h = fig.get_size_inches()

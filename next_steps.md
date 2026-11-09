@@ -63,6 +63,44 @@ experiment scripts take `--dataset neuroergonomics|smartphone_interaction`.
 - [ ] Report the bad channels per subject: `prepare(..., verbose=True)`, or `bad_channels` in the returned dict.
 - [ ] Optional: an eye-tracking loader (Tobii, about 50 Hz, aligned through the TTL `sig` rows) if gaze or pupil features are wanted. Physio features are carried through the `extra` DataFrame of an epoch source, so new modalities plug in the same way.
 
+## 5b. cog_bci dataset: motor-learning state (added 2026-11-09; subjects 1-6 on disk)
+- **Done:** `dataloader.load_cog_bci` / `load_cog_bci_behavior` and `data_preparation.cog_bci_epochs` / `prepare_cog_bci`.
+  - **Labels:** session 1 = novice (0), session 3 = proficient (1), a week of practice apart. Session 2 is not used for training.
+  - **EEG (raw 500 Hz):** 50 Hz notch, then 1–40 Hz band-pass, then 250 Hz.
+    - Bad channels are the union over S1 and S3, so both classes use the same channels. They're always Fp/AF, from blinks, since there's no ICA.
+    - Average reference, then 2-s epochs: 149 per MATB level, 447 per session.
+  - **Features:** 50 EEG features plus `ecg_hr` and `ecg_rmssd` (20-s windows inside each half), z-scored **per subject**. Per-session z-scoring would erase the classes.
+  - **Splits:** first half of each MATB run → second half, and back.
+  - `meta.tracking_error` is the per-epoch joystick error, for validating the labels only (it is never a feature). Mean on Diff: 4.02 in S1 → 2.89 in S3.
+- **Short run (6 subjects, pop 12, gen 3):** all 52 features give BA 0.95; ECG alone gives 0.77.
+- **Session-2 check: done (`experiments/session2_check.py`, results in `results/session2/<classifier>/`).**
+  - **Result (6 subjects, LDA):** held-out S1-vs-S3 BA is 0.95. S2 is called proficient in 39% of epochs on average, but that average hides an all-or-nothing split:
+    - subjects 1, 5 and 6 look like S1 (0–5%);
+    - subjects 2 and 4 look like S3 (97–98%);
+    - only subject 3 is in between (30%).
+  - Where S2 lands does **not** follow tracking performance: Spearman ρ = −0.09 over subjects and 0.16 over subject × level. EEG only, ECG only and the NSGA-II knee give the same picture.
+  - **Interpretation:** each session is classified as a whole, which is the signature of a session/day effect, not a graded skill state. The S1-vs-S3 BA should not be reported as "motor-learning state" without this caveat.
+  - [ ] Repeat with more subjects, which gives more power for ρ.
+  - [ ] Try features robust to day effects: relative power only, or per-session z-scoring of the EEG with the label carried by the difference *between* levels. Or reframe the task (for example, the Diff−Easy contrast per session).
+  - [ ] Discuss with the instructor/team before building the report on S1 vs S3.
+- **Option 3: easy vs difficult within each session. Done (`experiments/workload_by_session.py`, results in `results/workload_by_session/<classifier>/`).**
+  - Both classes come from the same day, so day offsets cancel. Learning = how the workload contrast changes from S1 to S3.
+  - **Result (6 subjects, LDA):**
+    - Easy vs difficult is classified well in every session: BA 0.92 / 0.94 / 0.90 (all features).
+    - The separation does not shrink consistently: held-out d′ is 3.25 / 4.08 / 3.33, Friedman p = 0.31.
+    - The workload effect size (mean |Cohen's d| over all features) does fall, 0.85 → 0.78 → 0.66, but only in 4 of 6 subjects. It rises in subjects 2 and 5. Wilcoxon S1 vs S3 p = 0.31.
+    - Neither change follows each subject's tracking improvement (ρ ≈ 0.1).
+    - ECG: the heart-rate workload effect peaks in S2 (Friedman p = 0.04), so it isn't monotonic.
+  - **Reading:** a consistent workload signature (good for classification), with a weak, non-significant trend toward a smaller contrast after practice. 6 subjects is too few to test it.
+  - **Caveats:**
+    - The fading effects are mostly temporal/central β–γ, which are EMG-prone. Less muscle tension with practice is plausible, but it's not "neural" efficiency.
+    - Rank features on all sessions (done), not on S1 alone, which would bias toward a decline.
+  - [ ] More subjects, as for the session-2 check.
+  - [ ] Optional: register `cog_bci` easy-vs-difficult per session as an NSGA-II dataset (splits keyed by subject-session), to compare the selected features across sessions.
+- [ ] Download more subjects (29 in total) by widening the pattern in `datasets_link.yaml`. `dl.cog_bci_subjects()` picks them up automatically. Cz exists from subject 10 on and is dropped to keep one montage.
+- [ ] Optional: ICA/EOG cleaning, so that Fp/AF can stay in the frontal region.
+- [ ] Ask the instructor to approve the dataset and scope change.
+
 ## 6. Report notes to remember
 - **Outer CV:** subjects are held out *for feature selection only*. A held-out subject's classifier is still trained on its own S1 labels, so `outer_cv_ba` means "features transfer to a new person given one labelled calibration session". Quote `outer_cv_ba`, not the final-run `ba`, which is optimistic.
 - **Outliers and NSGA-II:** NSGA-II does not "ignore" bad epochs. Artifacts affect specific features (blinks → frontal delta, muscle → temporal gamma) and distort the LDA fit, so their effect depends on the subset. That's the motivation for the track comparison.

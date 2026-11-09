@@ -1,14 +1,19 @@
-"""Download every file of a Zenodo record into the current directory.
+"""Download the files of a Zenodo record into the current directory.
 
-.zip files are verified, extracted in place and deleted; other files are kept as is.
-Files already present (or zips whose top-level folder already exists) are skipped,
-so an interrupted download can simply be rerun.
+.zip files are verified, extracted into a folder named after the zip (sub-01.zip ->
+sub-01/, whether or not the zip has that top-level folder) and deleted; other files
+are kept as is. Files already present (or zips whose folder already exists) are
+skipped, so an interrupted download can simply be rerun.
 
-Usage:  python download_zenodo.py <https://zenodo.org/records/<id> | id>
+Usage:  python download_zenodo.py <https://zenodo.org/records/<id> | id> [PATTERN ...]
+        PATTERNs (shell-style, e.g. "sub-0[12].zip" "*.pdf") select which files to
+        fetch; without them every file of the record is downloaded.
 Used by download_datasets.ps1 and download_datasets.sh for datasets whose link in
-datasets_link.yaml is a Zenodo record and that have no command.
+datasets_link.yaml is a Zenodo record and that have no command, and directly as a
+dataset's command to fetch only some files (e.g. a few subjects).
 """
 
+import fnmatch
 import hashlib
 import json
 import re
@@ -44,24 +49,34 @@ def download(url, dest, size, md5):
 
 
 def extract(path):
-    """Extract into a temporary folder, then move its contents into place, so an
-    interrupted extraction never leaves a half-filled folder that looks done."""
+    """Extract into a temporary folder, then move it into place as <zip stem>/, so an
+    interrupted extraction never leaves a half-filled folder that looks done. A zip
+    whose only top-level entry is already <stem>/ is not nested a second time."""
     tmp = Path(f".{path.stem}.partial")
     shutil.rmtree(tmp, ignore_errors=True)
     with zipfile.ZipFile(path) as zf:
         zf.extractall(tmp)
-    for item in tmp.iterdir():
-        print(f"    extracted {item.name}")
-        item.rename(item.name)
-    tmp.rmdir()
+    top = list(tmp.iterdir())
+    if len(top) == 1 and top[0].is_dir() and top[0].name == path.stem:
+        top[0].rename(path.stem)
+        tmp.rmdir()
+    else:
+        tmp.rename(path.stem)
+    print(f"    extracted into {path.stem}/")
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) < 2:
         sys.exit(__doc__)
-    rid = record_id(sys.argv[1])
+    rid, patterns = record_id(sys.argv[1]), sys.argv[2:]
     with urllib.request.urlopen(f"https://zenodo.org/api/records/{rid}") as resp:
         files = json.load(resp)["files"]
+    if patterns:
+        files = [f for f in files if any(fnmatch.fnmatch(f["key"], p) for p in patterns)]
+        if not files:
+            sys.exit(f"No file of Zenodo record {rid} matches {patterns}")
+        print(f"{len(files)} files match {patterns} "
+              f"({sum(f['size'] for f in files) / 1e9:.2f} GB)")
 
     failed = []
     for i, f in enumerate(files, 1):
@@ -90,7 +105,7 @@ def main():
 
     if failed:
         sys.exit(f"Failed: {', '.join(failed)}")
-    print(f"Zenodo record {rid}: all {len(files)} files ready.")
+    print(f"Zenodo record {rid}: {len(files)} files ready.")
 
 
 if __name__ == "__main__":

@@ -70,24 +70,27 @@ def region_band_features(bp, channels=CHANNELS):
     return pd.DataFrame(cols)
 
 
-def zscore_per_session(F, meta):
-    """z-score every feature within each subject-session, using that session's
-    task (or test) epochs only. Needs no labels, so it also applies to session 3.
-    A feature that is constant within a session (e.g. no skin-conductance responses
-    at all) becomes 0 there instead of NaN."""
+def zscore_per_session(F, meta, by=("subject", "session")):
+    """z-score every feature within each subject-session (or each group of the meta
+    columns `by`), using that group's task (or test) epochs only. Needs no labels, so
+    it also applies to session 3. A feature that is constant within a group (e.g. no
+    skin-conductance responses at all) becomes 0 there instead of NaN.
+    Use by=("subject",) when the classes are sessions (cog_bci): z-scoring each
+    session separately would remove the very difference between classes."""
     out = F.copy()
-    for _, idx in meta.groupby(["subject", "session"]).groups.items():
+    for _, idx in meta.groupby(list(by)).groups.items():
         task = idx[meta.loc[idx, "condition"].to_numpy() != "RS"]
         std = F.loc[task].std()
         out.loc[idx] = (F.loc[idx] - F.loc[task].mean()) / std.where(std > 0, 1.0)
     return out
 
 
-def workload_features(data=None, channels=CHANNELS, extra=None):
+def workload_features(data=None, channels=CHANNELS, extra=None, zscore_by=("subject", "session")):
     """The 50 EEG candidate features used for feature selection: log absolute and log
     relative power for 5 regions x 5 bands ('abs_frontal_theta', 'rel_parietal_alpha',
     ...), plus any `extra` per-epoch features (DataFrame aligned with data["meta"],
-    e.g. physiological ones), all z-scored per session. Returns (meta, features).
+    e.g. physiological ones), all z-scored per session (per group of the meta columns
+    `zscore_by`, see zscore_per_session). Returns (meta, features).
 
     data=None falls back to the old on-disk cache (see OLD_PIPELINE)."""
     data = load_feature_cache() if data is None else data
@@ -98,7 +101,7 @@ def workload_features(data=None, channels=CHANNELS, extra=None):
                    region_band_features(rel, channels).add_prefix("rel_")], axis=1)
     if extra is not None:
         F = pd.concat([F, extra.reset_index(drop=True).set_axis(F.index)], axis=1)
-    return data["meta"], zscore_per_session(F, data["meta"])
+    return data["meta"], zscore_per_session(F, data["meta"], zscore_by)
 
 
 # --------------------------------------------------------------------------- #
@@ -144,11 +147,35 @@ def ppg_epoch_features(ppg, sfreq, n_epochs, epoch_s=2.0, window_s=20.0):
     """
     x = bandpass_filter(np.asarray(ppg, dtype=float), sfreq, 0.5, 8.0, order=2)
     peaks, _ = find_peaks(x, distance=int(0.33 * sfreq), prominence=0.3 * x.std())
+    hr, rmssd = _hr_rmssd(peaks, sfreq, n_epochs, len(x), epoch_s, window_s)
+    return pd.DataFrame({"ppg_hr": hr, "ppg_rmssd": rmssd})
+
+
+def ecg_epoch_features(ecg, sfreq, n_epochs, epoch_s=2.0, window_s=20.0):
+    """Cardiac features for consecutive epochs of an ECG segment (µV).
+
+    ecg is band-passed (5-30 Hz, the QRS band) and its polarity set so that R-peaks
+    point up (sign of the larger of |max| and |min|). R-peaks: >= 0.33 s apart and
+    prominence >= 1.5 SD. Then as ppg_epoch_features, in a window_s window centred on
+    each epoch (clipped to the segment): ecg_hr (bpm) and ecg_rmssd (ms).
+    """
+    x = bandpass_filter(np.asarray(ecg, dtype=float), sfreq, 5.0, 30.0, order=2)
+    if np.abs(x.min()) > np.abs(x.max()):
+        x = -x
+    peaks, _ = find_peaks(x, distance=int(0.33 * sfreq), prominence=1.5 * x.std())
+    hr, rmssd = _hr_rmssd(peaks, sfreq, n_epochs, len(x), epoch_s, window_s)
+    return pd.DataFrame({"ecg_hr": hr, "ecg_rmssd": rmssd})
+
+
+def _hr_rmssd(peaks, sfreq, n_epochs, n_samples, epoch_s, window_s):
+    """Heart rate (bpm) and RMSSD (ms) from beat positions (samples), in a window_s
+    window centred on each epoch. Inter-beat intervals outside 0.33-1.5 s are discarded;
+    windows with too few beats get NaN."""
     ibi = np.diff(peaks) / sfreq                        # interval ending at peaks[1:]
     ok = (ibi >= 0.33) & (ibi <= 1.5)
     beat_t = peaks[1:]
     n_ep = int(round(epoch_s * sfreq))
-    start, stop = _epoch_windows(n_epochs, n_ep, int(round(window_s * sfreq)), len(x))
+    start, stop = _epoch_windows(n_epochs, n_ep, int(round(window_s * sfreq)), n_samples)
     hr, rmssd = np.full(n_epochs, np.nan), np.full(n_epochs, np.nan)
     for i in range(n_epochs):
         sel = (beat_t >= start[i]) & (beat_t < stop[i])
@@ -158,7 +185,7 @@ def ppg_epoch_features(ppg, sfreq, n_epochs, epoch_s=2.0, window_s=20.0):
         consecutive = ibi[sel][1:][ok[sel][1:] & ok[sel][:-1]] - ibi[sel][:-1][ok[sel][1:] & ok[sel][:-1]]
         if len(consecutive) >= 2:
             rmssd[i] = 1000 * np.sqrt(np.mean(consecutive ** 2))
-    return pd.DataFrame({"ppg_hr": hr, "ppg_rmssd": rmssd})
+    return hr, rmssd
 
 
 # --------------------------------------------------------------------------- #
