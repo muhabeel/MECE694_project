@@ -1,20 +1,26 @@
 """Per-dataset preparation for the experiments: load a dataset with dataloader.py,
 preprocess it into 2 s EEG epochs (plus optional extra per-epoch features), compute
-the feature matrix with features.py and build the per-subject train/test splits.
+the feature matrix with features.py. Train/test splits are NOT built here: the
+validation scheme (cross-subject LOSO / leave-several-subjects-out) is still to be
+decided; build_splits (the old within-subject scheme) is kept but no longer called.
 
 Every dataset is described in DATASET_SPECS by an epoch source (a generator over
-subjects, see neuroergonomics_epochs) and how its splits are formed. prepare(name)
-turns any of them into
+subjects, see neuroergonomics_epochs) and its labels/grouping. prepare(name) turns any
+of them into
   feature_names   list of str: abs_* EEG features, rel_* EEG features, then extras
-  splits          {subject: [(X_train, y_train, X_test, y_test), ...]}
   n_classes, class_names, regions, bands
+  subjects        the subjects prepared
+  split_col       the within-subject grouping column of meta ('session' or 'half')
   meta, features  one row per epoch (DataFrames, same index)
   flags           (n_epochs,) bool, epochs flagged as outliers (all False if none)
   outlier_report  DataFrame, flagged epochs per subject-session (None if no detection)
 DATASETS maps each name to a prepare function, as used by experiments/run_nsga2.py.
+prepare_cog_bci also selects the task (MATB or PVT), the MATB levels and the sessions
+(= classes); prepare passes such options to the epochs function via epoch_kwargs.
 
-Outlier removal (`outliers=`) only ever drops epochs from the TRAINING side of a
-split; every test set keeps all its epochs, so results are comparable across tracks.
+Outlier detection (`outliers=`) only flags epochs (`flags`); nothing is dropped here.
+The intent is to drop flagged epochs from the training side of a split only, so every
+test set keeps all its epochs.
 """
 from functools import partial
 
@@ -71,7 +77,8 @@ def log_band_power(epochs):
 def build_splits(features, meta, flags, subjects, split_col="session"):
     """Per-subject splits: train on split_col == 1 -> test on 2, and 2 -> 1
     (sessions for MATB, halves of each condition for smartphone_interaction).
-    Flagged epochs are dropped from the training part only; test parts keep every epoch."""
+    Flagged epochs are dropped from the training part only; test parts keep every epoch.
+    No longer called by prepare (kept for experiments/compare_outliers.py)."""
     parts = meta.groupby(["subject", split_col]).groups
 
     def part_data(key, train):
@@ -166,63 +173,122 @@ def smartphone_epochs(subjects, physio=True):
 
 
 COGBCI_LABELS = {1: 0, 3: 1}           # session 1 = novice, session 3 = proficient; others -1
+# Per-task behaviour summarised per epoch: trials column giving the event time within the
+# run (s), the value averaged per epoch, and the meta columns (value, binned level) + cutoffs.
+_COGBCI_BEHAVIOUR = {
+    "matb": ("run_time", "error", "tracking_error", "tracking_accuracy_level",
+             dl.COGBCI_TRACKING_CUTOFFS),
+    "pvt": ("stimulus", "rt", "reaction_time", "reaction_speed_level", dl.COGBCI_PVT_CUTOFFS),
+}
 
 
-def cog_bci_epochs(subjects, sessions=(1, 3), physio=True):
-    """cog_bci: MATB easy/medium/difficult in sessions 1 and 3 (a week of practice apart),
-    raw 500 Hz EEG + ECG preprocessed to match MATB-II.
+def _epoch_mean(times, values, n, epoch_s=2.0):
+    """Mean of the values whose event time (s) falls in each of n consecutive epochs (NaN
+    for epochs without an event)."""
+    k = (np.asarray(times) // epoch_s).astype(int)
+    keep = (k >= 0) & (k < n)
+    return pd.Series(np.asarray(values)[keep]).groupby(k[keep]).mean().reindex(np.arange(n)).to_numpy()
+
+
+def _epoch_count(times, n, epoch_s=2.0):
+    """Number of events (times in s) in each of n consecutive epochs."""
+    k = (np.asarray(times) // epoch_s).astype(int)
+    return np.bincount(k[(k >= 0) & (k < n)], minlength=n)
+
+
+def cog_bci_epochs(subjects, sessions=(1, 3), physio=True, task="matb", conditions=None,
+                   stimulus_epochs_only=True, labels=None):
+    """cog_bci: one task (task='matb': MATB easy/medium/difficult; task='pvt': psychomotor
+    vigilance task) in sessions 1 and 3 (a week of practice apart), raw 500 Hz EEG + ECG
+    preprocessed to match MATB-II. The PVT is not learned, so S1 vs S3 on the PVT is a
+    control for the MATB novice/proficient classification (session vs learning effects).
+
+    conditions : task='matb' only, the MATB levels to use, e.g. 'diff' or ['easy', 'diff']
+        (see dl.load_cog_bci; default all three). Bad channels are then found on those
+        levels only.
+    labels : {session: label}; default COGBCI_LABELS (S1 = 0, S3 = 1). Sessions missing
+        from it get label -1.
+    stimulus_epochs_only : task='pvt' only. True (default): keep only the epochs in which a
+        PVT stimulus appeared (~90 per session, one per trial), so every epoch has a
+        reaction time. Halves and ECG features are computed on the full run first, so
+        the kept epochs keep their place in time ('epoch' = index in the full run).
 
     EEG, per recording: 50 Hz notch, 1-40 Hz band-pass, resampling to 250 Hz. Bad
     channels are found per session (variance outliers) and their union over the
     subject's sessions is left out of the region averages, so every session uses the
     same channels (a channel lost in one session only must not look like a class
     difference). Average reference over the good channels, 2 s non-overlapping epochs.
-    Each MATB run is split into halves (column 'half', 1 = first) for the train/test
-    splits. label = COGBCI_LABELS[session] (-1 for sessions without a label, e.g. 2).
-    meta column 'tracking_error' = mean joystick-tracking error (hypot of the logged
-    target offset) within the epoch: a performance measure for validating the labels,
-    never a feature. ECG features (heart rate, RMSSD) are computed per half on the raw
+    The loader joins the three MATB runs into one array; each run is sliced back out
+    with its ``runs`` boundaries so filtering and epochs never cross a junction.
+    Each run (each MATB level, or the PVT run, condition 'pvt') is split into halves
+    (column 'half', 1 = first) for the train/test splits. label = labels[session]
+    (-1 for sessions without a label, e.g. 2 with the default labels). Behaviour per epoch, in meta only (never
+    features), for validating the labels:
+      matb: 'tracking_error' = mean joystick-tracking error (hypot of the logged target
+            offset) within the epoch, 'tracking_accuracy_level' = that error binned with
+            dl.COGBCI_TRACKING_CUTOFFS (high / moderate / low);
+      pvt:  'reaction_time' = mean RT of the stimuli shown in the epoch (NaN for the
+            epochs without one, unless stimulus_epochs_only drops them),
+            'reaction_speed_level' = binned with dl.COGBCI_PVT_CUTOFFS (a stimulus
+            without a response counts as low). ECG features (heart rate, RMSSD) are computed per half on the raw
     500 Hz ECG (windows never cross a half), missing values filled with the subject's median.
     """
+    if task == "pvt" and conditions is not None:
+        raise ValueError("conditions only applies to task='matb' (the PVT has no levels)")
+    time_col, value_col, value_name, level_name, cutoffs = _COGBCI_BEHAVIOUR[task]
+    drop_empty = task == "pvt" and stimulus_epochs_only
+    labels = COGBCI_LABELS if labels is None else labels
     sfreq = dl.COGBCI_SFREQ
     n_eeg = len(dl.COGBCI_CHANNELS)
     per_epoch = int(round(2.0 * sfreq))             # 2 s at the raw rate
     for subject in subjects:
         runs, bad = {}, set()
         for session in sessions:
-            data = dl.load_cog_bci(subject, session, dtype=np.float64)
-            for condition, ts in data["time_series"].items():
+            data = dl.load_cog_bci(subject, session, dtype=np.float64, task=task,
+                                   conditions=conditions)
+            trials = data["trials"]
+            if task == "pvt":
+                session_runs = {"pvt": (data["time_series"]["PVT"], trials)}
+            else:
+                joined = data["time_series"]["MATB"]
+                session_runs = {level: (joined[:, start:stop], trials[trials["condition"] == level])
+                                for level, (start, stop) in data["runs"].items()}
+            for level, (ts, behaviour) in session_runs.items():
                 eeg = bandpass_filter(notch_filter(ts[:n_eeg], sfreq, 50.0, harmonics=False), sfreq, 1.0, 40.0)
-                runs[session, condition] = (resample(eeg, sfreq, FEATURE_SFREQ), ts[n_eeg],
-                                            data["tracking"][condition])
+                runs[session, level] = (resample(eeg, sfreq, FEATURE_SFREQ), ts[n_eeg], behaviour)
             bad |= set(find_bad_channels(np.concatenate(
-                [runs[session, c][0] for c in data["time_series"]], axis=1)).tolist())
+                [runs[session, level][0] for level in session_runs], axis=1)).tolist())
         bad = sorted(bad)
         reference = [i for i in range(n_eeg) if i not in bad]
 
-        rows, epochs, extra = [], [], []
-        for (session, condition), (x, ecg, track) in runs.items():
+        rows, epochs, extra, keep = [], [], [], []
+        for (session, level), (x, ecg, behaviour) in runs.items():
             x = rereference(x, ref=reference)
             n = x.shape[-1] // EPOCH_SAMPLES
             epochs.append(x[:, :n * EPOCH_SAMPLES].reshape(n_eeg, n, EPOCH_SAMPLES).transpose(1, 0, 2))
             half = np.where(np.arange(n) < n // 2, 1, 2)
-            k = (track["time"].to_numpy() // 2.0).astype(int)          # epoch of each tracking sample
-            err = pd.Series(np.hypot(track["x"], track["y"]).to_numpy())[k < n].groupby(k[k < n]).mean()
-            rows.append(pd.DataFrame({"subject": subject, "session": session,
-                                      "condition": dl.COGBCI_LEVELS[condition],
-                                      "label": COGBCI_LABELS.get(session, -1), "epoch": np.arange(n),
-                                      "half": half,
-                                      "tracking_error": err.reindex(np.arange(n)).to_numpy()}))
+            value = _epoch_mean(behaviour[time_col], behaviour[value_col], n)
+            has_event = _epoch_count(behaviour[time_col], n) > 0
+            level_values = pd.Series(dl.performance_level(value, cutoffs))
+            if task == "pvt":
+                level_values[has_event & np.isnan(value)] = "low"        # no response = lapse
+            keep.append(has_event if drop_empty else np.ones(n, dtype=bool))
+            rows.append(pd.DataFrame({"subject": subject, "session": session, "condition": level,
+                                      "label": labels.get(session, -1), "epoch": np.arange(n),
+                                      "half": half, value_name: value,
+                                      level_name: level_values}))
             if physio:
                 for h in (1, 2):
                     n_h = int((half == h).sum())
                     first = 0 if h == 1 else n // 2
                     extra.append(ecg_epoch_features(ecg[first * per_epoch:(first + n_h) * per_epoch],
                                                     sfreq, n_h))
+        keep = np.concatenate(keep)
         extra = pd.concat(extra, ignore_index=True) if physio else None
-        if extra is not None:
-            extra = extra.fillna(extra.median()).fillna(0.0)
-        yield {"meta": pd.concat(rows, ignore_index=True), "epochs": np.concatenate(epochs),
+        if extra is not None:                         # median over the full runs, then drop
+            extra = extra.fillna(extra.median()).fillna(0.0)[keep].reset_index(drop=True)
+        yield {"meta": pd.concat(rows, ignore_index=True)[keep].reset_index(drop=True),
+               "epochs": np.concatenate(epochs)[keep],
                "channels": dl.COGBCI_CHANNELS, "bad": bad, "extra": extra}
 
 
@@ -236,18 +302,30 @@ DATASET_SPECS = {
     "cog_bci": {"epochs": cog_bci_epochs, "subjects": dl.cog_bci_subjects(),
                 "class_names": {0: "novice (S1)", 1: "proficient (S3)"},
                 "split_col": "half", "zscore_by": ("subject",)},
+    # control: the same S1 vs S3 classification on the (unlearned) PVT
+    "cog_bci_pvt": {"epochs": partial(cog_bci_epochs, task="pvt"), "subjects": dl.cog_bci_subjects(),
+                    "class_names": {0: "week 1 (S1)", 1: "week 3 (S3)"},
+                    "split_col": "half", "zscore_by": ("subject",)},
 }
 
 
-def prepare(dataset, subjects=None, outliers=None, detector_kwargs=None, verbose=False):
+def prepare(dataset, subjects=None, outliers=None, detector_kwargs=None, verbose=False,
+            epoch_kwargs=None, class_names=None):
     """Load, preprocess and featurise a dataset from DATASET_SPECS (see module docstring).
 
-    outliers : None (keep every epoch), 'mahalanobis' or 'knn'. Flagged epochs are
-    removed from the training part of each split only."""
+    Returns features, meta and descriptive information (no train/test splits).
+    outliers : None (flag nothing), 'mahalanobis' or 'knn': flags outlier epochs per
+        subject-session in "flags" / "outlier_report"; nothing is removed.
+    epoch_kwargs : dict of extra arguments for the dataset's epochs function, e.g. for
+        cog_bci {"task": "pvt", "sessions": (1, 2), "conditions": "diff", "labels": ...}
+        (see cog_bci_epochs; prepare_cog_bci builds these for you).
+    class_names : {label: name}, overrides the spec's (needed when epoch_kwargs change the
+        labels); n_classes = len(class_names)."""
     spec = DATASET_SPECS[dataset]
+    class_names = spec["class_names"] if class_names is None else class_names
     subjects = list(spec["subjects"] if subjects is None else subjects)
     metas, bps, extras, bad_channels, channels = [], [], [], {}, None
-    for item in spec["epochs"](subjects):
+    for item in spec["epochs"](subjects, **(epoch_kwargs or {})):
         bp = log_band_power(item["epochs"])
         if item["bad"]:
             bp[:, item["bad"], :] = np.nan                     # skipped in the region averages
@@ -267,35 +345,64 @@ def prepare(dataset, subjects=None, outliers=None, detector_kwargs=None, verbose
                                        zscore_by=spec.get("zscore_by", ("subject", "session")))
     flags, report = detect_outliers(features, meta, outliers, detector_kwargs)
     return {"feature_names": list(features.columns),
-            "splits": build_splits(features, meta, flags, subjects, spec["split_col"]),
-            "n_classes": len(spec["class_names"]), "class_names": spec["class_names"],
-            "regions": REGIONS, "bands": BANDS, "split_col": spec["split_col"],
+            "n_classes": len(class_names), "class_names": class_names,
+            "regions": REGIONS, "bands": BANDS, "split_col": spec["split_col"], "subjects": subjects,
             "meta": meta, "features": features, "flags": flags, "outlier_report": report,
             "bad_channels": bad_channels}
 
 
 def prepare_neuroergonomics(subjects=dl.SUBJECTS, outliers=None, detector_kwargs=None):
     """MATB-II easy/medium/difficult, sessions 1-2: 50 region x band EEG features,
-    z-scored per subject-session; splits session 1 -> 2 and 2 -> 1."""
+    z-scored per subject-session; grouping column 'session'."""
     return prepare("neuroergonomics", subjects, outliers, detector_kwargs)
 
 
 def prepare_smartphone_interaction(subjects=SMARTPHONE_SUBJECTS, outliers=None, detector_kwargs=None):
     """smartphone_interaction phone use vs video viewing, within subject: 50 region x
-    band EEG features + 4 GSR/PPG features, z-scored per subject; splits first half
-    of each condition -> second half, and second -> first."""
+    band EEG features + 4 GSR/PPG features, z-scored per subject; grouping column
+    'half' (first / second half of each condition)."""
     return prepare("smartphone_interaction", subjects, outliers, detector_kwargs)
 
 
-def prepare_cog_bci(subjects=None, outliers=None, detector_kwargs=None):
-    """cog_bci novice (session 1) vs proficient (session 3), within subject: 50 region x
-    band EEG features + 2 ECG features, z-scored per subject; splits first half of each
-    MATB run -> second half, and second -> first. Subjects default to those on disk."""
-    return prepare("cog_bci", subjects, outliers, detector_kwargs)
+def prepare_cog_bci(subjects=None, outliers=None, detector_kwargs=None, task="matb",
+                    conditions=None, sessions=(1, 3), stimulus_epochs_only=True, verbose=False):
+    """cog_bci session classification, within subject: 50 region x band EEG features + 2
+    ECG features, z-scored per subject; grouping column 'half' (first / second half of
+    each run). Subjects default to those on disk.
+
+    task : 'matb' (default) or 'pvt' (the control: a task without a learning component).
+    conditions : task='matb' only, MATB levels to use, e.g. 'diff' or ['easy', 'diff']
+        (default all three).
+    sessions : the sessions (= weeks) to classify, at least two; each is a class, in time
+        order (label 0 = earliest). Default (1, 3): novice (S1) vs proficient (S3).
+    stimulus_epochs_only : task='pvt' only, keep only the epochs with a PVT stimulus.
+    """
+    sessions = sorted(set(sessions))
+    if len(sessions) < 2:
+        raise ValueError(f"need at least two sessions to classify, got {sessions}")
+    labels = {s: i for i, s in enumerate(sessions)}
+    if task == "matb" and sessions == [1, 3]:
+        class_names = dict(DATASET_SPECS["cog_bci"]["class_names"])
+    else:
+        class_names = {i: f"week {s} (S{s})" for s, i in labels.items()}
+    epoch_kwargs = {"task": task, "conditions": conditions, "sessions": tuple(sessions),
+                    "labels": labels, "stimulus_epochs_only": stimulus_epochs_only}
+    return prepare("cog_bci", subjects, outliers, detector_kwargs, verbose=verbose,
+                   epoch_kwargs=epoch_kwargs, class_names=class_names)
+
+
+def prepare_cog_bci_pvt(subjects=None, outliers=None, detector_kwargs=None, sessions=(1, 3),
+                        stimulus_epochs_only=True, verbose=False):
+    """Control for prepare_cog_bci: the same session classification on the PVT, a task
+    without a learning component, with the same features, z-scoring and halves. By
+    default only the epochs containing a PVT stimulus are used (~90 per session)."""
+    return prepare_cog_bci(subjects, outliers, detector_kwargs, task="pvt", sessions=sessions,
+                           stimulus_epochs_only=stimulus_epochs_only, verbose=verbose)
 
 
 DATASETS = {
     "neuroergonomics": prepare_neuroergonomics,
     "smartphone_interaction": prepare_smartphone_interaction,
     "cog_bci": prepare_cog_bci,
+    "cog_bci_pvt": prepare_cog_bci_pvt,
 }

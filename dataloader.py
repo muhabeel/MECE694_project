@@ -14,9 +14,14 @@ positions, so channels are always re-ordered to CHANNELS by name.
 
 smartphone_interaction: load_smartphone_interaction (raw EEG + GSR + PPG, 1000 Hz).
 
-cog_bci: COG-BCI MATB runs (raw EEG + ECG, 500 Hz, 3 sessions a week apart) with the
-joystick-tracking log, load_cog_bci; behavioural .mat files, load_cog_bci_behavior.
-Layout: datasets/cog_bci/sub-XX/ses-S{1,2,3}/{eeg/MATB{easy,med,diff}.set, behavioral/}
+cog_bci: COG-BCI raw EEG + ECG (500 Hz, 3 sessions a week apart), load_cog_bci:
+task='matb' -> the three MATB runs joined into one array, with a per-tracking-sample table
+(level, sample index, x, y, error, tracking_accuracy_level) and the run boundaries;
+task='pvt' -> PVT run with a per-trial table (reaction time, reaction_speed_level) built
+from the EEG triggers. load_cog_bci_trials: those trials tables for many subjects and
+sessions at once, without reading the EEG.
+Behavioural MATB .mat files: load_cog_bci_behavior.
+Layout: datasets/cog_bci/sub-XX/ses-S{1,2,3}/{eeg/{MATB{easy,med,diff},PVT}.set, behavioral/}
 """
 import warnings
 from pathlib import Path
@@ -248,14 +253,111 @@ COGBCI_CHANNELS = CHANNELS + ["TP10"]
 COGBCI_ECG = "ECG1"
 
 
+# PVT reaction-speed cutoffs in s: high < 0.300 <= moderate < 0.500 <= low (500 ms = lapse).
+COGBCI_PVT_CUTOFFS = (0.300, 0.500)
+COGBCI_PVT_CODES = {"11": "trial_start", "12": "early_press", "13": "stimulus",
+                    "14": "response", "15": "end"}
+# MATB tracking-accuracy cutoffs on the tracking error hypot(x, y) (MATB screen units):
+# high accuracy < 1.0 <= moderate < 2.0 <= low.
+COGBCI_TRACKING_CUTOFFS = (1.0, 2.0)
+_COGBCI_TASKS = ("matb", "pvt")
+# Accepted names for the MATB levels (case-insensitive) -> file stem.
+_COGBCI_ALIASES = {"easy": "MATBeasy", "med": "MATBmed", "medium": "MATBmed",
+                   "diff": "MATBdiff", "difficult": "MATBdiff",
+                   **{c.lower(): c for c in COGBCI_LEVELS}}
+
+
+def _cog_bci_conditions(conditions):
+    """MATB file stems for conditions: None = all three; a name or a list of names among
+    easy | med | medium | diff | difficult | MATBeasy | MATBmed | MATBdiff (any case).
+    Returned in the order easy, med, diff, without duplicates."""
+    if conditions is None:
+        return tuple(COGBCI_LEVELS)
+    if isinstance(conditions, str):
+        conditions = [conditions]
+    unknown = [c for c in conditions if str(c).lower() not in _COGBCI_ALIASES]
+    if unknown or not conditions:
+        raise ValueError(f"unknown MATB condition(s) {unknown}; choose from "
+                         f"{sorted(set(_COGBCI_ALIASES) - {c.lower() for c in COGBCI_LEVELS})}")
+    chosen = {_COGBCI_ALIASES[str(c).lower()] for c in conditions}
+    return tuple(c for c in COGBCI_LEVELS if c in chosen)
+
+
 def cog_bci_subjects(root=COGBCI_ROOT):
     """Subject numbers present on disk (sub-XX folders), so new downloads are picked up."""
     return sorted(int(p.name[4:]) for p in Path(root).glob("sub-[0-9][0-9]") if p.is_dir())
 
 
-def load_cog_bci(subject, session, conditions=tuple(COGBCI_LEVELS), root=COGBCI_ROOT,
-                 dtype=np.float32):
-    """Load one subject-session of the COG-BCI MATB recordings (raw, 500 Hz).
+def _read_cog_bci_run(path, names, is_end, dtype, label, load_data=True):
+    """Read one .set file: (data in µV, rows = names, cropped at the first annotation for
+    which is_end(description) is true, or None if not load_data; annotations; sfreq;
+    number of samples after the crop)."""
+    raw = mne.io.read_raw_eeglab(path, preload=False)
+    missing = [n for n in names if n not in raw.ch_names]
+    if missing:
+        raise ValueError(f"{label}: missing channels {missing}")
+    sfreq = raw.info["sfreq"]
+    ann = raw.annotations
+    ends = [o for o, d in zip(ann.onset, ann.description) if is_end(d)]
+    stop = min(int(round(ends[0] * sfreq)), raw.n_times) if ends else raw.n_times
+    if not load_data:
+        return None, ann, sfreq, stop
+    data = raw.get_data(picks=[raw.ch_names.index(n) for n in names], stop=stop) * 1e6
+    return data.astype(dtype, copy=False), ann, sfreq, stop
+
+
+def performance_level(values, cutoffs):
+    """Bin values into an ordered high / moderate / low categorical: high < cutoffs[0] <=
+    moderate < cutoffs[1] <= low (smaller is better: reaction time, tracking error)."""
+    return pd.cut(values, [-np.inf, cutoffs[0], cutoffs[1], np.inf], right=False,
+                  labels=["high", "moderate", "low"], ordered=True)
+
+
+def _tag(trials, subject, session):
+    """Prepend subject and session (= week) columns to a trials table."""
+    trials.insert(0, "subject", subject)
+    trials.insert(1, "session", session)
+    return trials
+
+
+def _pvt_trials(ann, rt_cutoffs):
+    """Per-trial PVT table from the EEG triggers (see COGBCI_PVT_CODES). An early press (12)
+    does not start a new trial: the stimulus (13) still follows within the same trial."""
+    trials, current = [], None
+    for onset, desc in zip(ann.onset, ann.description):
+        code = COGBCI_PVT_CODES.get(desc.strip())
+        if code == "trial_start":
+            if current is not None and "stimulus" in current:
+                trials.append(current)                      # stimulus without a response
+            current = {"trial_start": onset, "early_press": False}
+        elif current is None:
+            continue
+        elif code == "early_press":
+            current["early_press"] = True
+        elif code == "stimulus":
+            current["stimulus"] = onset
+        elif code == "response" and "stimulus" in current:
+            current["response"] = onset
+            trials.append(current)
+            current = None
+        elif code == "end":
+            break
+    if current is not None and "stimulus" in current:
+        trials.append(current)
+
+    df = pd.DataFrame(trials, columns=["trial_start", "stimulus", "response", "early_press"])
+    df.insert(0, "trial", np.arange(len(df)))
+    df["early_press"] = df["early_press"].astype(bool)
+    df["isi"] = df["stimulus"] - df["trial_start"]
+    df["rt"] = df["response"] - df["stimulus"]
+    df["reaction_speed_level"] = performance_level(df["rt"], rt_cutoffs).fillna("low")  # no response = lapse
+    return df
+
+
+def load_cog_bci(subject, session, conditions=None, root=COGBCI_ROOT, dtype=np.float32,
+                 task="matb", rt_cutoffs=COGBCI_PVT_CUTOFFS, error_cutoffs=COGBCI_TRACKING_CUTOFFS):
+    """Load one subject-session of the COG-BCI recordings (raw, 500 Hz): the MATB runs
+    joined into one array with a per-tracking-sample table, or the PVT run with its trials.
 
     Parameters
     ----------
@@ -263,50 +365,118 @@ def load_cog_bci(subject, session, conditions=tuple(COGBCI_LEVELS), root=COGBCI_
         Subject number (1 to 29).
     session : int
         Session number, 1 to 3 (one week apart).
-    conditions : sequence of str
-        MATB levels to load: 'MATBeasy', 'MATBmed', 'MATBdiff' (5 min each).
+    conditions : str or sequence of str, optional
+        task='matb' only: MATB levels to load (5 min each): 'easy', 'med'/'medium',
+        'diff'/'difficult' (or 'MATBeasy', 'MATBmed', 'MATBdiff'; any case). Always
+        joined in the order easy, medium, difficult. Default: all three.
+    task : {'matb', 'pvt'}
+        'matb': multitasking runs + tracking log. 'pvt': psychomotor vigilance task
+        (90 trials, random 2-10 s wait, ~10 min).
+    rt_cutoffs : (float, float)
+        task='pvt' only: reaction-time bounds in s for reaction_speed_level,
+        high = rt < rt_cutoffs[0] <= moderate < rt_cutoffs[1] <= low.
+    error_cutoffs : (float, float)
+        task='matb' only: tracking-error bounds for tracking_accuracy_level,
+        high = error < error_cutoffs[0] <= moderate < error_cutoffs[1] <= low.
 
     Returns
     -------
     dict
-        ``time_series``: ``{condition: array (N_electrodes, T_condition)}``, cropped at
-            the recording's ``MATB<level>end`` marker.
+        ``time_series``: ``{"MATB" | "PVT": array (N_electrodes, T)}``. MATB: the
+            runs in ``conditions`` order, each cropped at its ``MATB<level>end`` marker,
+            then joined in time. PVT: cropped at the PVT end trigger (15).
         ``electrode``: ``{row_index: "EEG_<channel>"}`` in ``COGBCI_CHANNELS`` order,
             then ``"ECG_LeftFifthIntercostal"`` as the last row.
-        ``tracking``: ``{condition: DataFrame(time, x, y)}``, the joystick-tracking
-            target offset logged at ~2 Hz (time in s from the start of the recording,
-            same clock as ``time_series``). ``hypot(x, y)`` is the tracking error.
+        ``trials`` (both tasks) starts with ``subject`` and ``session`` columns;
+            session = week, the sessions being exactly one week apart.
+        task='matb' -> ``trials``: DataFrame, one row per joystick-tracking sample
+            (~0.51 s apart): ``trial``, ``condition`` ('easy' | 'medium' | 'difficult'),
+            ``run_time`` (s from the start of that run's recording), ``sample`` (column
+            index into ``time_series["MATB"]``, for epoching), ``time`` (= sample / sfreq,
+            s on the joined clock), ``x``, ``y`` (target offset), ``error`` (=
+            hypot(x, y)) and ``tracking_accuracy_level`` (ordered categorical high /
+            moderate / low; low error = high accuracy).
+            ``runs``: ``{condition: (start_sample, stop_sample)}``, each run's span in
+            the joined array. The joins are discontinuities: filter each run separately.
+        task='pvt' -> ``trials``: DataFrame, one row per trial: ``trial``,
+            ``trial_start``, ``stimulus``, ``response`` (s, same clock as
+            ``time_series``), ``early_press`` (pressed during the wait), ``isi`` (wait,
+            s), ``rt`` (reaction time, s; NaN if no response) and
+            ``reaction_speed_level`` (ordered categorical high / moderate / low; a
+            missing response counts as low).
 
     Notes
     -----
     Raw data in µV: DC offsets of several mV and no re-referencing (the online
     reference is not documented), so high-pass filter and re-reference before use.
+    PVT trials come from the EEG triggers, not ``behavioral/PVT.mat``: that file is
+    the same placeholder in every subject/session folder and does not match the EEG.
     """
+    return _load_cog_bci_session(subject, session, conditions, root, dtype, task,
+                                 rt_cutoffs, error_cutoffs, load_data=True)
+
+
+def _load_cog_bci_session(subject, session, conditions, root, dtype, task, rt_cutoffs,
+                          error_cutoffs, load_data):
+    """load_cog_bci; with load_data=False only the trials table is built (no EEG read)."""
+    if task not in _COGBCI_TASKS:
+        raise ValueError(f"task must be one of {_COGBCI_TASKS}, got {task!r}")
     folder = Path(root) / f"sub-{subject:02d}" / f"ses-S{session}" / "eeg"
     names = COGBCI_CHANNELS + [COGBCI_ECG]
-    time_series, tracking = {}, {}
-    for condition in conditions:
-        raw = mne.io.read_raw_eeglab(folder / f"{condition}.set", preload=False)
-        missing = [n for n in names if n not in raw.ch_names]
-        if missing:
-            raise ValueError(f"sub-{subject:02d} S{session} {condition}: missing channels {missing}")
-        sfreq = raw.info["sfreq"]
-        ann = raw.annotations
-        ends = [o for o, d in zip(ann.onset, ann.description) if d.startswith("MATB") and d.endswith("end")]
-        stop = min(int(round(ends[0] * sfreq)), raw.n_times) if ends else raw.n_times
-        data = raw.get_data(picks=[raw.ch_names.index(n) for n in names], stop=stop) * 1e6
-        time_series[condition] = data.astype(dtype, copy=False)
+    electrode = {i: f"EEG_{ch}" for i, ch in enumerate(COGBCI_CHANNELS)}
+    electrode[len(COGBCI_CHANNELS)] = "ECG_LeftFifthIntercostal"
+    label = f"sub-{subject:02d} S{session}"
 
-        rows = []
+    if task == "pvt":
+        data, ann, _, _ = _read_cog_bci_run(folder / "PVT.set", names, lambda d: d.strip() == "15",
+                                            dtype, f"{label} PVT", load_data)
+        return {"time_series": {"PVT": data}, "electrode": electrode,
+                "trials": _tag(_pvt_trials(ann, rt_cutoffs), subject, session)}
+
+    chunks, rows, runs, offset = [], [], {}, 0
+    for condition in _cog_bci_conditions(conditions):
+        data, ann, sfreq, n = _read_cog_bci_run(
+            folder / f"{condition}.set", names,
+            lambda d: d.startswith("MATB") and d.endswith("end"), dtype, f"{label} {condition}",
+            load_data)
+        level = COGBCI_LEVELS[condition]
         for onset, desc in zip(ann.onset, ann.description):
             parts = desc.split()
             if len(parts) == 5 and parts[1] == "TRACKING":
-                rows.append((onset, float(parts[3]), float(parts[4])))
-        tracking[condition] = pd.DataFrame(rows, columns=["time", "x", "y"])
+                k = int(round(onset * sfreq))
+                if k < n:                                       # drop samples after the end crop
+                    rows.append((level, onset, offset + k, float(parts[3]), float(parts[4])))
+        chunks.append(data)
+        runs[level] = (offset, offset + n)
+        offset += n
 
-    electrode = {i: f"EEG_{ch}" for i, ch in enumerate(COGBCI_CHANNELS)}
-    electrode[len(COGBCI_CHANNELS)] = "ECG_LeftFifthIntercostal"
-    return {"time_series": time_series, "electrode": electrode, "tracking": tracking}
+    trials = pd.DataFrame(rows, columns=["condition", "run_time", "sample", "x", "y"])
+    trials.insert(0, "trial", np.arange(len(trials)))
+    trials.insert(4, "time", trials["sample"] / sfreq)
+    trials["error"] = np.hypot(trials["x"], trials["y"])
+    trials["tracking_accuracy_level"] = performance_level(trials["error"], error_cutoffs)
+    joined = np.concatenate(chunks, axis=1) if load_data else None
+    return {"time_series": {"MATB": joined}, "electrode": electrode,
+            "trials": _tag(trials, subject, session), "runs": runs}
+
+
+def load_cog_bci_trials(subjects=None, sessions=tuple(COGBCI_SESSIONS), task="matb",
+                        conditions=None, root=COGBCI_ROOT, rt_cutoffs=COGBCI_PVT_CUTOFFS,
+                        error_cutoffs=COGBCI_TRACKING_CUTOFFS):
+    """The ``trials`` tables of load_cog_bci for several subjects and sessions, combined
+    into one DataFrame (rows tagged by its ``subject`` and ``session`` columns). Reads
+    only the file headers and triggers, not the EEG, so it is fast.
+
+    subjects : sequence of int, optional. Default: every subject on disk.
+    sessions : sequence of int. Default: 1, 2, 3 (= weeks 1-3).
+    task, conditions, rt_cutoffs, error_cutoffs : as in load_cog_bci.
+    For MATB, ``sample`` / ``time`` index that session's joined array, i.e. what
+    load_cog_bci(subject, session) returns.
+    """
+    subjects = cog_bci_subjects(root) if subjects is None else subjects
+    return pd.concat([_load_cog_bci_session(subject, session, conditions, root, None, task,
+                                            rt_cutoffs, error_cutoffs, load_data=False)["trials"]
+                      for subject in subjects for session in sessions], ignore_index=True)
 
 
 def load_cog_bci_behavior(subject, session, condition, root=COGBCI_ROOT):

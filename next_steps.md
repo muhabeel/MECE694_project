@@ -1,12 +1,71 @@
 # Next steps
 
-Open work for the MECE694 project, as of 2026-11-02. Done so far: data loading for both
+Open work for the MECE694 project, as of 2026-11-10. Done so far: data loading for both
 datasets, NSGA-II (`experiments/run_nsga2.py`), the outlier detectors (`preprocessing.py`),
 outlier tracks with a fixed test set (`data_preparation.py`, `--outliers`), from-scratch
 PCA / KPCA / LDA (`dimensionality.py`), the comparison script
 (`experiments/compare_outliers.py`), and the **smartphone_interaction** preparation (EEG
 preprocessed to match MATB + 4 GSR/PPG features, within-subject half splits). Both
 experiment scripts take `--dataset neuroergonomics|smartphone_interaction`.
+
+**2026-11-10 changes:**
+- The cog_bci loader and epochs were reworked:
+  - `load_cog_bci(task="matb"|"pvt", conditions=...)` returns one joined MATB array plus a per-sample `trials` table, or the PVT run with per-trial RTs;
+  - `load_cog_bci_trials` loads many sessions without the EEG;
+  - `cog_bci_epochs(task, conditions, sessions, labels)` and `prepare_cog_bci(task, conditions, sessions)` take the same options;
+  - the PVT control is available as `cog_bci_pvt`.
+- `prepare` **no longer returns train/test splits**. It returns `features`, `meta`, `subjects`, `flags` and the like. `build_splits` is kept but unused, because `compare_outliers.py` imports it.
+- **`run_nsga2.py` and `benchmark_classifiers.py` will raise a KeyError on `data["splits"]` until section 0 is done.**
+
+---
+
+## 0. Cross-subject validation: LOSO and LSSO (next)
+Replace the within-subject splits (first half → second half of each run, or session 1 ↔ 2) with
+**leave-one-subject-out (LOSO)** and **leave-several-subjects-out (LSSO)** validation.
+
+### Why: advantages over the within-subject approach
+- **Day effects can't help the classifier.** Cap placement, electrode impedance, arousal and task order shift the
+  features of each session in a direction specific to that person. A within-subject classifier learns each
+  person's own "S1 vs S3 signature". Across subjects, only an S1→S3 change that **goes the same way in everyone**
+  can be classified, which is what a learning effect should look like.
+  - **Evidence (2026-11-10, 3 subjects, LDA, all 52 features):** within-subject, S1 vs S3 gives BA 0.96–0.99 on MATB and 0.94–1.00 on the **PVT control** (no learning).
+  - LOSO gives MATB 0.48, MATB difficult-only 0.59 (0.80 / 0.60 / 0.36), and PVT 0.49.
+  - So the within-subject result is almost entirely day signature.
+- **No leakage between neighbouring epochs.** Today's train and test sets are halves of the *same* recording, so
+  slow signal drift, gel and impedance changes, and the session's noise level are shared between them. A different
+  person shares none of it.
+- **It answers the project's question.** The question is which few physiological features identify a learning state *in a new person*. Under LOSO / LSSO the held-out subject needs **no labelled calibration session**. Today's outer CV still trains each held-out subject's classifier on its own labels (see section 6).
+- **The PVT control becomes conclusive.** Under cross-subject validation, MATB above chance with the PVT at chance points to a change specific to MATB and shared across people, i.e. learning, rather than the day.
+- **LOSO vs LSSO:**
+  - **LOSO** trains on N−1 subjects. It uses the most training data per fold and is the standard for small N.
+  - **LSSO** (k folds of subjects, e.g. 5) needs fewer fits, which makes the NSGA-II fitness cheaper. With many subjects its estimate varies less, and it tests generalisation from less training data. Use LOSO for small N and LSSO when N is large or the fitness cost matters.
+
+### Design
+- **Splitter in `data_preparation.py`:** `subject_splits(features, meta, flags, subjects, scheme="loso"|"lsso", n_folds=5, seed=0)` returns `{fold_key: [(X_tr, y_tr, X_te, y_te)]}`.
+  - Train = all epochs of the training subjects, with outlier-flagged epochs dropped from the **train side only**.
+  - Test = all epochs of the held-out subjects.
+  - The dict shape is the same as before, so `evaluation.score_splits` is unchanged. The key is the held-out subject for LOSO, or the fold id for LSSO.
+  - Folds are class-balanced automatically, because every subject contributes both sessions.
+- **NSGA-II (`experiments/run_nsga2.py`), nested:**
+  - **Outer:** LSSO over subjects, e.g. 5 folds. Held-out subjects are never used for feature selection **or** for classifier training. This gives an unbiased held-out BA per Pareto subset.
+  - **Inner fitness:** LOSO for small N, or LSSO for large N (cheaper), computed on the selection subjects only.
+  - **Final run** on all subjects gives the reported subsets. Quote the outer numbers.
+  - Splits are built from `prepare`'s output (`features`, `meta`, `flags`, `subjects`), replacing `data["splits"]`.
+- **`experiments/benchmark_classifiers.py`:** use the same outer folds. Tune on the selection subjects and test on the held-out subjects.
+- **Normalisation:** z-scoring per subject uses the held-out subject's *unlabelled* data from both sessions. That's transductive and slightly optimistic. Report it, and add a stricter option: z-score each subject on its first session or resting state only (`RS_Beg_*`, which needs a loader), or on the training subjects' statistics.
+- **Significance:** with few subjects, test BA against chance with a **subject-level permutation test** (swap each subject's S1/S3 labels at random). Report the BA of each subject, not only the mean.
+- **Runs** (all through `prepare_cog_bci`):
+  - MATB all levels;
+  - MATB difficult only (`conditions="diff"`): the clearest behavioural learning, with 11–20% less error in every subject;
+  - the PVT control (`task="pvt"`).
+
+### Checklist
+- [ ] **Download more cog_bci subjects first** (29 exist, 3 are on disk). Cross-subject results with 3 subjects are anecdotal.
+- [ ] Implement `subject_splits`, with checks: no subject is in both train and test, and flagged epochs are removed from train only.
+- [ ] Port `run_nsga2.py` and `benchmark_classifiers.py` to the new splits, then rerun the smoke tests.
+- [ ] Before NSGA-II, make a quick LDA LOSO baseline table (all features) for MATB, MATB difficult and PVT.
+- [ ] Choose the inner scheme (LOSO vs LSSO) from the fitness cost at the final number of subjects.
+- [ ] Decide whether `build_splits` (within-subject) stays as a secondary analysis or is deleted (`compare_outliers.py` still imports it).
 
 ---
 
@@ -63,7 +122,7 @@ experiment scripts take `--dataset neuroergonomics|smartphone_interaction`.
 - [ ] Report the bad channels per subject: `prepare(..., verbose=True)`, or `bad_channels` in the returned dict.
 - [ ] Optional: an eye-tracking loader (Tobii, about 50 Hz, aligned through the TTL `sig` rows) if gaze or pupil features are wanted. Physio features are carried through the `extra` DataFrame of an epoch source, so new modalities plug in the same way.
 
-## 5b. cog_bci dataset: motor-learning state (added 2026-11-09; subjects 1-6 on disk)
+## 5b. cog_bci dataset: motor-learning state (added 2026-11-09; now 3 subjects on disk)
 - **Done:** `dataloader.load_cog_bci` / `load_cog_bci_behavior` and `data_preparation.cog_bci_epochs` / `prepare_cog_bci`.
   - **Labels:** session 1 = novice (0), session 3 = proficient (1), a week of practice apart. Session 2 is not used for training.
   - **EEG (raw 500 Hz):** 50 Hz notch, then 1–40 Hz band-pass, then 250 Hz.
@@ -80,6 +139,11 @@ experiment scripts take `--dataset neuroergonomics|smartphone_interaction`.
     - only subject 3 is in between (30%).
   - Where S2 lands does **not** follow tracking performance: Spearman ρ = −0.09 over subjects and 0.16 over subject × level. EEG only, ECG only and the NSGA-II knee give the same picture.
   - **Interpretation:** each session is classified as a whole, which is the signature of a session/day effect, not a graded skill state. The S1-vs-S3 BA should not be reported as "motor-learning state" without this caveat.
+  - **2026-11-10 (3 subjects, LDA, all features), confirming the day effect:**
+    - the PVT control (no learning) separates S1 vs S3 within-subject as well as MATB does (0.94–1.00 vs 0.96–0.99);
+    - subtracting the same-day PVT mean from the MATB features barely changes this;
+    - leave-one-subject-out drops everything to chance (MATB 0.48, PVT 0.49).
+    - This is why validation moves to cross-subject (section 0).
   - [ ] Repeat with more subjects, which gives more power for ρ.
   - [ ] Try features robust to day effects: relative power only, or per-session z-scoring of the EEG with the label carried by the difference *between* levels. Or reframe the task (for example, the Diff−Easy contrast per session).
   - [ ] Discuss with the instructor/team before building the report on S1 vs S3.
@@ -103,6 +167,7 @@ experiment scripts take `--dataset neuroergonomics|smartphone_interaction`.
 
 ## 6. Report notes to remember
 - **Outer CV:** subjects are held out *for feature selection only*. A held-out subject's classifier is still trained on its own S1 labels, so `outer_cv_ba` means "features transfer to a new person given one labelled calibration session". Quote `outer_cv_ba`, not the final-run `ba`, which is optimistic.
+  - **Under the cross-subject scheme (section 0)** the held-out subjects are also excluded from classifier training. There is no calibration session, so `outer_cv_ba` then means "features *and* classifier transfer to a new person". Say which scheme a number comes from.
 - **Outliers and NSGA-II:** NSGA-II does not "ignore" bad epochs. Artifacts affect specific features (blinks → frontal delta, muscle → temporal gamma) and distort the LDA fit, so their effect depends on the subset. That's the motivation for the track comparison.
 - **Mahalanobis threshold:** the χ² rule under-flags when μ and Σ are estimated in-sample. That's about 3.8% instead of 5% at n = 450, P = 50. The exact Beta threshold (Gnanadesikan & Kettenring, 1972) is the default. The classical μ and Σ are also pulled by outliers (masking), which is a limitation.
 - **k-NN rule:** the plan's Oₖ > 1 flags about 50–80% of epochs, so it is only suitable for "review". The rejection track uses the top 5% of Oₖ. k-NN misses clusters of similar outliers, which are each other's neighbours.
