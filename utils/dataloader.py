@@ -1,4 +1,4 @@
-"""Data loaders for the project datasets. Feature extraction lives in features.py.
+"""Data loaders for the project datasets. Feature extraction lives in utils/features.py.
 
 neuroergonomics: Neuroergonomics 2021 passive-BCI MATB-II EEG dataset
 (Hinss et al., 2021). load_neuroergonomics_data / load_epochs / load_array.
@@ -32,7 +32,7 @@ import pandas as pd
 
 mne.set_log_level("ERROR")
 
-DATASETS_DIR = Path(__file__).resolve().parent / "datasets"
+DATASETS_DIR = Path(__file__).resolve().parents[1] / "datasets"
 
 # ---------------------------------------------------------------------------
 # neuroergonomics (MATB-II, Zenodo 4917218 / 5055046)

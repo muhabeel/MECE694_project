@@ -23,10 +23,10 @@ for p in (PROJECT_ROOT, PROJECT_ROOT / "experiments"):
 
 import pandas as pd
 
-from classifiers import CLASSIFIERS
-from comparison_plots import benchmark_figures, plot_fronts_by_classifier, plot_outlier_tracks
-from features import BANDS, REGIONS
-from plotting import (DATASET_LABELS, classifier_style, plot_convergence, plot_feature_selection,
+from utils.classifiers import CLASSIFIERS
+from utils.plotting.comparison_plots import benchmark_figures, plot_fronts_by_classifier, plot_outlier_tracks
+from utils.features import BANDS, REGIONS
+from utils.plotting.plotting import (DATASET_LABELS, classifier_style, plot_convergence, plot_feature_selection,
                       plot_pareto, save_figure)
 from run_nsga2 import load_run
 

@@ -1,4 +1,4 @@
-"""Stage 4: benchmark the classifiers (classifiers.CLASSIFIERS) on NSGA-II feature subsets.
+"""Stage 4: benchmark the classifiers (utils.classifiers.CLASSIFIERS) on NSGA-II feature subsets.
 
 Reads finished NSGA-II runs (experiments/run_nsga2.py) and evaluates every classifier
 on feature subsets taken from each outer-CV fold's Pareto front, so that no subject is
@@ -56,9 +56,9 @@ import numpy as np
 import pandas as pd
 from scipy.stats import t as student_t, wilcoxon
 
-from classifiers import CLASSIFIERS, param_grid
-from data_preparation import DATASET_SPECS, prepare
-from evaluation import score_splits
+from utils.classifiers import CLASSIFIERS, param_grid
+from utils.data_preparation import DATASET_SPECS, prepare
+from utils.evaluation import score_splits
 from run_nsga2 import RESULTS_DIR as NSGA2_DIR, load_run
 
 OUT_DIR = PROJECT_ROOT / "results" / "benchmark"
@@ -299,7 +299,7 @@ def benchmark(dataset="neuroergonomics", selectors=("lda",), classifiers=None, o
                    "nsga2_runs": {s: str(r["path"]) for s, r in runs.items()}}, fh, indent=2)
     write_tables(summary, out)
     if figures:
-        from comparison_plots import benchmark_figures
+        from utils.plotting.comparison_plots import benchmark_figures
         benchmark_figures(out)
     if verbose:
         pd.set_option("display.width", 220)

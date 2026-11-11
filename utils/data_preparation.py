@@ -1,6 +1,6 @@
-"""Per-dataset preparation for the experiments: load a dataset with dataloader.py,
+"""Per-dataset preparation for the experiments: load a dataset with utils/dataloader.py,
 preprocess it into 2 s EEG epochs (plus optional extra per-epoch features), compute
-the feature matrix with features.py. Train/test splits are NOT built here: the
+the feature matrix with utils/features.py. Train/test splits are NOT built here: the
 validation scheme (cross-subject LOSO / leave-several-subjects-out) is still to be
 decided; build_splits (the old within-subject scheme) is kept but no longer called.
 
@@ -27,10 +27,10 @@ from functools import partial
 import numpy as np
 import pandas as pd
 
-import dataloader as dl
-from features import (BANDS, REGIONS, band_power, compute_psd, ecg_epoch_features,
+from utils import dataloader as dl
+from utils.features import (BANDS, REGIONS, band_power, compute_psd, ecg_epoch_features,
                       gsr_epoch_features, ppg_epoch_features, workload_features)
-from preprocessing import (bandpass_filter, find_bad_channels, knn_outliers, mahalanobis_outliers,
+from utils.preprocessing import (bandpass_filter, find_bad_channels, knn_outliers, mahalanobis_outliers,
                            notch_filter, outliers_per_group, rereference, resample)
 
 FEATURE_SFREQ = 250.0                 # every source delivers EEG epochs at this rate
@@ -46,21 +46,32 @@ DETECTORS = {
 def detect_outliers(features, meta, outliers=None, detector_kwargs=None):
     """Flag outlier epochs separately within each subject-session, without labels.
 
-    outliers : None, or a key of DETECTORS. detector_kwargs override its defaults.
+    outliers : None, a key of DETECTORS, or 'both' (an epoch is flagged if any detector
+        flags it: the union). detector_kwargs override the defaults; with 'both' it is
+        keyed by detector name, e.g. {"knn": {"k": 10}}.
     Returns (flags, report): a bool mask aligned with the rows of `features`, and
     a per subject-session DataFrame of epoch and flagged counts (None if outliers is None).
+    With 'both' the report also has n_flagged_<detector> for each detector.
     """
     if outliers is None:
         return np.zeros(len(meta), dtype=bool), None
-    if outliers not in DETECTORS:
-        raise ValueError(f"unknown outlier detector {outliers!r}; choose from {sorted(DETECTORS)}")
-    detector, defaults = DETECTORS[outliers]
-    flags = outliers_per_group(features.to_numpy(), meta[["subject", "session"]], detector,
-                               **{**defaults, **(detector_kwargs or {})})
+    if outliers != "both" and outliers not in DETECTORS:
+        raise ValueError(f"unknown outlier detector {outliers!r}; choose from {sorted(DETECTORS) + ['both']}")
+    names = sorted(DETECTORS) if outliers == "both" else [outliers]
+    per_detector = {}
+    for name in names:
+        detector, defaults = DETECTORS[name]
+        overrides = (detector_kwargs or {}).get(name, {}) if outliers == "both" else (detector_kwargs or {})
+        per_detector[name] = outliers_per_group(features.to_numpy(), meta[["subject", "session"]],
+                                                detector, **{**defaults, **overrides})
+    flags = np.logical_or.reduce(list(per_detector.values()))
 
     flagged = meta.assign(flagged=flags)
     report = flagged.groupby(["subject", "session"]).agg(
         n_epochs=("flagged", "size"), n_flagged=("flagged", "sum"))
+    if outliers == "both":
+        for name, f in per_detector.items():
+            report[f"n_flagged_{name}"] = meta.assign(f=f).groupby(["subject", "session"]).f.sum()
     report["pct_flagged"] = 100 * report.n_flagged / report.n_epochs
     per_condition = flagged[flags].groupby(["subject", "session", "condition"]).size()
     report = report.join(per_condition.unstack(fill_value=0).add_prefix("flagged_"))
@@ -314,8 +325,8 @@ def prepare(dataset, subjects=None, outliers=None, detector_kwargs=None, verbose
     """Load, preprocess and featurise a dataset from DATASET_SPECS (see module docstring).
 
     Returns features, meta and descriptive information (no train/test splits).
-    outliers : None (flag nothing), 'mahalanobis' or 'knn': flags outlier epochs per
-        subject-session in "flags" / "outlier_report"; nothing is removed.
+    outliers : None (flag nothing), 'mahalanobis', 'knn' or 'both' (union): flags outlier
+        epochs per subject-session in "flags" / "outlier_report"; nothing is removed.
     epoch_kwargs : dict of extra arguments for the dataset's epochs function, e.g. for
         cog_bci {"task": "pvt", "sessions": (1, 2), "conditions": "diff", "labels": ...}
         (see cog_bci_epochs; prepare_cog_bci builds these for you).

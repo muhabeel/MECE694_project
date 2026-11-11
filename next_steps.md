@@ -1,9 +1,9 @@
 # Next steps
 
 Open work for the MECE694 project, as of 2026-11-10. Done so far: data loading for both
-datasets, NSGA-II (`experiments/run_nsga2.py`), the outlier detectors (`preprocessing.py`),
-outlier tracks with a fixed test set (`data_preparation.py`, `--outliers`), from-scratch
-PCA / KPCA / LDA (`dimensionality.py`), the comparison script
+datasets, NSGA-II (`experiments/run_nsga2.py`), the outlier detectors (`utils/preprocessing.py`),
+outlier tracks with a fixed test set (`utils/data_preparation.py`, `--outliers`), from-scratch
+PCA / KPCA / LDA (`utils/dimensionality.py`), the comparison script
 (`experiments/compare_outliers.py`), and the **smartphone_interaction** preparation (EEG
 preprocessed to match MATB + 4 GSR/PPG features, within-subject half splits). Both
 experiment scripts take `--dataset neuroergonomics|smartphone_interaction`.
@@ -29,7 +29,12 @@ Replace the within-subject splits (first half → second half of each run, or se
   person's own "S1 vs S3 signature". Across subjects, only an S1→S3 change that **goes the same way in everyone**
   can be classified, which is what a learning effect should look like.
   - **Evidence (2026-11-10, 3 subjects, LDA, all 52 features):** within-subject, S1 vs S3 gives BA 0.96–0.99 on MATB and 0.94–1.00 on the **PVT control** (no learning).
-  - LOSO gives MATB 0.48, MATB difficult-only 0.59 (0.80 / 0.60 / 0.36), and PVT 0.49.
+  - LOSO with plain LDA gives MATB 0.48, MATB difficult-only 0.59 and PVT 0.49.
+  - LOSO with the project's shrinkage LDA (`utils.data_splits.loso_splits`, held-out sub-01 / 02 / 03) gives:
+    - MATB 0.57 / 0.87 / 0.71 (mean 0.72);
+    - MATB difficult-only 0.73 / 0.95 / 0.55 (mean 0.74);
+    - PVT 0.48 / 0.63 / 0.23 (mean 0.44).
+  - With regularisation, MATB stays above chance across subjects while the PVT doesn't. That's the pattern a learning effect would give, but it's 3 subjects.
   - So the within-subject result is almost entirely day signature.
 - **No leakage between neighbouring epochs.** Today's train and test sets are halves of the *same* recording, so
   slow signal drift, gel and impedance changes, and the session's noise level are shared between them. A different
@@ -41,10 +46,12 @@ Replace the within-subject splits (first half → second half of each run, or se
   - **LSSO** (k folds of subjects, e.g. 5) needs fewer fits, which makes the NSGA-II fitness cheaper. With many subjects its estimate varies less, and it tests generalisation from less training data. Use LOSO for small N and LSSO when N is large or the fitness cost matters.
 
 ### Design
-- **Splitter in `data_preparation.py`:** `subject_splits(features, meta, flags, subjects, scheme="loso"|"lsso", n_folds=5, seed=0)` returns `{fold_key: [(X_tr, y_tr, X_te, y_te)]}`.
+- **Splitters: done (2026-11-10), in `utils/data_splits.py`.** `loso_splits(data, subjects=None)` and `lsso_splits(data, n_folds=5, subjects=None, seed=0)` take a `prepare()` result and return `{key: [(X_tr, y_tr, X_te, y_te)]}`.
+  - The key is the held-out subject for LOSO, or the fold index for LSSO. `lsso_folds(subjects, n_folds, seed)` tells which subjects each fold holds out.
+  - Built from `loso_folds` / `lsso_folds` + `subject_splits`. Passing `subjects=` restricts the splits to those subjects (needed for the inner NSGA-II folds).
   - Train = all epochs of the training subjects, with outlier-flagged epochs dropped from the **train side only**.
   - Test = all epochs of the held-out subjects.
-  - The dict shape is the same as before, so `evaluation.score_splits` is unchanged. The key is the held-out subject for LOSO, or the fold id for LSSO.
+  - The dict shape is the same as before, so `utils.evaluation.score_splits` is unchanged. The key is the held-out subject for LOSO, or the fold id for LSSO.
   - Folds are class-balanced automatically, because every subject contributes both sessions.
 - **NSGA-II (`experiments/run_nsga2.py`), nested:**
   - **Outer:** LSSO over subjects, e.g. 5 folds. Held-out subjects are never used for feature selection **or** for classifier training. This gives an unbiased held-out BA per Pareto subset.
@@ -61,8 +68,42 @@ Replace the within-subject splits (first half → second half of each run, or se
 
 ### Checklist
 - [ ] **Download more cog_bci subjects first** (29 exist, 3 are on disk). Cross-subject results with 3 subjects are anecdotal.
-- [ ] Implement `subject_splits`, with checks: no subject is in both train and test, and flagged epochs are removed from train only.
-- [ ] Port `run_nsga2.py` and `benchmark_classifiers.py` to the new splits, then rerun the smoke tests.
+- [x] Implement `subject_splits`, with checks: no subject is in both train and test, and flagged epochs are removed from train only. Done in `utils/data_splits.py`. A training set missing a test class also raises an error.
+- [x] Port `run_nsga2.py` (done 2026-11-10):
+  - nested cross-subject CV (`--cv lsso|loso --n-folds`, `--inner-cv loso|lsso --inner-folds`);
+  - `--outliers none|knn|mahalanobis|both` (both = union);
+  - cog_bci options `--task --conditions --sessions --all-epochs`;
+  - `--classifier-params` / `--detector-params` (JSON).
+  - Results go to `results/nsga2/<key-value run name>/` with `config.json`; workers share one feature matrix plus index splits.
+  - Smoke tests pass on 3 subjects (MATB diff with LSSO3/LOSO and outliers both; PVT with LOSO/LOSO).
+- [ ] **(Undecided) Port `benchmark_classifiers.py` (Stage 4, classifier comparison) to the cross-subject splits.**
+  - **What it does:** for each NSGA-II run (the "selector") and each outer fold, it:
+    - takes the `all`, `min_error` and `sparse` subsets from that fold's Pareto front;
+    - tunes each classifier's grid on the selection subjects;
+    - tests on the held-out subjects (per-subject BA, sensitivity/specificity, confusion matrix, fit time);
+    - then writes the summary, Wilcoxon + Holm tests, Markdown/LaTeX tables and figures.
+  - **Why it's broken now:** it looks for `results/nsga2/<dataset>/<outliers>/<clf>_seed<seed>`, rebuilds the data with `prepare(dataset)` (no cog_bci task, levels or sessions) and scores `data["splits"]`, which no longer exists.
+  - **What the port would change:**
+
+    | | today | after the port |
+    |---|---|---|
+    | finding runs | builds the old path | `--runs DIR ...`; settings read from each run's `config.json` |
+    | data | `prepare(dataset)` | rebuilt from the run's config (same task, levels, sessions, outliers) |
+    | tuning | each subject's own half → half splits | the inner CV on the selection subjects (the same criterion as the NSGA-II fitness) |
+    | testing | each held-out subject trained on its own labelled half (calibration) | trained on all selection subjects, tested on each unseen subject (no calibration) |
+    | output | `results/benchmark/<dataset>/<outliers>/` | a self-describing name: `results/benchmark/selectors-…_<data/cv parts>/` |
+  - **What it means:** the benchmark BA becomes a true cross-subject accuracy, comparable with `outer_cv_ba`. The old numbers meant "a new person plus one labelled calibration session", which the day effect inflates.
+  - **Work involved:**
+    - reuse refactors in `run_nsga2.py` (`run_parts`, `prepare_from_config`, `build_split_sets`);
+    - `score_index_splits(detail=True)`;
+    - checks that all combined runs share the same data settings, folds and features;
+    - later, the new benchmark folder layout in `make_figures.py`.
+  - **Caveat:** with 3 subjects the Wilcoxon statistics are only a smoke test.
+  - **Alternatives if it's not ported:**
+    - report only `run_nsga2`'s outer-CV numbers per classifier (one NSGA-II run per classifier as selector, via `--classifier`); or
+    - drop the separate Stage 4 tuning from the report.
+- [ ] `compare_outliers.py` part C passes `data` with old splits into `run()`. Pass the outlier track via `outliers=` instead (`run` builds its own splits now).
+- [ ] `session2_check.py`: its default NSGA-II path (`results/nsga2/cog_bci/none/<clf>_seed0`) no longer exists. Pass `--nsga2-run <new run folder>`.
 - [ ] Before NSGA-II, make a quick LDA LOSO baseline table (all features) for MATB, MATB difficult and PVT.
 - [ ] Choose the inner scheme (LOSO vs LSSO) from the fitness cost at the final number of subjects.
 - [ ] Decide whether `build_splits` (within-subject) stays as a secondary analysis or is deleted (`compare_outliers.py` still imports it).
@@ -88,9 +129,9 @@ Replace the within-subject splits (first half → second half of each run, or se
 
 ## 2. Small fixes (deferred)
 - [ ] **`.gitignore`:** the patterns `data/` and `datasets/` match any folder with those names, so `papers/datasets/smartphone_interaction.pdf` is ignored. Anchor them to the root as `/data/` and `/datasets/`.
-- [ ] **Rename `neuroergonomics_val` → `neuroergonomics`** in `datasets_link.yaml`, `dataloader.py` (`DATA_DIR`) and the README. Zenodo 5055046 is **version 2 of the full dataset**, not a validation split. 4917218 (`neuroergonomics_train`) is version 1: rename it to something like `neuroergonomics_v1` or remove it.
+- [ ] **Rename `neuroergonomics_val` → `neuroergonomics`** in `datasets_link.yaml`, `utils/dataloader.py` (`DATA_DIR`) and the README. Zenodo 5055046 is **version 2 of the full dataset**, not a validation split. 4917218 (`neuroergonomics_train`) is version 1: rename it to something like `neuroergonomics_v1` or remove it.
 - [ ] **Clean up merged branches:** local `reconcile_main` and `dataloading_processing`, the remote `origin/dataloading_processing`, and `stash@{0}` (an old WIP stash). All of them are fully merged into `main`.
-- [ ] **Commit** the smartphone / dataset-generic work: changes to `data_preparation.py`, `features.py`, `preprocessing.py`, `plotting.py`, `experiments/run_nsga2.py`, `experiments/compare_outliers.py`, `README.md` and `next_steps.md`.
+- [ ] **Commit** the smartphone / dataset-generic work: changes to `utils/data_preparation.py`, `utils/features.py`, `utils/preprocessing.py`, `utils/plotting/plotting.py`, `experiments/run_nsga2.py`, `experiments/compare_outliers.py`, `README.md` and `next_steps.md`.
 
 ## 3. Session 3 as a true held-out test
 - [ ] Check `datasets/neuroergonomics_val/estimation_results_session3.csv` (447 rows, columns `epochID,prediction`, one row per session-3 test epoch) against `documentation_pBCI_hackathon.pdf`. Are these the **true labels** or an example submission?
@@ -98,11 +139,11 @@ Replace the within-subject splits (first half → second half of each run, or se
 
 ## 4. Classifier phase (implemented 2026-11-05; full runs pending)
 - **Done:**
-  - `classifiers.py` registry: LDA, MLP, SVM and RBF network, each with defaults, a grid and an NSGA-II budget;
-  - `evaluation.score_splits`;
+  - `utils/classifiers.py` registry: LDA, MLP, SVM and RBF network, each with defaults, a grid and an NSGA-II budget;
+  - `utils.evaluation.score_splits`;
   - `run_nsga2.py --classifier`;
   - `experiments/benchmark_classifiers.py`: nested tuning on outer-fold selection subjects, tested on held-out subjects, Wilcoxon + Holm;
-  - `comparison_plots.py` and `experiments/make_figures.py`.
+  - `utils/plotting/comparison_plots.py` and `experiments/make_figures.py`.
 - **Checks:**
   - `--classifier lda` reproduces the earlier LDA results exactly;
   - smoke runs pass for every classifier on both datasets.
@@ -113,7 +154,7 @@ Replace the within-subject splits (first half → second half of each run, or se
   - inside NSGA-II the classifiers use fixed defaults (SVM γ = "scale", which adapts to subset size); only the benchmark tunes.
 
 ## 5. smartphone_interaction dataset (done; open items)
-- **Done:** `prepare_smartphone_interaction` / `smartphone_epochs` in `data_preparation.py`.
+- **Done:** `prepare_smartphone_interaction` / `smartphone_epochs` in `utils/data_preparation.py`.
   - EEG: 50 Hz notch, 1–40 Hz band-pass, bad channels found per subject and left out of the region averages, average reference (Cz included), 250 Hz, 2-s epochs (300 + 150 per subject).
   - Physio: `gsr_scl`, `gsr_scr_rate`, `ppg_hr` and `ppg_rmssd` from 20-s windows clipped to each half.
   - No ±300 µV rejection, as decided: the outlier tracks handle that.
@@ -123,7 +164,7 @@ Replace the within-subject splits (first half → second half of each run, or se
 - [ ] Optional: an eye-tracking loader (Tobii, about 50 Hz, aligned through the TTL `sig` rows) if gaze or pupil features are wanted. Physio features are carried through the `extra` DataFrame of an epoch source, so new modalities plug in the same way.
 
 ## 5b. cog_bci dataset: motor-learning state (added 2026-11-09; now 3 subjects on disk)
-- **Done:** `dataloader.load_cog_bci` / `load_cog_bci_behavior` and `data_preparation.cog_bci_epochs` / `prepare_cog_bci`.
+- **Done:** `utils.dataloader.load_cog_bci` / `load_cog_bci_behavior` and `utils.data_preparation.cog_bci_epochs` / `prepare_cog_bci`.
   - **Labels:** session 1 = novice (0), session 3 = proficient (1), a week of practice apart. Session 2 is not used for training.
   - **EEG (raw 500 Hz):** 50 Hz notch, then 1–40 Hz band-pass, then 250 Hz.
     - Bad channels are the union over S1 and S3, so both classes use the same channels. They're always Fp/AF, from blinks, since there's no ICA.
@@ -142,7 +183,7 @@ Replace the within-subject splits (first half → second half of each run, or se
   - **2026-11-10 (3 subjects, LDA, all features), confirming the day effect:**
     - the PVT control (no learning) separates S1 vs S3 within-subject as well as MATB does (0.94–1.00 vs 0.96–0.99);
     - subtracting the same-day PVT mean from the MATB features barely changes this;
-    - leave-one-subject-out drops everything to chance (MATB 0.48, PVT 0.49).
+    - leave-one-subject-out: plain LDA drops to chance (MATB 0.48, PVT 0.49); shrinkage LDA keeps MATB at 0.72 mean, with PVT at 0.44 (see section 0).
     - This is why validation moves to cross-subject (section 0).
   - [ ] Repeat with more subjects, which gives more power for ρ.
   - [ ] Try features robust to day effects: relative power only, or per-session z-scoring of the EEG with the label carried by the difference *between* levels. Or reframe the task (for example, the Diff−Easy contrast per session).

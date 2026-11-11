@@ -2,11 +2,11 @@
 per-session z-scoring, physiological (GSR / PPG) epoch features and an on-disk
 feature cache (MATB only).
 
-EEG functions default to the MATB channel order (dataloader.CHANNELS); pass
+EEG functions default to the MATB channel order (utils.dataloader.CHANNELS); pass
 `channels=` for other montages. Channels whose band power is NaN (e.g. bad
 channels) are left out of the region averages.
 
-Data loading lives in dataloader.py. The on-disk feature cache is kept in the
+Data loading lives in utils/dataloader.py. The on-disk feature cache is kept in the
 OLD_PIPELINE section at the bottom; experiments/run_nsga2.py no longer uses it.
 """
 from pathlib import Path
@@ -15,8 +15,8 @@ import numpy as np
 import pandas as pd
 from scipy.signal import find_peaks, welch
 
-from dataloader import CHANNELS, CONDITIONS, SFREQ, load_array, recordings  # load_array, recordings: OLD_PIPELINE only
-from preprocessing import bandpass_filter
+from utils.dataloader import CHANNELS, CONDITIONS, SFREQ, load_array, recordings  # load_array, recordings: OLD_PIPELINE only
+from utils.preprocessing import bandpass_filter
 
 REGIONS = {
     "frontal": ["Fp1", "Fp2", "AF7", "AF3", "AFz", "AF4", "AF8", "F7", "F5",
@@ -190,19 +190,19 @@ def _hr_rmssd(peaks, sfreq, n_epochs, n_samples, epoch_s, window_s):
 
 # --------------------------------------------------------------------------- #
 # OLD_PIPELINE: on-disk feature cache (not used by experiments/run_nsga2.py).
-# Until commit 7500da9, `python features.py` built the cache and run_nsga2.py
-# read it through workload_features(). data_preparation.prepare_neuroergonomics now
+# Until commit 7500da9, `python features.py` (now `python -m utils.features`) built the cache and run_nsga2.py
+# read it through workload_features(). utils.data_preparation.prepare_neuroergonomics now
 # computes the band power in memory; the cache remains for EDA (eda/eda.ipynb).
 # --------------------------------------------------------------------------- #
 # Old pipeline: where build_feature_cache writes and load_feature_cache reads.
-CACHE_PATH = Path(__file__).resolve().parent / "eda" / "cache" / "spectral_features.npz"
+CACHE_PATH = Path(__file__).resolve().parents[1] / "eda" / "cache" / "spectral_features.npz"
 
 
 def _extract(subject, session, condition):
     """Per-epoch features of one recording, for build_feature_cache.
 
     Old pipeline: its 'bp' part now lives inline in
-    data_preparation.prepare_neuroergonomics; 'region_psd', 'ptp' and 'rms' were only
+    utils.data_preparation.prepare_neuroergonomics; 'region_psd', 'ptp' and 'rms' were only
     ever used for EDA."""
     X = load_array(subject, session, condition)
     freqs, psd = compute_psd(X)
@@ -226,9 +226,9 @@ def build_feature_cache(path=CACHE_PATH, force=False, verbose=True):
       ptp, rms   (N, 61)     peak-to-peak and RMS amplitude per channel (uV)
       freqs      (F,)
 
-    Old pipeline: this was README step 1 (`python features.py`), and run_nsga2.py
+    Old pipeline: this was README step 1 (`python -m utils.features`), and run_nsga2.py
     read the resulting .npz through workload_features() until commit 7500da9.
-    data_preparation.prepare_neuroergonomics now computes the same 'bp' (sessions 1-2,
+    utils.data_preparation.prepare_neuroergonomics now computes the same 'bp' (sessions 1-2,
     MATB conditions only) in memory, so the cache is only used for EDA.
     """
     path = Path(path)

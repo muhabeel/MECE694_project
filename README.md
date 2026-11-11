@@ -14,7 +14,7 @@ Sessions 1–2 are labelled; session 3 is the unlabelled competition test set.
 **Dataset:** Mishra et al. (2026), *A multimodal dataset of EEG, eye-tracking, and
 physiological signals during naturalistic smartphone interactions* (NEMAR on007537 /
 OpenNeuro ds007537). 23 subjects, 64-channel EEG + GSR + PPG at 1000 Hz (raw), 10 min
-smartphone use followed by 5 min video viewing. `data_preparation.py` preprocesses the EEG
+smartphone use followed by 5 min video viewing. `utils/data_preparation.py` preprocesses the EEG
 to match MATB (50 Hz notch, 1–40 Hz band-pass, bad channels left out of the region
 averages, average reference, 250 Hz, 2-s epochs: 300 + 150 per subject) and adds four
 GSR / PPG features per epoch (tonic SCL, SCR rate, heart rate, RMSSD; 20-s windows).
@@ -24,7 +24,7 @@ Classification is within subject: first half of each condition → second half a
 sessions one week apart. `cog_bci` uses the three 5-min MATB runs (easy / medium / difficult) per
 session: 62-channel EEG + ECG at 500 Hz (raw), plus the joystick-tracking log. Labels: session
 1 = novice, session 3 = proficient (tracking error falls from session 1 to session 3).
-`data_preparation.py` preprocesses the EEG like the smartphone data (bad channels = union over
+`utils/data_preparation.py` preprocesses the EEG like the smartphone data (bad channels = union over
 both sessions) and adds two ECG features (heart rate, RMSSD; 20-s windows). Features are z-scored
 per subject, not per session, because the classes are sessions. Splits: first half of every run →
 second half and back. Session 2 is kept out, to check the classifier later.
@@ -53,11 +53,11 @@ second half and back. Session 2 is kept out, to check the classifier later.
    `scripts/download_zenodo.py` downloads, verifies and unzips it (rerun to resume). The
    MATB-II data (`neuroergonomics_val`, Zenodo 5055046, ~2.7 GB) lands in
    `datasets/neuroergonomics_val/P01/S1/eeg/*.set` … `P15/S3/eeg/*.set`, where
-   `dataloader.py` reads it.
+   `utils/dataloader.py` reads it.
 
 ## Run
 
-Every classifier is registered by name in `classifiers.py` (`lda`, `mlp`, `svm`, `rbf`)
+Every classifier is registered by name in `utils/classifiers.py` (`lda`, `mlp`, `svm`, `rbf`)
 and selected with `--classifier`, the same way datasets and outlier detectors are.
 
 **1. NSGA-II feature selection** with a classifier inside the fitness, from the project root
@@ -70,7 +70,7 @@ uv run python experiments/run_nsga2.py --dataset neuroergonomics|smartphone_inte
     [--seed 0] [--workers N] [--subjects 1 2 3]
 ```
 
-Features are computed in memory by `data_preparation.py`, so no feature-cache step is
+Features are computed in memory by `utils/data_preparation.py`, so no feature-cache step is
 needed. `--outliers` removes flagged epochs from the training part of each split only
 (test sessions / halves are never touched). Results go to
 `results/nsga2/<dataset>/<outliers>/<classifier>_seed<seed>/`. From Python or a notebook:
@@ -131,46 +131,46 @@ uv run python experiments/workload_by_session.py [--classifier lda] [--levels ea
 ```
 
 **EDA (optional).** `eda/eda.ipynb` reads the old on-disk feature cache. Build it first
-with `uv run python features.py` (~25 s), which writes `eda/cache/spectral_features.npz`.
+with `uv run python -m utils.features` (~25 s), which writes `eda/cache/spectral_features.npz`.
 
 ## Files
 
-- `dataloader.py`: one loader per dataset, each returning
+- `utils/dataloader.py`: one loader per dataset, each returning
   `{"time_series": {event: (N_electrodes, T)}, "electrode": {i: "<type>_<name>"}}`.
   `load_neuroergonomics_data` (EEGLAB files; fixes the FT8/FT10 channel swap in session 3)
   and `load_smartphone_interaction` (BrainVision EEG + GSR + PPG per condition);
   `load_cog_bci` (EEGLAB EEG + ECG per MATB level, plus the tracking log from the annotations)
   and `load_cog_bci_behavior` (MATB behavioural `.mat`).
-- `features.py`: Welch band power, region × band EEG features (any montage; bad channels
+- `utils/features.py`: Welch band power, region × band EEG features (any montage; bad channels
   skipped), GSR / PPG epoch features and per-session z-scoring, used by
-  `data_preparation.py`. Its on-disk feature cache (`python features.py`) is the old MATB
+  `utils/data_preparation.py`. Its on-disk feature cache (`python -m utils.features`) is the old MATB
   pipeline, kept for EDA only.
-- `data_preparation.py`: per-dataset epoch sources (loading + preprocessing) described in
+- `utils/data_preparation.py`: per-dataset epoch sources (loading + preprocessing) described in
   `DATASET_SPECS`, and a generic `prepare(name)` that builds the feature matrix, outlier
   flags and per-subject train/test splits; the prepare functions are registered in `DATASETS`.
-- `preprocessing.py`: dataset-independent signal preprocessing (band-pass/notch filtering,
+- `utils/preprocessing.py`: dataset-independent signal preprocessing (band-pass/notch filtering,
   resampling, re-referencing, bad-channel detection, epoching, amplitude rejection,
   z-scoring) and
   label-free outlier detection on feature matrices (Mahalanobis distance with Beta or χ²
   threshold, local k-NN outlierness, per-group application).
-- `dimensionality.py`: from-scratch PCA, Gaussian Kernel PCA and Fisher LDA
+- `utils/dimensionality.py`: from-scratch PCA, Gaussian Kernel PCA and Fisher LDA
   (fit / transform), plus the Fisher-ratio separability score.
-- `algorithms.py`: from-scratch NSGA-II (non-dominated sort, crowding distance, tournament
+- `utils/algorithms.py`: from-scratch NSGA-II (non-dominated sort, crowding distance, tournament
   selection, uniform crossover, bit-flip mutation, elitist survival, Pareto-front extraction).
-- `metrics.py`: classification metrics (accuracy, sensitivity, specificity, balanced
+- `utils/metrics.py`: classification metrics (accuracy, sensitivity, specificity, balanced
   accuracy) and the 2-D hypervolume of a Pareto front.
-- `classifiers.py`: classifier registry `CLASSIFIERS` (LDA, MLP, kernel SVM, RBF network)
+- `utils/classifiers.py`: classifier registry `CLASSIFIERS` (LDA, MLP, kernel SVM, RBF network)
   with default parameters, tuning grids and NSGA-II budgets; `make_classifier(name, **params)`,
   `param_grid(name)`; the from-scratch `RBFNetwork` (k-means centres, pseudo-inverse weights).
-- `evaluation.py`: `score_splits`, the train/test scoring shared by NSGA-II and the benchmark
+- `utils/evaluation.py`: `score_splits`, the train/test scoring shared by NSGA-II and the benchmark
   (per-subject BA, or with `detail=True` accuracy, sensitivity, specificity, confusion matrix,
   fit time).
-- `plotting.py`: the shared figure style (fixed colour + marker per classifier / outlier track,
+- `utils/plotting/plotting.py`: the shared figure style (fixed colour + marker per classifier / outlier track,
   PNG + PDF output, report-width sizes) and the per-run NSGA-II figures.
-- `comparison_plots.py`: cross-run figures (fronts by classifier, classifier benchmark,
+- `utils/plotting/comparison_plots.py`: cross-run figures (fronts by classifier, classifier benchmark,
   confusion matrices, sensitivity / specificity, accuracy vs cost, outlier tracks).
 - `experiments/run_nsga2.py`: Stage 3 (runs from the project root or from `experiments/`).
-  `--dataset` picks a dataset registered in `data_preparation.py`; `run()` returns the
+  `--dataset` picks a dataset registered in `utils/data_preparation.py`; `run()` returns the
   results for use in notebooks. NSGA-II over 50 EEG features (5 regions × 5 bands, absolute
   and relative log power; plus 4 GSR/PPG features for smartphone_interaction, 2 ECG features
   for cog_bci). Objectives:

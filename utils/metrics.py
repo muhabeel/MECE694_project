@@ -2,7 +2,7 @@
 for Pareto fronts. NumPy only."""
 import numpy as np
 
-from algorithms import fast_non_dominated_sort
+from utils.algorithms import fast_non_dominated_sort
 
 
 # --------------------------------------------------------------------------- #

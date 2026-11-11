@@ -46,12 +46,12 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
-import dataloader as dl
-from classifiers import fit_predict
-from data_preparation import DATASET_SPECS, cog_bci_epochs, log_band_power
-from features import workload_features
-from metrics import balanced_accuracy
-from plotting import (CATEGORICAL, DOUBLE, INK2, MUTED, classifier_style, finish, line_handle,
+from utils import dataloader as dl
+from utils.classifiers import fit_predict
+from utils.data_preparation import DATASET_SPECS, cog_bci_epochs, log_band_power
+from utils.features import workload_features
+from utils.metrics import balanced_accuracy
+from utils.plotting.plotting import (CATEGORICAL, DOUBLE, INK2, MUTED, classifier_style, finish, line_handle,
                       percent_axis, save_figure)
 
 RESULTS_DIR = PROJECT_ROOT / "results" / "session2"

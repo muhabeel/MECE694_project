@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from plotting import (DATASET_LABELS, DOUBLE, INK, INK2, SEQUENTIAL_CMAP, SUBSET_LABELS, SUBSET_NOTE, SURFACE,
+from utils.plotting.plotting import (DATASET_LABELS, DOUBLE, INK, INK2, SEQUENTIAL_CMAP, SUBSET_LABELS, SUBSET_NOTE, SURFACE,
                       band_handle, chance_line, classifier_style, finish, front_by_k, header,
                       line_handle, percent_axis, save_figure, track_style)
 

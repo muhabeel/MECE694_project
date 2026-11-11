@@ -1,5 +1,5 @@
 """Compare outlier-detection options on a dataset's features (--dataset, any entry of
-data_preparation.DATASET_SPECS: neuroergonomics = MATB-II, smartphone_interaction).
+utils.data_preparation.DATASET_SPECS: neuroergonomics = MATB-II, smartphone_interaction).
 
 Detection options (OPTIONS), all run per subject-session without labels on the
 z-scored features (50 region x band EEG features, plus GSR/PPG for smartphone):
@@ -53,22 +53,22 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from data_preparation import (DATASET_SPECS, EPOCH_SAMPLES, FEATURE_SFREQ, build_splits,
+from utils.data_preparation import (DATASET_SPECS, EPOCH_SAMPLES, FEATURE_SFREQ, build_splits,
                               detect_outliers, log_band_power)
-from dimensionality import PCA, LDA, KernelPCA, fisher_ratio
+from utils.dimensionality import PCA, LDA, KernelPCA, fisher_ratio
 from experiments.run_nsga2 import run
-from features import BANDS, REGIONS, workload_features
-from metrics import balanced_accuracy
-from classifiers import CLASSIFIERS
-from comparison_plots import plot_outlier_tracks
-from plotting import (DATASET_LABELS, DOUBLE, INK, INK2, MUTED, SEQUENTIAL_CMAP, SURFACE, band_handle,
+from utils.features import BANDS, REGIONS, workload_features
+from utils.metrics import balanced_accuracy
+from utils.classifiers import CLASSIFIERS
+from utils.plotting.comparison_plots import plot_outlier_tracks
+from utils.plotting.plotting import (DATASET_LABELS, DOUBLE, INK, INK2, MUTED, SEQUENTIAL_CMAP, SURFACE, band_handle,
                       chance_line, classifier_style, finish, line_handle, percent_axis, plot_projections,
                       save_figure, track_style)
-from preprocessing import bandpass_filter, knn_outlierness, mahalanobis_distance
+from utils.preprocessing import bandpass_filter, knn_outlierness, mahalanobis_distance
 
 OUT = PROJECT_ROOT / "results" / "outliers"
 
-OPTIONS = {                       # name -> (data_preparation.DETECTORS key, overrides)
+OPTIONS = {                       # name -> (utils.data_preparation.DETECTORS key, overrides)
     "mahalanobis_beta": ("mahalanobis", {"reference": "beta"}),
     "mahalanobis_chi2": ("mahalanobis", {"reference": "chi2"}),
     "knn_top5": ("knn", {"quantile": 0.95}),

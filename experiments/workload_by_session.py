@@ -46,12 +46,12 @@ import pandas as pd
 from scipy.stats import friedmanchisquare, spearmanr, wilcoxon
 from sklearn.exceptions import ConvergenceWarning
 
-import dataloader as dl
-from classifiers import make_classifier
-from data_preparation import cog_bci_epochs, log_band_power
-from features import workload_features
-from metrics import balanced_accuracy
-from plotting import (CATEGORICAL, DIVERGING_CMAP, DOUBLE, INK2, MUTED, classifier_style, finish,
+from utils import dataloader as dl
+from utils.classifiers import make_classifier
+from utils.data_preparation import cog_bci_epochs, log_band_power
+from utils.features import workload_features
+from utils.metrics import balanced_accuracy
+from utils.plotting.plotting import (CATEGORICAL, DIVERGING_CMAP, DOUBLE, INK2, MUTED, classifier_style, finish,
                       line_handle, pretty_feature, save_figure)
 
 RESULTS_DIR = PROJECT_ROOT / "results" / "workload_by_session"

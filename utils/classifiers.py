@@ -1,6 +1,6 @@
 """Classifier registry: every classifier the project uses, selectable by name.
 
-    from classifiers import make_classifier, param_grid, CLASSIFIERS
+    from utils.classifiers import make_classifier, param_grid, CLASSIFIERS
     clf = make_classifier("svm", C=10)          # defaults merged with overrides
     clf.fit(X_train, y_train).predict(X_test)
     param_grid("svm")                           # [{'C': 0.1, 'gamma': 0.01}, ...]

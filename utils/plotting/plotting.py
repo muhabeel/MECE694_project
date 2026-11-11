@@ -42,7 +42,7 @@ DIVERGING_CMAP = LinearSegmentedColormap.from_list("div_red_blue", [RED, DIVERGI
 
 SINGLE, DOUBLE = 3.5, 7.1          # report column widths (inches)
 
-CLASSIFIER_STYLE = {               # key of classifiers.CLASSIFIERS -> fixed identity
+CLASSIFIER_STYLE = {               # key of utils.classifiers.CLASSIFIERS -> fixed identity
     "lda": {"color": CATEGORICAL[0], "marker": "o", "label": "LDA"},
     "mlp": {"color": CATEGORICAL[1], "marker": "s", "label": "MLP"},
     "svm": {"color": CATEGORICAL[2], "marker": "^", "label": "SVM"},
@@ -237,7 +237,7 @@ def front_by_k(outer, value="holdout_ba"):
 # --------------------------------------------------------------------------- #
 # Per-run NSGA-II figures
 # --------------------------------------------------------------------------- #
-def plot_pareto(results, n_classes=3, title=None, color=CATEGORICAL[0]):
+def plot_pareto(results, n_classes=3, title=None, color=CATEGORICAL[0], subtitle=None):
     """Accuracy vs. number of features for one NSGA-II run.
 
     Left panel: the outer-CV estimate on held-out subjects (the number to quote;
@@ -298,8 +298,8 @@ def plot_pareto(results, n_classes=3, title=None, color=CATEGORICAL[0]):
                band_handle(color, "range across folds", 0.15),
                line_handle(INK2, "optimised subjects (optimistic)", "o", ls=(0, (3, 2)), lw=1.1, mfc=SURFACE),
                band_handle(MUTED, "random subsets, same size (mean ± SD)", 0.35)]
-    subtitle = ("Outer CV: features selected on 2/3 of subjects, accuracy measured on the other 1/3. "
-                "Hollow markers: size not found by every fold.")
+    subtitle = subtitle or ("Outer CV: features selected on 2/3 of subjects, accuracy measured on the other 1/3. "
+                            "Hollow markers: size not found by every fold.")
     return finish(fig, title, subtitle, handles, ncol=2)
 
 

@@ -2,15 +2,16 @@
 (experiments/run_nsga2.py) and the classifier benchmark
 (experiments/benchmark_classifiers.py).
 
-splits: {subject: [(X_train, y_train, X_test, y_test), ...]} as built by
-data_preparation.build_splits (MATB: session 1 -> 2 and 2 -> 1).
+splits: {key: [(X_train, y_train, X_test, y_test), ...]}, one balanced accuracy per key.
+Cross-subject: utils.data_splits.loso_splits (key = held-out subject) / lsso_splits
+(key = fold). Old within-subject scheme: utils.data_preparation.build_splits.
 """
 import time
 
 import numpy as np
 
-from classifiers import fit_predict
-from metrics import compute_metrics
+from utils.classifiers import fit_predict
+from utils.metrics import compute_metrics
 
 
 def score_splits(splits, subjects, mask, classifier="lda", params=None, n_classes=3, detail=False):
@@ -46,3 +47,18 @@ def score_splits(splits, subjects, mask, classifier="lda", params=None, n_classe
             "fit_time": float(np.mean([m["fit_time"] for m in per_split])),
         })
     return rows if detail else np.array(rows)
+
+
+def score_index_splits(X, y, splits, keys, mask, classifier="lda", params=None, n_classes=3):
+    """Balanced accuracy per key for index splits {key: [(train_idx, test_idx), ...]}
+    (utils.data_splits with as_indices=True), slicing the one shared X / y on the fly.
+    Same numbers as score_splits on the equivalent array splits."""
+    mask = np.asarray(mask, dtype=bool)
+    out = []
+    for key in keys:
+        bas = []
+        for tr, te in splits[key]:
+            pred = fit_predict(classifier, params, X[tr][:, mask], y[tr], X[te][:, mask])
+            bas.append(compute_metrics(y[te], pred, n_classes)["balanced_accuracy"])
+        out.append(np.mean(bas))
+    return np.array(out)

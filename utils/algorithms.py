@@ -1,5 +1,5 @@
 """From-scratch algorithms for the project: NSGA-II for binary feature selection
-(Deb et al., 2002). NumPy only. Metrics (incl. hypervolume) live in metrics.py."""
+(Deb et al., 2002). NumPy only. Metrics (incl. hypervolume) live in utils/metrics.py."""
 import numpy as np
 
 
