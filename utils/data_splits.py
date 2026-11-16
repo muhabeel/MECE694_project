@@ -1,6 +1,7 @@
 """Cross-subject train/test splits for a prepare() result (utils.data_preparation).
 
-Two schemes, both holding whole subjects out:
+Two cross-subject schemes, both holding whole subjects out (plus within_splits, one
+subject's first half -> second half and back, for the within-subject reference):
   LOSO  leave-one-subject-out: one fold per subject, trained on all the others.
         Most training data per fold; the standard for small numbers of subjects.
   LSSO  leave-several-subjects-out: subjects shuffled (seeded) and dealt into k groups,
@@ -110,3 +111,24 @@ def lsso_splits(data, n_folds=5, subjects=None, seed=0, as_indices=False):
     holds out. subjects : restrict to these subjects (default data["subjects"])."""
     subjects = list(data["subjects"] if subjects is None else subjects)
     return subject_splits(data, lsso_folds(subjects, n_folds, seed), as_indices=as_indices)
+
+
+def within_splits(data, subject, split_col="half"):
+    """Within-subject train/validation splits of one subject, as row indices:
+    {0: [(train_idx, val_idx)], 1: [...]} = split_col 1 -> 2 and 2 -> 1 (for cog_bci,
+    the first / second half in time of every run, so both classes are on both sides).
+    Train drops the outlier-flagged epochs; rows with label < 0 are left out of both."""
+    meta, flags = data["meta"], np.asarray(data["flags"], dtype=bool)
+    y = meta["label"].to_numpy()
+    part = meta[split_col].to_numpy()
+    rows = (meta["subject"].to_numpy() == subject) & (y >= 0)
+    splits = {}
+    for key, (a, b) in enumerate([(1, 2), (2, 1)]):
+        train = np.flatnonzero(rows & (part == a) & ~flags)
+        val = np.flatnonzero(rows & (part == b))
+        missing = set(np.unique(y[val])) - set(np.unique(y[train]))
+        if len(val) == 0 or missing:
+            raise ValueError(f"subject {subject}: {split_col} {a} -> {b} has no validation rows "
+                             f"or classes {sorted(missing)} missing from training")
+        splits[key] = [(train, val)]
+    return splits

@@ -1,0 +1,375 @@
+\documentclass[11pt,letterpaper]{article}
+% MEC E 694 final project report (draft). Limit: 10 pages including references.
+% Everything marked \TODO{...} (red) must be filled from full experiment runs (see Sec.~\ref{sec:run}).
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\setlist{nosep,leftmargin=*}
+
+\newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\BA}{\mathrm{BA}}
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\bm}{\mathbf{m}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+% placeholder for a figure that a finished run will produce
+\newcommand{\figbox}[2]{\fbox{\parbox[c][#1][c]{0.95\linewidth}{\centering\small\textcolor{red}{Figure from \code{#2}}}}}
+
+\title{\vspace{-1.2cm}Pareto-Optimal EEG/ECG Feature Selection with NSGA-II\\for Cross-Subject Detection of Task Proficiency}
+\author{\TODO{Name 1 (ID)} \and \TODO{Name 2 (ID)} \and \TODO{Name 3 (ID)}\\[2pt]
+\small MEC E 694: Applied Computational Intelligence for Engineers, University of Alberta}
+\date{\today}
+
+\begin{document}
+\maketitle
+\vspace{-0.6cm}
+\begin{center}
+\small
+\begin{tabular}{@{}llr@{}}
+\toprule
+Member & Main contributions & Contribution\\
+\midrule
+\TODO{Name 1} & \TODO{e.g.\ data loading, preprocessing, features} & \TODO{\%}\\
+\TODO{Name 2} & \TODO{e.g.\ NSGA-II, nested cross-validation} & \TODO{\%}\\
+\TODO{Name 3} & \TODO{e.g.\ classifiers, outlier detection, report} & \TODO{\%}\\
+\midrule
+ & Total & 100\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{abstract}
+\noindent
+Passive brain--computer interfaces (pBCIs) aim to monitor an operator's cognitive state from physiological
+signals, but practical systems need few sensors and must work on people they were not trained on. We
+formulate feature selection for classifying a learner's proficiency (first vs.\ third practice session of the
+Multi-Attribute Task Battery, MATB) as a bi-objective problem, maximising balanced accuracy while
+minimising the number of features, and solve it with NSGA-II over 52 candidate features (50 regional EEG
+band powers and 2 ECG heart-rate features) from the open COG-BCI database. A preliminary within-subject
+analysis classified sessions with $\approx0.97$ balanced accuracy, but a psychomotor vigilance task (PVT)
+recorded on the same days, which involves no skill learning, was classified just as well, showing that
+within-subject accuracy measures day-to-day signal differences rather than proficiency. We therefore adopt a
+nested cross-subject protocol: NSGA-II selects features by leave-one-subject-out accuracy on the training
+subjects, and every Pareto-optimal subset is tested on subjects that never took part in the selection. We
+compare shrinkage LDA and an RBF-kernel SVM as the fitness classifier, Mahalanobis and $k$-NN outlier
+rejection, random and feature-group baselines, and use the PVT as a negative control.
+\TODO{one sentence with the headline held-out result, e.g.\ ``The knee subset of $k$ features reaches
+$x$ held-out BA on MATB vs.\ $y$ on the PVT control.''}
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}\label{sec:intro}
+
+Many safety-critical jobs, such as piloting or process control, have shifted from physical work to
+supervising automation, so failures now come mostly from the operator's cognitive state: overload,
+fatigue, or lack of proficiency \citep{borghini2014,gevins2003}. Passive BCIs estimate such states
+continuously from physiological signals, without requiring any deliberate action from the user
+\citep{zander2011}. Electroencephalography (EEG) is the most common signal: practice and workload change
+frontal theta and parietal alpha power in a reproducible way \citep{gevins1997,klimesch1999}, and the
+electrocardiogram (ECG) adds heart rate and heart-rate variability \citep{taskforce1996}.
+
+Two obstacles separate laboratory results from a deployable system. First, each additional electrode or
+sensor costs set-up time and comfort, so a monitor should use as few signals as possible; this is a
+trade-off between accuracy and the number of features, which a single-objective search hides.
+Evolutionary multi-objective optimisation suits this problem because it returns the whole accuracy--size
+trade-off (the Pareto front) in one run \citep{deb2002,xue2016}. Second, most pBCI studies validate
+within subject, often within session, whereas a deployed monitor must work on new users and new days.
+Cross-session and cross-subject transfer is a recognised open problem \citep{lotte2018,hinss2023}, and
+validation that does not mimic the use case can strongly overestimate performance \citep{saeb2017}.
+
+\paragraph{Related work.} \citet{hinss2023} released the COG-BCI database used here and validated it with a
+within-session workload pipeline. \citet{lotte2018} review EEG classifiers and recommend shrinkage LDA as a
+robust default for small samples \citep{blankertz2011}. \citet{xue2016} survey evolutionary feature selection,
+including NSGA-II-based wrappers that minimise error and subset size. A known pitfall of wrapper selection is
+\emph{selection bias}: the accuracy used to choose features is optimistic, and an unbiased estimate needs
+an outer validation loop that the selection never sees \citep{ambroise2002,varma2006,cawley2010}. Studies
+of EEG feature selection rarely combine a multi-objective search with subject-level nested validation and
+a task-matched negative control; this project fills that gap for the COG-BCI MATB data.
+
+\paragraph{Objectives.} The project answers three questions:
+\begin{enumerate}
+  \item[Q1] Can EEG/ECG features distinguish a novice (session 1) from a practised (session 3) MATB
+            operator in subjects the model was never trained on?
+  \item[Q2] How few features are needed, and which ones (region, band, absolute vs.\ relative power, ECG)?
+  \item[Q3] Is the result specific to learning the MATB, or does a control task without skill learning
+            (PVT) give the same accuracy, which would point to day effects rather than proficiency?
+\end{enumerate}
+Secondary comparisons cover the classifier inside the search (LDA vs.\ SVM) and outlier rejection
+(none, Mahalanobis, $k$-NN, both).
+
+% =====================================================================
+\section{Problem formulation and dataset}\label{sec:data}
+
+\paragraph{Dataset.} COG-BCI \citep{hinss2023,cogbcizenodo} contains 29 participants recorded in 3 sessions
+one week apart, each with four tasks (MATB, N-back, PVT, Flanker). EEG was recorded with 64 active Ag/AgCl
+electrodes (ActiCap/ActiCHamp, Brain Products) and ECG with an electrode on the fifth intercostal space, both
+at 500\,Hz without online filtering. The MATB-II \citep{santiago2011} combines continuous compensatory joystick
+tracking with system monitoring, communication and resource-management subtasks; each session contains three
+5-min MATB runs (easy, medium, difficult). The PVT \citep{dinges1985} asks for a button press as soon as a
+counter appears; it involves no skill to learn, so it serves as a control. \TODO{only 3 of the 29 subjects
+were processed for this draft; update all counts after downloading more subjects}.
+
+\paragraph{Inputs and outputs.} The unit of classification is a 2-s, non-overlapping epoch. For each epoch
+$i$ the input is a feature vector $\bx_i\in\mathbb{R}^{P}$, $P=52$, and the output is the session label
+$y_i\in\{0,1\}$: $0$ = session 1 (novice), $1$ = session 3 (proficient). Session 2 is not used for training.
+The main analysis uses the difficult MATB run, where the learning effect on tracking error should be largest:
+149 epochs per session, i.e.\ 298 per subject \TODO{verify tracking error falls from S1 to S3 for each subject
+and report the means}. For the PVT control we keep only the epochs in which a stimulus appeared ($\approx90$ per
+session).
+
+\paragraph{Preprocessing.} Per recording: 50\,Hz notch, 1--40\,Hz zero-phase band-pass, resampling to
+250\,Hz. Bad channels are found per subject from the robust $z$-score of the log-variance ($|z|>3$, or flat),
+taking the union over the sessions so that both classes use the same channels, and are excluded; the EEG is
+then re-referenced to the average of the good channels. Filtering never crosses the boundary between runs.
+
+\paragraph{Features.} The power spectral density of each channel is estimated with Welch's method
+\citep{welch1967} (1-s Hann windows, 50\% overlap, 1-Hz resolution). Power is averaged over five bands
+($\delta$ 1--4, $\theta$ 4--8, $\alpha$ 8--13, $\beta$ 13--30, $\gamma$ 30--40\,Hz) and five scalp regions
+(frontal, central, temporal, parietal, occipital), giving 25 log-absolute and 25 log-relative band powers
+(power in a band divided by the 1--40\,Hz total). Two ECG features, mean heart rate and RMSSD
+\citep{taskforce1996}, are computed from R-peaks detected in the 5--30\,Hz band-passed ECG, using the inter-beat
+intervals (0.33--1.5\,s) inside a 20-s window centred on each epoch.
+All features are $z$-scored per subject (not per session, since the classes \emph{are} sessions), which removes
+between-subject offsets without using labels.
+
+% =====================================================================
+\section{Methods}\label{sec:methods}
+
+\subsection{Outlier detection}
+Artefact-laden epochs can distort a classifier trained on few subjects. Two detectors are applied within each
+subject--session to the 52-dimensional features:
+\begin{itemize}
+  \item \textbf{Mahalanobis distance} \citep{mahalanobis1936}. With the sample mean $\boldsymbol\mu$ and
+        covariance $\boldsymbol\Sigma$, $d_i^2=(\bx_i-\boldsymbol\mu)^\top\boldsymbol\Sigma^{-1}(\bx_i-\boldsymbol\mu)$.
+        Because $\boldsymbol\mu$ and $\boldsymbol\Sigma$ are estimated from the same $n$ epochs, the exact
+        reference is $\tfrac{n}{(n-1)^2}d_i^2\sim\mathrm{Beta}\bigl(\tfrac P2,\tfrac{n-P-1}2\bigr)$ \citep{wilks1963},
+        rather than the textbook $\chi^2_P$, which over-flags when $P$ is not small relative to $n$. An epoch
+        is flagged above the 95th percentile.
+  \item \textbf{$k$-NN outlierness}. With $D_k(\bx_i)$ the mean distance to the $k=5$ nearest neighbours,
+        the outlierness is the local density ratio
+        \[O_k(\bx_i)=\frac{D_k(\bx_i)}{\tfrac1k\sum_{j\in N_k(i)}D_k(\bx_j)},\]
+        in the spirit of LOF \citep{breunig2000}; the top 5\% are flagged.
+\end{itemize}
+The option ``both'' flags the union. Flagged epochs are removed from \emph{training} sets only; test subjects
+keep every epoch, so the reported accuracy covers all data a deployed system would see.
+
+\subsection{Classifiers}
+\begin{itemize}
+  \item \textbf{Shrinkage LDA} \citep{blankertz2011}: LDA with the Ledoit--Wolf shrunk covariance
+        \citep{ledoit2004}, which stays well conditioned with 52 correlated features and few subjects. A
+        preliminary test showed plain LDA collapsing to chance across subjects, while the shrinkage version did not.
+  \item \textbf{RBF-kernel SVM} \citep{cortes1995}: soft-margin SVM with $C=1$ and $\gamma=1/(P\,\mathrm{Var}(X))$
+        inside the search; $C\in\{0.1,1,10\}$, $\gamma\in\{0.01,0.1,1\}$ are tuned only on training subjects when
+        the final subsets are re-evaluated \TODO{confirm whether tuning is reported}.
+\end{itemize}
+The performance metric is the balanced accuracy, the mean per-class recall, which is insensitive to class
+imbalance \citep{brodersen2010}: $\BA=\frac1C\sum_{c}M_{cc}/\sum_{c'}M_{cc'}$ for confusion matrix $M$.
+Chance level is $0.5$.
+
+\subsection{Multi-objective feature selection with NSGA-II}
+A feature subset is a binary mask $\bm\in\{0,1\}^{P}$ with $|\bm|=\sum_j m_j$ selected features. NSGA-II
+\citep{deb2002} minimises
+\begin{equation}\label{eq:obj}
+  \mathbf f(\bm)=\bigl(1-\BA(\bm;\Sigma),\;|\bm|\bigr),
+\end{equation}
+where $\BA(\bm;\Sigma)$ is the mean balanced accuracy over a set $\Sigma$ of subject-wise train/test splits
+(Sec.~\ref{sec:cv}). $\bm$ dominates $\bm'$ if it is no worse in both objectives and better in one. Our
+implementation (written for this project) uses: an initial population in which each chromosome switches bits
+on with a probability drawn from $\mathcal U(0.05,0.5)$, so that all subset sizes are represented; binary
+tournament selection on (non-domination rank, crowding distance); uniform crossover ($p_c=0.9$); bit-flip
+mutation ($p_m=1/P$); repair of empty masks; and elitist $(\mu+\lambda)$ survival on the de-duplicated union of
+parents and children. Every distinct mask is evaluated once (cached) and evaluations run in parallel. The
+budget is $\mu=100$, $G=200$ for LDA and $\mu=100$, $G=100$ for the slower SVM. The result of a run is its
+Pareto front, one non-dominated mask per subset size $k$. Convergence is tracked with the normalised
+hypervolume \citep{zitzler1999} of the population with reference point $(1,P+1)$. The \emph{knee} is the smallest
+subset whose accuracy is within 0.01 of the best on the front.
+
+\subsection{Nested cross-subject validation}\label{sec:cv}
+Because the features are chosen by their accuracy, the accuracy that guided the choice is optimistically
+biased \citep{ambroise2002,varma2006,cawley2010}. We therefore separate selection from evaluation:
+\begin{enumerate}
+  \item \textbf{Outer loop} (evaluation): leave-one-subject-out (LOSO) over the $S$ subjects (with more subjects:
+        leave-several-subjects-out, LSSO, in $K$ random groups). Fold $k$ holds out subjects $H_k$ and gives the
+        rest, $S_k$, to the search.
+  \item \textbf{Inner loop} (selection): NSGA-II's fitness $\BA(\bm;\Sigma^{\mathrm{in}}_k)$ is LOSO over $S_k$
+        only. Each mask on the resulting front is then trained on all of $S_k$ and tested on $H_k$.
+  \item \textbf{Final run}: the same search with LOSO over all subjects produces the subset to report. Its own
+        accuracy is optimistic; its expected accuracy on a new subject is the outer-loop estimate at the same
+        size $k$, averaged over folds.
+\end{enumerate}
+The outer loop therefore estimates the performance of the whole procedure (``search, then keep $k$ features'')
+on unseen people, while the inner loop is only a selection criterion. The gap between the two quantifies the
+selection bias.
+
+\paragraph{Baselines and control.} Each front is compared with (i) all 52 features, (ii) the 25 absolute, 25
+relative and 2 ECG features as groups, and (iii) 30 random subsets of each front size. The PVT is run through the
+identical pipeline: if PVT sessions are separable across subjects as well as MATB sessions, the classifier
+detects the day (electrode placement, impedance, arousal) rather than proficiency.
+
+\paragraph{Parameter choices.} NSGA-II operators follow \citet{deb2002}; the budgets were set by checking that
+the hypervolume plateaued (Fig.~\ref{fig:conv}). Classifier hyper-parameters are fixed inside the search to keep
+the fitness cheap and the selection unbiased \TODO{state how SVM $C,\gamma$ were chosen}. All random steps use
+seed 0 \TODO{repeat with seeds 1--4 if time allows}.
+
+% =====================================================================
+\section{Results}\label{sec:results}
+
+\subsection{Preliminary analysis: within-subject accuracy is a day effect}
+Table~\ref{tab:prelim} shows the analysis that motivated the cross-subject design. Within subject, sessions 1 and
+3 were classified almost perfectly with all 52 features, on the MATB \emph{and} on the PVT control. Across subjects
+(LOSO, shrinkage LDA, all features), the MATB stayed above chance for every held-out subject while the PVT fell to
+or below chance.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Balanced accuracy (session 1 vs.\ 3) with all 52 features and shrinkage LDA, before feature selection.
+LOSO columns give the accuracy on each held-out subject. \TODO{re-run and confirm; add within-subject values per task}}
+\label{tab:prelim}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & within-subject & \multicolumn{3}{c}{LOSO, held-out subject}\\
+\cmidrule(l){3-5}
+Task & (mean) & S01 & S02 & S03\\
+\midrule
+MATB, all three runs & $\approx0.97$ & 0.57 & 0.87 & 0.71\\
+MATB, difficult run  & \TODO{} & 0.73 & 0.95 & 0.55\\
+PVT (control)        & $\approx0.97$ & 0.48 & 0.63 & 0.23\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Pareto fronts and held-out accuracy}
+\TODO{Fig.~\ref{fig:pareto}: describe the front, where the knee is, the gap between selection and held-out BA,
+and whether held-out BA beats the random subsets and the all-feature baseline.}
+
+\begin{figure}[htbp]
+\centering
+\figbox{5cm}{results/nsga2/<lda run>/figures/pareto_front.pdf}
+\caption{Pareto front of the MATB-difficult run (shrinkage LDA, LOSO/LOSO). Lines: selection (inner-CV) and held-out
+(outer-CV) balanced accuracy per subset size; band: random subsets of the same size; dashed: all 52 features.}
+\label{fig:pareto}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Held-out balanced accuracy (outer LOSO, mean over held-out subjects) at the knee and at the best subset,
+for each configuration. $k$ = number of features. \TODO{fill from \code{cv} / \code{final} of each run}}
+\label{tab:main}
+\begin{tabular}{@{}lllcccc@{}}
+\toprule
+Task & Classifier & Outliers & knee $k$ & BA at knee & best BA ($k$) & all 52\\
+\midrule
+MATB diff & LDA & none & \TODO{} & \TODO{} & \TODO{} & \TODO{}\\
+MATB diff & LDA & both & \TODO{} & \TODO{} & \TODO{} & \TODO{}\\
+MATB diff & SVM & none & \TODO{} & \TODO{} & \TODO{} & \TODO{}\\
+MATB diff & SVM & both & \TODO{} & \TODO{} & \TODO{} & \TODO{}\\
+\midrule
+PVT       & LDA & none & \TODO{} & \TODO{} & \TODO{} & \TODO{}\\
+PVT       & SVM & none & \TODO{} & \TODO{} & \TODO{} & \TODO{}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Comparison of methods}
+\paragraph{Classifiers.} \TODO{LDA vs.\ SVM: held-out BA at matched $k$, front shape, run time. Expectation: with 2
+training subjects per fold the linear model generalises at least as well as the SVM.}
+
+\paragraph{Outlier rejection.} \TODO{Fraction of epochs flagged by each detector and their overlap (from the
+outlier report); effect on held-out BA.}
+
+\paragraph{Feature groups.} \TODO{Absolute vs.\ relative power vs.\ ECG baselines (from \code{baselines}).}
+
+\subsection{Selected features and convergence}
+\TODO{Fig.~\ref{fig:feat}: which regions and bands are selected most often across all Pareto solutions; relate to
+frontal theta / parietal alpha changes with practice \citep{gevins1997,klimesch1999}. Fig.~\ref{fig:conv}: hypervolume
+reaches a plateau after about $X$ generations.}
+
+\begin{figure}[htbp]
+\centering
+\figbox{4.2cm}{results/nsga2/<lda run>/figures/feature_selection.pdf}
+\caption{Share of all Pareto solutions (outer folds + final run) containing each feature: absolute (left) and
+relative (middle) power by region and band, and the 12 most frequent features (right).}
+\label{fig:feat}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\figbox{3.6cm}{results/nsga2/<lda run>/figures/convergence.pdf}
+\caption{Normalised hypervolume per generation for each outer-fold search and the final search.}
+\label{fig:conv}
+\end{figure}
+
+% =====================================================================
+\section{Discussion}\label{sec:discussion}
+
+\paragraph{Validation determines the conclusion.} The central finding so far is methodological. Within-subject
+validation reported near-perfect accuracy, yet the PVT control, which contains no skill learning, was equally
+separable, so that accuracy reflects day-specific differences (cap placement, impedance, arousal) that any
+session-labelled model can exploit. Cross-subject validation removes this shortcut because a held-out subject's
+day effects are never seen in training; under LOSO the PVT dropped to chance while the MATB did not
+(Table~\ref{tab:prelim}). This is consistent with warnings that validation must mimic the deployment setting
+\citep{saeb2017}. \TODO{update with Table~\ref{tab:main}: does the MATB--PVT gap survive feature selection?}
+
+\paragraph{Selection bias.} \TODO{Report the gap between selection and held-out accuracy on the front; a large gap
+means the front partly fits noise, as predicted by \citet{cawley2010}.}
+
+\paragraph{Interpretation of the selected features.} \TODO{Discuss stability of the chosen features across folds;
+low overlap with similar accuracy suggests interchangeable correlated features.}
+
+\paragraph{Limitations.}
+\begin{itemize}
+  \item Only \TODO{3} subjects were analysed, so each outer fold selects features from \TODO{2} people and the held-out
+        estimate rests on one subject per fold; conclusions are anecdotal until more of the 29 subjects are added.
+  \item Session order is confounded with practice: novice and proficient data come from different days, so even
+        cross-subject accuracy could reflect systematic day-level changes common to all subjects (e.g.\ familiarity
+        with the lab). The PVT control addresses this only partly.
+  \item Classifier hyper-parameters were fixed inside the search, and a single seed was used.
+\end{itemize}
+
+% =====================================================================
+\section{Conclusion}\label{sec:conclusion}
+We built an NSGA-II wrapper that returns the full accuracy--size trade-off for EEG/ECG features and embedded it in a
+nested cross-subject protocol with a matched control task. \TODO{answers to Q1--Q3 in one sentence each.}
+\textbf{Take-home message:} for physiological state monitoring, \emph{how} a model is validated matters more than which
+classifier or feature subset is used; within-subject accuracy can be near-perfect for the wrong reason, and a control
+task plus subject-level nested validation is what reveals it.
+
+\paragraph{Future work.} Add the remaining COG-BCI subjects and LSSO outer folds; measure feature-selection stability
+across folds \citep{kuncheva2007}; use session 2 as an intermediate check of whether predictions track learning.
+
+% =====================================================================
+\section{Code and instructions to reproduce}\label{sec:run}
+The submitted archive contains the Python package (\code{utils/}: loading, preprocessing, features, outlier detection,
+NSGA-II, classifiers, splits; \code{experiments/}: scripts). Built-in library functions (NumPy, SciPy, scikit-learn
+\citep{pedregosa2011}, pandas, Matplotlib) are used for numerical routines and the base classifiers; NSGA-II, the outlier
+detectors, the RBF network and the validation protocol were implemented for this project.
+\begin{enumerate}
+  \item Install the environment: \code{uv sync} (Python 3.12, versions pinned in \code{uv.lock}).
+  \item Download the data: \code{bash scripts/download_datasets.sh} (COG-BCI from Zenodo record 7413650).
+  \item Run each configuration from the project root (results and figures go to \code{results/nsga2/<run name>/}):
+\end{enumerate}
+\begin{small}
+\begin{verbatim}
+uv run python experiments/run_nsga2.py --dataset cog_bci --task matb --conditions diff \
+    --sessions 1 3 --cv loso --inner-cv loso --classifier lda --outliers none
+#   repeat with  --outliers both  and with  --classifier svm
+uv run python experiments/run_nsga2.py --dataset cog_bci --task pvt \
+    --sessions 1 3 --cv loso --inner-cv loso --classifier lda --outliers none
+\end{verbatim}
+\end{small}
+Each run folder contains \code{pareto_front_final.csv} (final front, with the held-out estimate
+\code{outer_cv_ba}), \code{pareto_front_outer_cv.csv} (per-fold fronts), \code{nsga2_results.json} (summary and baselines) and the figures
+used in Sec.~\ref{sec:results}.
+
+% =====================================================================
+\small
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}

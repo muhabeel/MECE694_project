@@ -17,13 +17,22 @@ Protocol (nested, subjects are never split across train and test):
   3. Baselines: random subsets of the same sizes, all features, absolute / relative /
      physiological groups (inner CV, all subjects), plus all features on the outer folds.
 
+Two other modes (--inner-cv is ignored in both):
+  --cv final   only step 2 (+ its baselines), with LOSO over all subjects as fitness. The
+               final run does not depend on the outer CV, so one 'final' run serves every
+               outer setting; no outer estimate (outer_cv_ba is NaN).
+  --cv within  one NSGA-II per subject on that subject's own data: fitness = mean BA of
+               half 1 -> half 2 and half 2 -> half 1 (first / second half in time of every
+               run). Reported: each subject's best validation BA, averaged over subjects
+               (within_ba). No cross-subject search, so no final front or knee.
+
 Outliers (--outliers none|knn|mahalanobis|both): flagged epochs (both = union of the two
 detectors) are removed from the TRAINING side only; test subjects keep every epoch.
 
 Every option is recorded in config.json and in the run folder name, key-value pairs
 joined by '_', e.g.
   results/nsga2/classifier-lda_outliers-both_dataset-cog_bci_task-matb_conditions-diff_
-                sessions-1+3_cv-lsso5_inner-loso_pop-100_gen-100_seed-0/
+                sessions-1+3_cv-lsso5_inner-loso_pop-100_gen-100_pc-0.9_pm-1overP_seed-0/
 
 Usage (from the project root or from experiments/):
   python experiments/run_nsga2.py --dataset cog_bci --task matb --conditions diff --sessions 1 3 \\
@@ -60,7 +69,8 @@ from utils import dataloader as dl
 from utils.algorithms import nsga2, pareto_front
 from utils.classifiers import CLASSIFIERS, get_spec
 from utils.data_preparation import DATASETS, DETECTORS, prepare, prepare_cog_bci
-from utils.data_splits import loso_folds, loso_splits, lsso_folds, lsso_splits, subject_splits
+from utils.data_splits import (loso_folds, loso_splits, lsso_folds, lsso_splits, subject_splits,
+                               within_splits)
 from utils.evaluation import score_index_splits
 from utils.metrics import hypervolume_2d
 from utils.plotting.plotting import DATASET_LABELS, plot_convergence, plot_feature_selection, plot_pareto, save_figure
@@ -68,7 +78,8 @@ from utils.plotting.plotting import DATASET_LABELS, plot_convergence, plot_featu
 RESULTS_DIR = PROJECT_ROOT / "results" / "nsga2"
 COGBCI_DATASETS = {"cog_bci": "matb", "cog_bci_pvt": "pvt"}       # dataset -> default task
 OUTLIER_CHOICES = ["none", *sorted(DETECTORS), "both"]
-CV_CHOICES = ["lsso", "loso"]
+CV_CHOICES = ["lsso", "loso", "final", "within"]     # outer CV (final / within: no inner CV)
+INNER_CHOICES = ["lsso", "loso"]
 _LEVEL_SHORT = {"MATBeasy": "easy", "MATBmed": "med", "MATBdiff": "diff"}
 
 
@@ -101,7 +112,7 @@ def fitness(mask, set_name):
     return 1.0 - set_scores(mask, set_name).mean(), mask.sum()
 
 
-def _search(set_name, n_features, pop, gen, seed, map_fn, tag, verbose):
+def _search(set_name, n_features, pop, gen, seed, map_fn, tag, verbose, pc=0.9, pm=None):
     ref = np.array([1.0, n_features + 1.0])
     hv, t0 = [], time.time()
 
@@ -112,7 +123,7 @@ def _search(set_name, n_features, pop, gen, seed, map_fn, tag, verbose):
                   f"HV {hv[-1]['hypervolume']:.4f}  ({time.time() - t0:.0f}s)", flush=True)
 
     X, F, history = nsga2(partial(fitness, set_name=set_name), n_features, pop_size=pop,
-                          n_gen=gen, seed=seed, map_fn=map_fn, callback=log)
+                          n_gen=gen, pc=pc, pm=pm, seed=seed, map_fn=map_fn, callback=log)
     return X, F, history, hv
 
 
@@ -139,8 +150,13 @@ def run_name(config):
         if config["task"] == "pvt" and not config["stimulus_epochs_only"]:
             parts.append(("epochs", "all"))
     cv = config["cv"] + (str(config["n_folds"]) if config["cv"] == "lsso" else "")
-    inner = config["inner_cv"] + (str(config["inner_folds"]) if config["inner_cv"] == "lsso" else "")
-    parts += [("cv", cv), ("inner", inner), ("pop", config["pop"]), ("gen", config["gen"]),
+    parts.append(("cv", cv))
+    if config.get("inner_cv"):                      # None for cv final / within
+        parts.append(("inner", config["inner_cv"] + (str(config["inner_folds"])
+                                                     if config["inner_cv"] == "lsso" else "")))
+    pm = config.get("pm", "1/P")
+    parts += [("pop", config["pop"]), ("gen", config["gen"]),
+              ("pc", config.get("pc", 0.9)), ("pm", "1overP" if pm == "1/P" else pm),
               ("seed", config["seed"])]
     if config.get("subjects_requested"):
         parts.append(("subjects", _join(config["subjects_requested"])))
@@ -153,6 +169,10 @@ def run_name(config):
 
 
 def _cv_text(config):
+    if config["cv"] == "final":
+        return "none (final run only)", "LOSO on all subjects"
+    if config["cv"] == "within":
+        return "within subject", "half 1 <-> half 2 of each subject's runs"
     outer = (f"{config['n_folds']}-fold leave-several-subjects-out" if config["cv"] == "lsso"
              else "leave-one-subject-out")
     inner = (f"{config['inner_folds']}-fold LSSO" if config["inner_cv"] == "lsso" else "LOSO")
@@ -163,8 +183,8 @@ def _cv_text(config):
 def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=None,
         detector_kwargs=None, cv="lsso", n_folds=5, inner_cv="loso", inner_folds=5,
         task=None, conditions=None, sessions=None, stimulus_epochs_only=True,
-        pop=None, gen=None, seed=0, workers=None, subjects=None, data=None,
-        out_dir=None, save=True, verbose=True):
+        pop=None, gen=None, pc=0.9, pm=None, seed=0, workers=None, subjects=None, data=None,
+        out_dir=None, save=True, figures=True, verbose=True):
     """Run the full nested cross-subject protocol and return the results.
 
     dataset            : key of DATASETS.
@@ -172,26 +192,35 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
                          defaults overridden by classifier_params (dict).
     outliers           : None, 'knn', 'mahalanobis' or 'both' (union); detector_kwargs
                          override the detector defaults (keyed by detector for 'both').
-    cv, n_folds        : outer CV, 'lsso' (n_folds groups of subjects) or 'loso'.
+    cv, n_folds        : outer CV, 'lsso' (n_folds groups of subjects) or 'loso'; 'final'
+                         (only the all-subject search, LOSO fitness) or 'within' (one search
+                         per subject, half 1 <-> half 2), both ignoring inner_cv.
     inner_cv, inner_folds : NSGA-II fitness CV on the selection subjects, 'loso' or 'lsso'.
     task, conditions, sessions, stimulus_epochs_only : cog_bci only (see prepare_cog_bci);
                          task defaults to 'matb' ('pvt' for cog_bci_pvt), sessions to (1, 3).
     pop, gen           : NSGA-II population / generations (default: classifier's budget).
+    pc, pm             : NSGA-II crossover probability and per-bit mutation probability
+                         (pm=None: 1 / number of features).
     subjects           : subset of the dataset's subjects (default all on disk).
     data               : an already prepared dataset to reuse (prepare output); outliers etc.
                          are then taken as given.
-    save / out_dir     : write everything to out_dir (default results/nsga2/<run_name>).
+    save / out_dir     : write everything to out_dir/<run_name> (default out_dir: results/nsga2).
+    figures            : also draw the three figures when saving.
 
     Returns a dict with DataFrames 'final' (Pareto front, all subjects, with the
     outer-CV estimate), 'outer' (per-fold fronts), 'outer_by_subject', 'cv' (outer CV per
     k), 'random_baseline' and 'hypervolume'; plus 'baselines' {name: (k, BA)}, 'knee_k',
     'knee_features', 'history', 'feature_names', 'outer_folds', 'outlier_report',
-    'config' and 'out_dir'.
+    'config' and 'out_dir'. With cv='within': 'within' (per-subject fronts), 'within_cv'
+    (per k), 'within_best' (best BA per subject) and 'within_ba' (its mean) instead of the
+    final / outer tables ('final' is None).
     """
     if dataset not in DATASETS:
         raise ValueError(f"unknown dataset {dataset!r}; choose from {sorted(DATASETS)}")
-    if cv not in CV_CHOICES or inner_cv not in CV_CHOICES:
-        raise ValueError(f"cv and inner_cv must be one of {CV_CHOICES}")
+    if cv not in CV_CHOICES or inner_cv not in INNER_CHOICES:
+        raise ValueError(f"cv must be one of {CV_CHOICES} and inner_cv one of {INNER_CHOICES}")
+    if cv in ("final", "within"):
+        inner_cv = inner_folds = None          # not used
     if outliers == "none":
         outliers = None
     is_cogbci = dataset in COGBCI_DATASETS
@@ -225,7 +254,8 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
     y = data["meta"]["label"].to_numpy()
 
     # Outer folds and every split set the workers need (row indices only)
-    folds = lsso_folds(subjects, n_folds, seed) if cv == "lsso" else loso_folds(subjects)
+    folds = (lsso_folds(subjects, n_folds, seed) if cv == "lsso" else
+             loso_folds(subjects) if cv == "loso" else [])
     outer_folds = [held for _, held in folds]
 
     def inner_splits(subs):
@@ -240,7 +270,12 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
                              "--inner-folds")
         return lsso_splits(data, n_folds=inner_folds, subjects=subs, seed=seed, as_indices=True)
 
-    split_sets = {"final": inner_splits(subjects)}
+    if cv == "within":
+        split_sets = {f"within{s}": within_splits(data, s) for s in subjects}
+    elif cv == "final":
+        split_sets = {"final": loso_splits(data, subjects=subjects, as_indices=True)}
+    else:
+        split_sets = {"final": inner_splits(subjects)}
     for k, (selection, held) in enumerate(folds):
         split_sets[f"inner{k}"] = inner_splits(selection)
         split_sets[f"outer{k}"] = subject_splits(data, [(selection, [h]) for h in held], keys=held,
@@ -249,12 +284,13 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
     config = {"dataset": dataset, "classifier": classifier, "classifier_params": clf_params,
               "classifier_params_given": classifier_params or {},
               "outliers": outliers or "none", "detector_kwargs": detector_kwargs or {},
-              "cv": cv, "n_folds": n_folds if cv == "lsso" else len(subjects),
+              "cv": cv, "n_folds": n_folds if cv == "lsso" else len(subjects) if cv == "loso" else None,
               "inner_cv": inner_cv, "inner_folds": inner_folds if inner_cv == "lsso" else None,
               "task": task, "conditions": conditions if is_cogbci else None,
               "sessions": list(sessions) if is_cogbci else None,
               "stimulus_epochs_only": stimulus_epochs_only,
-              "pop": pop, "gen": gen, "seed": seed, "workers": workers,
+              "pop": pop, "gen": gen, "pc": pc, "pm": "1/P" if pm is None else pm,
+              "seed": seed, "workers": workers,
               "subjects": subjects, "subjects_requested": None,
               "outer_folds": [{"selection": list(sel), "held_out": list(held)} for sel, held in folds],
               "n_classes": data["n_classes"],
@@ -274,7 +310,6 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
                   "removed from training only")
 
     init_worker(X, y, split_sets, data["n_classes"], classifier, clf_params)
-    hv_all, outer_rows, subject_rows = [], [], []
     # 'spawn' (not fork): forked workers can inherit a held lock and deadlock
     pool_cm = (nullcontext() if workers == 1 else
                mp.get_context("spawn").Pool(workers, initializer=init_worker,
@@ -283,50 +318,73 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
     with pool_cm as pool:
         map_fn = map if pool is None else pool.map
         search = partial(_search, n_features=n_features, pop=pop, gen=gen, seed=seed,
-                         map_fn=map_fn, verbose=verbose)
-        # 1. Outer CV over subjects
-        for k, (selection, held) in enumerate(folds):
-            if verbose:
-                print(f"outer fold {k}: held-out subjects {held}, selection {selection}")
-            Xf, Ff, _, hv = search(f"inner{k}", tag=f"fold {k}")
-            hv_all += hv
-            front_X, front_F = pareto_front(Xf, Ff)
-            held_scores = list(map_fn(_scores_task, [(mask, f"outer{k}") for mask in front_X]))
-            for mask, f, sc in zip(front_X, front_F, held_scores):
-                outer_rows.append({"fold": k, "k": int(f[1]), "selection_ba": 1 - f[0],
-                                   "holdout_ba": sc.mean(), "features": names(mask)})
-                subject_rows += [{"fold": k, "k": int(f[1]), "subject": s, "holdout_ba": b}
-                                 for s, b in zip(held, sc)]
-        # 2. Final run on all subjects
+                         map_fn=map_fn, verbose=verbose, pc=pc, pm=pm)
+        if cv == "within":
+            results = _run_within(search, map_fn, subjects, n_features, names, verbose, t0)
+        else:
+            results = _run_cross(search, map_fn, folds, subjects, n_features, names, seed,
+                                 verbose, t0)
+    results |= {"feature_names": feature_names, "outer_folds": outer_folds,
+                "outlier_report": data["outlier_report"], "config": config, "subjects": subjects}
+    out = Path(out_dir or RESULTS_DIR) / run_name(config)
+    results["out_dir"] = out
+    if save:
+        save_results(results, data, out, figures=figures)
+    if verbose:
+        print_summary(results)
+        print(f"done in {time.time() - t0:.0f}s" + (f" -> {out}" if save else ""))
+    return results
+
+
+
+def _run_cross(search, map_fn, folds, subjects, n_features, names, seed, verbose, t0):
+    """cv lsso / loso / final: outer folds (none for final), the final run on all subjects
+    and the baselines."""
+    hv_all, outer_rows, subject_rows = [], [], []
+    # 1. Outer CV over subjects
+    for k, (selection, held) in enumerate(folds):
         if verbose:
-            print(f"final run: all {len(subjects)} subjects")
-        Xf, Ff, history, hv = search("final", tag="final (all)")
+            print(f"outer fold {k}: held-out subjects {held}, selection {selection}")
+        Xf, Ff, _, hv = search(f"inner{k}", tag=f"fold {k}")
         hv_all += hv
         front_X, front_F = pareto_front(Xf, Ff)
-        final_scores = list(map_fn(_scores_task, [(mask, "final") for mask in front_X]))
+        held_scores = list(map_fn(_scores_task, [(mask, f"outer{k}") for mask in front_X]))
+        for mask, f, sc in zip(front_X, front_F, held_scores):
+            outer_rows.append({"fold": k, "k": int(f[1]), "selection_ba": 1 - f[0],
+                               "holdout_ba": sc.mean(), "features": names(mask)})
+            subject_rows += [{"fold": k, "k": int(f[1]), "subject": s, "holdout_ba": b}
+                             for s, b in zip(held, sc)]
+    # 2. Final run on all subjects
+    if verbose:
+        print(f"final run: all {len(subjects)} subjects")
+    Xf, Ff, history, hv = search("final", tag="final (all)")
+    hv_all += hv
+    front_X, front_F = pareto_front(Xf, Ff)
+    final_scores = list(map_fn(_scores_task, [(mask, "final") for mask in front_X]))
 
-        # 3. Baselines (no label-based selection involved, so all subjects are fair game):
-        # 30 random subsets per front size, all features and each feature group (inner CV),
-        # plus all features on the outer folds.
-        rng = np.random.default_rng(seed)
-        rand_masks = []
-        for f in front_F:
-            for _ in range(30):
-                mask = np.zeros(n_features, bool); mask[rng.choice(n_features, int(f[1]), replace=False)] = True
-                rand_masks.append(mask)
-        is_abs = np.array([f.startswith("abs_") for f in feature_names])
-        is_rel = np.array([f.startswith("rel_") for f in feature_names])
-        groups = {"absolute": is_abs, "relative": is_rel, "physiological": ~(is_abs | is_rel)}
-        fixed = {f"all {n_features}": np.ones(n_features, bool)}
-        fixed |= {f"{m.sum()} {name}": m for name, m in groups.items() if m.any()}
-        all_scores = list(map_fn(_scores_task, [(m, "final") for m in rand_masks + list(fixed.values())]))
-        all_outer = list(map_fn(_scores_task, [(np.ones(n_features, bool), f"outer{k}")
-                                               for k in range(len(folds))]))
-        if verbose:
-            print(f"baselines done ({time.time() - t0:.0f}s)")
+    # 3. Baselines (no label-based selection involved, so all subjects are fair game):
+    # 30 random subsets per front size, all features and each feature group (inner CV),
+    # plus all features on the outer folds.
+    feature_names = names(np.ones(n_features, bool))
+    rng = np.random.default_rng(seed)
+    rand_masks = []
+    for f in front_F:
+        for _ in range(30):
+            mask = np.zeros(n_features, bool); mask[rng.choice(n_features, int(f[1]), replace=False)] = True
+            rand_masks.append(mask)
+    is_abs = np.array([f.startswith("abs_") for f in feature_names])
+    is_rel = np.array([f.startswith("rel_") for f in feature_names])
+    groups = {"absolute": is_abs, "relative": is_rel, "physiological": ~(is_abs | is_rel)}
+    fixed = {f"all {n_features}": np.ones(n_features, bool)}
+    fixed |= {f"{m.sum()} {name}": m for name, m in groups.items() if m.any()}
+    all_scores = list(map_fn(_scores_task, [(m, "final") for m in rand_masks + list(fixed.values())]))
+    all_outer = list(map_fn(_scores_task, [(np.ones(n_features, bool), f"outer{k}")
+                                           for k in range(len(folds))]))
+    if verbose:
+        print(f"baselines done ({time.time() - t0:.0f}s)")
 
-    outer = pd.DataFrame(outer_rows)
-    outer_by_subject = pd.DataFrame(subject_rows)
+    outer = pd.DataFrame(outer_rows, columns=["fold", "k", "selection_ba", "holdout_ba", "features"])
+    outer_by_subject = pd.DataFrame(subject_rows, columns=["fold", "k", "subject", "holdout_ba"])
     cv_table = outer.groupby("k").agg(holdout_ba=("holdout_ba", "mean"), selection_ba=("selection_ba", "mean"),
                                       n_folds=("fold", "size"))
     final_rows = []
@@ -343,23 +401,43 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
     baselines = {name: (int(m.sum()), sc.mean())
                  for (name, m), sc in zip(fixed.items(), all_scores[len(rand_masks):])}
     # all features on the outer folds (trained on selection, tested on held-out subjects)
-    baselines[f"held-out {n_features}"] = (n_features, float(np.mean(np.concatenate(all_outer))))
+    if folds:
+        baselines[f"held-out {n_features}"] = (n_features, float(np.mean(np.concatenate(all_outer))))
 
-    results = {
+    return {
         "final": final, "outer": outer, "outer_by_subject": outer_by_subject, "cv": cv_table,
         "random_baseline": rand, "hypervolume": pd.DataFrame(hv_all), "baselines": baselines,
         "knee_k": knee_k, "knee_features": final.loc[final.k == knee_k, "features"].iloc[0],
-        "history": history, "feature_names": feature_names, "outer_folds": outer_folds,
-        "outlier_report": data["outlier_report"], "config": config, "subjects": subjects,
+        "history": history,
     }
-    out = Path(out_dir) if out_dir else RESULTS_DIR / run_name(config)
-    results["out_dir"] = out
-    if save:
-        save_results(results, data, out)
+
+
+def _run_within(search, map_fn, subjects, n_features, names, verbose, t0):
+    """cv within: one search per subject on its own half 1 <-> half 2 splits. The reported
+    accuracy (within_ba) is each subject's best validation BA, averaged over subjects."""
+    hv_all, rows = [], []
+    for s in subjects:
+        if verbose:
+            print(f"subject {s}: within-subject search")
+        Xf, Ff, _, hv = search(f"within{s}", tag=f"subject {s}")
+        hv_all += hv
+        front_X, front_F = pareto_front(Xf, Ff)
+        rows += [{"subject": s, "k": int(f[1]), "val_ba": 1 - f[0], "features": names(m)}
+                 for m, f in zip(front_X, front_F)]
+    within = pd.DataFrame(rows)
+    within_cv = within.groupby("k").agg(val_ba=("val_ba", "mean"), n_subjects=("subject", "size"))
+    best = within.loc[within.groupby("subject").val_ba.idxmax(), ["subject", "k", "val_ba"]]
+    all_feat = list(map_fn(_scores_task, [(np.ones(n_features, bool), f"within{s}") for s in subjects]))
+    baselines = {f"all {n_features}": (n_features, float(np.mean([sc.mean() for sc in all_feat])))}
     if verbose:
-        print_summary(results)
-        print(f"done in {time.time() - t0:.0f}s" + (f" -> {out}" if save else ""))
-    return results
+        print(f"within-subject searches done ({time.time() - t0:.0f}s)")
+    return {
+        "final": None, "outer": None, "outer_by_subject": None, "cv": None, "random_baseline": None,
+        "within": within, "within_cv": within_cv, "within_best": best.reset_index(drop=True),
+        "within_ba": float(best.val_ba.mean()),
+        "hypervolume": pd.DataFrame(hv_all), "baselines": baselines,
+        "knee_k": None, "knee_features": None, "history": None,
+    }
 
 
 def _dataset_subjects(dataset):
@@ -368,14 +446,21 @@ def _dataset_subjects(dataset):
     return list(DATASET_SPECS[dataset]["subjects"])
 
 
-def save_results(results, data, out):
-    """Write the tables, config.json, the JSON summary and the figures to `out`."""
-    (out / "figures").mkdir(parents=True, exist_ok=True)
-    final, outer = results["final"], results["outer"]
-    final.assign(features=final.features.map(" ".join)).to_csv(out / "pareto_front_final.csv", index=False)
-    outer.assign(features=outer.features.map(" ".join)).to_csv(out / "pareto_front_outer_cv.csv", index=False)
-    results["outer_by_subject"].to_csv(out / "pareto_front_outer_cv_by_subject.csv", index=False)
-    results["random_baseline"].rename_axis("k").to_csv(out / "random_subset_baseline.csv")
+def save_results(results, data, out, figures=True):
+    """Write the tables, config.json, the JSON summary and (if figures) the figures to `out`."""
+    out.mkdir(parents=True, exist_ok=True)
+    final, outer, within = results["final"], results["outer"], results.get("within")
+    joined = lambda df: df.assign(features=df.features.map(" ".join))
+    if final is not None:
+        joined(final).to_csv(out / "pareto_front_final.csv", index=False)
+        results["random_baseline"].rename_axis("k").to_csv(out / "random_subset_baseline.csv")
+    if outer is not None and len(outer):
+        joined(outer).to_csv(out / "pareto_front_outer_cv.csv", index=False)
+        results["outer_by_subject"].to_csv(out / "pareto_front_outer_cv_by_subject.csv", index=False)
+    if within is not None:
+        joined(within).to_csv(out / "pareto_front_within.csv", index=False)
+        results["within_cv"].to_csv(out / "within_cv.csv")
+        results["within_best"].to_csv(out / "within_best_by_subject.csv", index=False)
     results["hypervolume"].to_csv(out / "hypervolume.csv", index=False)
     if results["outlier_report"] is not None:
         results["outlier_report"].to_csv(out / "outlier_report.csv", index=False)
@@ -388,25 +473,35 @@ def save_results(results, data, out):
             "feature_names": results["feature_names"],
             "knee_k": results["knee_k"],
             "knee_features": results["knee_features"],
-            "pareto_subsets": {str(r.k): r.features for r in final.itertuples()},
+            "pareto_subsets": ({} if final is None else
+                               {str(r.k): r.features for r in final.itertuples()}),
+            "within_ba": results.get("within_ba"),
+            "within_best_by_subject": (None if within is None else
+                                       {str(r.subject): r.val_ba for r in results["within_best"].itertuples()}),
             "baselines_ba": {k: v[1] for k, v in results["baselines"].items()},
             "baselines": {k: [int(v[0]), float(v[1])] for k, v in results["baselines"].items()},
             "n_classes": data["n_classes"],
             "class_names": {str(k): v for k, v in data["class_names"].items()},
         }, fh, indent=2)
 
+    if not figures:
+        return
     fig_dir = out / "figures"
+    fig_dir.mkdir(exist_ok=True)
     outer_text, inner_text = _cv_text(cfg)
     what = cfg["dataset"] if not cfg.get("task") else (
         f"{cfg['task']}" + (f" {'+'.join(cfg['conditions'])}" if cfg.get("conditions") else "")
         + f", sessions {'+'.join(map(str, cfg['sessions']))}")
     title = (f"{DATASET_LABELS.get(cfg['dataset'], cfg['dataset'])} ({what}) · NSGA-II with "
              f"{CLASSIFIERS[cfg['classifier']].label} · outliers: {cfg['outliers']}")
-    subtitle = (f"Outer CV: {outer_text}; features selected with {inner_text} on the other subjects, "
-                "accuracy on held-out subjects. Hollow markers: size not found by every fold.")
-    save_figure(plot_pareto(results, n_classes=data["n_classes"], title=title, subtitle=subtitle),
-                fig_dir / "pareto_front")
     save_figure(plot_convergence(results["hypervolume"], title=title), fig_dir / "convergence")
+    if final is None:                                  # within: no cross-subject front
+        return
+    if len(outer):
+        subtitle = (f"Outer CV: {outer_text}; features selected with {inner_text} on the other subjects, "
+                    "accuracy on held-out subjects. Hollow markers: size not found by every fold.")
+        save_figure(plot_pareto(results, n_classes=data["n_classes"], title=title, subtitle=subtitle),
+                    fig_dir / "pareto_front")
     save_figure(plot_feature_selection(results["final"], results["outer"], results["feature_names"],
                                        data["regions"], data["bands"], title=title),
                 fig_dir / "feature_selection")
@@ -419,16 +514,23 @@ def load_run(run_dir):
     with open(run_dir / "nsga2_results.json") as fh:
         info = json.load(fh)
     split = lambda s: s.split() if isinstance(s, str) else []
-    final = pd.read_csv(run_dir / "pareto_front_final.csv")
-    outer = pd.read_csv(run_dir / "pareto_front_outer_cv.csv")
-    final["features"], outer["features"] = final.features.map(split), outer.features.map(split)
-    rand = pd.read_csv(run_dir / "random_subset_baseline.csv", index_col="k")
+    read = lambda name, **kw: (pd.read_csv(run_dir / name, **kw) if (run_dir / name).exists() else None)
+    final, outer, within = (read("pareto_front_final.csv"), read("pareto_front_outer_cv.csv"),
+                            read("pareto_front_within.csv"))
+    for df in (final, outer, within):
+        if df is not None:
+            df["features"] = df.features.map(split)
+    if outer is None and final is not None:          # cv final: no outer folds
+        outer = pd.DataFrame(columns=["fold", "k", "selection_ba", "holdout_ba", "features"])
+    rand = read("random_subset_baseline.csv", index_col="k")
     baselines = info.get("baselines") or {
         name: (int(name.split()[0]), ba) for name, ba in info["baselines_ba"].items()}
     by_subject = run_dir / "pareto_front_outer_cv_by_subject.csv"
     return {
         "final": final, "outer": outer, "random_baseline": rand,
         "outer_by_subject": pd.read_csv(by_subject) if by_subject.exists() else None,
+        "within": within, "within_cv": read("within_cv.csv", index_col="k"),
+        "within_best": read("within_best_by_subject.csv"), "within_ba": info.get("within_ba"),
         "hypervolume": pd.read_csv(run_dir / "hypervolume.csv"),
         "baselines": {k: tuple(v) for k, v in baselines.items()},
         "knee_k": info["knee_k"], "knee_features": info["knee_features"],
@@ -443,17 +545,26 @@ def print_summary(results):
     final = results["final"]
     pd.set_option("display.width", 250)
     short = lambda f: ", ".join(f) if len(f) <= 5 else f"{len(f)} features"
+    if final is None:                                  # cv within
+        print("\nWithin-subject validation BA per k (mean over the subjects with that size):\n",
+              results["within_cv"].round(3).to_string())
+        print("\nBest validation BA per subject:\n",
+              results["within_best"].round(3).to_string(index=False))
+        print(f"\nwithin-subject BA (mean of the subjects' best): {results['within_ba']:.3f}")
+        print("baselines:", {k: round(v[1], 3) for k, v in results["baselines"].items()})
+        return
     print("\nFinal Pareto front (all subjects) with outer-CV estimate:")
     print(final.assign(features=final.features.map(short)).round(3).to_string(index=False))
-    print("\nOuter CV per k:\n", results["cv"].round(3).to_string())
+    if len(results["cv"]):
+        print("\nOuter CV per k:\n", results["cv"].round(3).to_string())
     print(f"\nknee: {results['knee_k']} features -> {results['knee_features']}")
     print("baselines:", {k: round(v[1], 3) for k, v in results["baselines"].items()})
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+def add_common_arguments(ap):
+    """Data, cog_bci, model and cross-validation options plus --seed / --workers, shared
+    with experiments/grid_search.py."""
     g = ap.add_argument_group("data")
-    g.add_argument("--dataset", default="cog_bci", choices=sorted(DATASETS))
     g.add_argument("--subjects", nargs="+", type=int, default=None, help="default: all on disk")
     g = ap.add_argument_group("cog_bci only")
     g.add_argument("--task", choices=["matb", "pvt"], default=None,
@@ -475,23 +586,38 @@ def main():
                    help='JSON detector overrides, e.g. \'{"alpha": 0.01}\' or, with both, '
                         '\'{"knn": {"k": 10}}\'')
     g = ap.add_argument_group("cross-validation")
-    g.add_argument("--cv", default="lsso", choices=CV_CHOICES, help="outer CV over subjects")
+    g.add_argument("--cv", default="lsso", choices=CV_CHOICES,
+                   help="outer CV over subjects; final = only the all-subject search (LOSO "
+                        "fitness), within = one search per subject (half 1 <-> half 2); "
+                        "both ignore --inner-cv")
     g.add_argument("--n-folds", type=int, default=5, help="outer LSSO folds")
-    g.add_argument("--inner-cv", default="loso", choices=CV_CHOICES, help="NSGA-II fitness CV")
+    g.add_argument("--inner-cv", default="loso", choices=INNER_CHOICES,
+                   help="NSGA-II fitness CV (cv lsso / loso only)")
     g.add_argument("--inner-folds", type=int, default=5, help="inner LSSO folds")
     g = ap.add_argument_group("NSGA-II and run")
-    g.add_argument("--pop", type=int, default=None, help="default: the classifier's nsga_budget")
-    g.add_argument("--gen", type=int, default=None, help="default: the classifier's nsga_budget")
     g.add_argument("--seed", type=int, default=0, help="NSGA-II, LSSO fold assignment, random baselines")
     g.add_argument("--workers", type=int, default=os.cpu_count())
-    g.add_argument("--out", type=Path, default=None, help="default: results/nsga2/<run name>")
+    return g
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--dataset", default="cog_bci", choices=sorted(DATASETS))
+    g = add_common_arguments(ap)
+    g.add_argument("--pop", type=int, default=None, help="default: the classifier's nsga_budget")
+    g.add_argument("--gen", type=int, default=None, help="default: the classifier's nsga_budget")
+    g.add_argument("--pc", type=float, default=0.9, help="crossover probability")
+    g.add_argument("--pm", type=float, default=None, help="per-bit mutation probability (default: 1/P)")
+    g.add_argument("--out", type=Path, default=None,
+                   help="parent folder; the run is saved in OUT/<run name> (default: results/nsga2)")
     g.add_argument("--no-save", action="store_true")
     args = ap.parse_args()
     run(args.dataset, classifier=args.classifier, classifier_params=args.classifier_params,
         outliers=args.outliers, detector_kwargs=args.detector_params,
         cv=args.cv, n_folds=args.n_folds, inner_cv=args.inner_cv, inner_folds=args.inner_folds,
         task=args.task, conditions=args.conditions, sessions=args.sessions,
-        stimulus_epochs_only=not args.all_epochs, pop=args.pop, gen=args.gen, seed=args.seed,
+        stimulus_epochs_only=not args.all_epochs, pop=args.pop, gen=args.gen, pc=args.pc, pm=args.pm,
+        seed=args.seed,
         workers=args.workers, subjects=args.subjects, out_dir=args.out, save=not args.no_save)
 
 

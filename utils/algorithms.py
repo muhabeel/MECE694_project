@@ -126,10 +126,12 @@ def nsga2(evaluate, n_bits, pop_size=100, n_gen=100, pc=0.9, pm=None,
 
     for gen in range(1, n_gen + 1):
         rank, crowd = rank_and_crowding(F)
-        parents = binary_tournament(rank, crowd, pop_size, rng)
+        # an even number of parents (one extra for an odd pop_size), so they pair up;
+        # identical draws to before for even pop_size
+        parents = binary_tournament(rank, crowd, pop_size + pop_size % 2, rng)
         p1, p2 = X[parents[0::2]], X[parents[1::2]]
         c1, c2 = uniform_crossover(p1, p2, pc, rng)
-        children = repair_empty(bit_flip_mutation(np.vstack([c1, c2]), pm, rng), rng)
+        children = repair_empty(bit_flip_mutation(np.vstack([c1, c2]), pm, rng), rng)[:pop_size]
 
         # (mu + lambda) elitist survival on the merged, de-duplicated population
         merged = unique_rows(np.vstack([X, children]))

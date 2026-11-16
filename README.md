@@ -72,8 +72,10 @@ uv run python experiments/run_nsga2.py --dataset neuroergonomics|smartphone_inte
 
 Features are computed in memory by `utils/data_preparation.py`, so no feature-cache step is
 needed. `--outliers` removes flagged epochs from the training part of each split only
-(test sessions / halves are never touched). Results go to
-`results/nsga2/<dataset>/<outliers>/<classifier>_seed<seed>/`. From Python or a notebook:
+(test sessions / halves are never touched). Results go to `<out>/<run name>/`, where `<out>` is
+`--out` (`out_dir=` in Python, default `results/nsga2`) and `<run name>` spells out the settings,
+e.g. `classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-diff_sessions-1+3_cv-loso_inner-loso_pop-100_gen-200_seed-0`.
+From Python or a notebook:
 
 ```python
 from experiments.run_nsga2 import run

@@ -1,0 +1,482 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+% ---------------------------------------------------------------- notation
+% robust, so they survive section titles / the table of contents
+\DeclareRobustCommand{\out}[1]{\texttt{\detokenize{#1}}}     % an output key / column
+\DeclareRobustCommand{\code}[1]{\textsf{\detokenize{#1}}}    % a code function / file
+\pdfstringdefDisableCommands{\def\out#1{\detokenize{#1}}\def\code#1{\detokenize{#1}}}  % plain text in PDF bookmarks
+\newcommand{\defines}[1]{\hfill$\rightarrow$\ \out{#1}}       % "this defines output ..."
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\bm}{\mathbf{m}}
+\newcommand{\Sset}{\mathcal{S}}
+\newcommand{\Iset}{\mathcal{I}}
+\newcommand{\Tset}{\mathcal{T}}
+\newcommand{\Eset}{\mathcal{E}}
+\newcommand{\Front}{\mathcal{F}}
+\newcommand{\BA}{\mathrm{BA}}
+\newcommand{\Sin}{\Sigma^{\mathrm{in}}}
+\newcommand{\Sout}{\Sigma^{\mathrm{out}}}
+\newcommand{\Sfin}{\Sigma^{\mathrm{fin}}}
+\newcommand{\ones}{\mathbf{1}}
+
+\title{The mathematics of \code{experiments/run_nsga2.py}\\[2pt]
+\large How every entry returned by \code{run()} is computed}
+\author{MEC E 694 project notes}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent This note defines, with one consistent notation, every quantity that \code{run()} returns
+and saves. Each definition ends with an arrow to the output it produces, e.g.
+\defines{final.ba}. Code locations are given in \code{sans-serif}.
+Section~\ref{sec:example} works through a concrete 3-subject example.
+
+\tableofcontents
+
+% =====================================================================
+\section{Data}\label{sec:data}
+
+\paragraph{Epochs.} \code{prepare_cog_bci} (\code{utils/data_preparation.py}) produces $N$ epochs (2-s EEG/ECG
+windows), indexed $i=1,\dots,N$. Each epoch $i$ has:
+\begin{itemize}[nosep]
+  \item a \textbf{feature vector} $\bx_i\in\mathbb{R}^P$ (one row of \out{data["features"]}; $P=52$:
+        25 absolute + 25 relative EEG band powers + 2 ECG features);
+  \item a \textbf{label} $y_i\in\{0,\dots,C-1\}$: the position of its session among the chosen sessions
+        (e.g.\ sessions $(1,3)\Rightarrow$ S1$\mapsto0$, S3$\mapsto1$, $C=2$);
+  \item a \textbf{subject} $s_i\in\Sset$, where $\Sset$ is the set of subjects (\out{subjects});
+  \item an \textbf{outlier flag} $o_i\in\{0,1\}$ (\out{data["flags"]}, all $0$ when \out{outliers="none"}).
+\end{itemize}
+
+\paragraph{Features are z-scored per subject} (\code{zscore_per_session}, \code{utils/features.py}).
+If $\tilde x_{ij}$ is the raw value of feature $j$, then
+\[
+  x_{ij}=\frac{\tilde x_{ij}-\mu_{s_i j}}{\sigma_{s_i j}},\qquad
+  \mu_{sj}=\operatorname*{mean}_{i:\,s_i=s}\tilde x_{ij},\quad
+  \sigma_{sj}=\operatorname*{sd}_{i:\,s_i=s}\tilde x_{ij}\ (\text{ddof }1;\ \sigma_{sj}:=1\text{ if }0).
+\]
+No labels are used, but all of a subject's epochs (including a held-out subject's) set its $\mu,\sigma$.
+
+\paragraph{Outlier flags.} Within each subject-session group a detector flags epochs
+(\code{detect_outliers}). With \out{outliers="both"} the flag is the union
+$o_i=o_i^{\text{mah}}\lor o_i^{\text{knn}}$.
+
+\paragraph{Epochs of a subject set.} For $A\subseteq\Sset$,
+\[
+  \Iset(A)=\{\,i:\ s_i\in A\,\}.
+\]
+
+\paragraph{Feature subsets (masks).} A subset of features is a binary vector
+$\bm\in\{0,1\}^P$ (an NSGA-II chromosome). Its size is $|\bm|=\sum_{j=1}^P m_j$, and
+$\bx_i^{(\bm)}\in\mathbb{R}^{|\bm|}$ keeps only the coordinates $j$ with $m_j=1$.
+$\ones$ is the all-features mask. The names of the selected features are
+$\mathrm{names}(\bm)=\{\text{feature\_names}[j]: m_j=1\}$ \defines{features}.
+
+% =====================================================================
+\section{One train/test evaluation}\label{sec:score}
+
+\paragraph{Split.} A split is a pair of disjoint subject sets $\sigma=(A_{\mathrm{tr}},A_{\mathrm{te}})$.
+It defines the training and test epochs (\code{subject_splits}, \code{utils/data_splits.py}):
+\[
+  \Tset(\sigma)=\{\,i\in\Iset(A_{\mathrm{tr}}):\ o_i=0,\ y_i\ge0\,\},\qquad
+  \Eset(\sigma)=\{\,i\in\Iset(A_{\mathrm{te}}):\ y_i\ge0\,\}.
+\]
+Flagged epochs are removed from training only; the test side keeps every epoch.
+
+\paragraph{Classifier.} $h_{\bm,\sigma}$ is the classifier (e.g.\ shrinkage LDA) fitted on
+$\{(\bx_i^{(\bm)},y_i)\}_{i\in\Tset(\sigma)}$; its prediction for a test epoch is
+$\hat y_i=h_{\bm,\sigma}(\bx_i^{(\bm)})$ (\code{fit_predict}, \code{utils/classifiers.py}).
+
+\paragraph{Balanced accuracy} (\code{compute_metrics}, \code{utils/metrics.py}). With the confusion matrix
+$M_{cc'}=\bigl|\{i\in\Eset(\sigma): y_i=c,\ \hat y_i=c'\}\bigr|$,
+\begin{equation}\label{eq:ba}
+  \BA(\bm,\sigma)=\frac1C\sum_{c=0}^{C-1}\frac{M_{cc}}{\max\bigl(1,\sum_{c'}M_{cc'}\bigr)},
+\end{equation}
+the mean over classes of the per-class recall (sensitivity). Chance level is $1/C$.
+
+\paragraph{Score over a set of splits} (\code{score_index_splits}, \code{utils/evaluation.py}).
+For a set of splits $\Sigma=\{\sigma_1,\dots,\sigma_L\}$:
+\begin{equation}\label{eq:bamean}
+  \BA(\bm;\Sigma)=\frac1L\sum_{\ell=1}^{L}\BA(\bm,\sigma_\ell).
+\end{equation}
+
+% =====================================================================
+\section{Folds and split sets}\label{sec:folds}
+
+\paragraph{Outer folds} (\code{lsso_folds}/\code{loso_folds}). Fold $k=0,\dots,K-1$ hides the subjects $H_k$
+and keeps the \emph{selection} subjects $S_k=\Sset\setminus H_k$.
+\begin{itemize}[nosep]
+  \item \textbf{LOSO} (\out{cv="loso"}): $K=|\Sset|$, $H_k=\{s_k\}$, one subject per fold.
+  \item \textbf{LSSO} (\out{cv="lsso"}): the sorted subjects are permuted with a random permutation
+        $\pi$ drawn from seed \out{seed}, and the permuted list is cut into $K=$\out{n_folds} consecutive
+        blocks of sizes differing by at most one (\code{np.array_split}); block $k$ is $H_k$.
+\end{itemize}
+The held-out sets $H_0,\dots,H_{K-1}$ partition $\Sset$: every subject is held out exactly once.
+\defines{outer_folds}
+
+\paragraph{Inner splits of a subject set} $A$ (\code{inner_splits} in \code{run()}):
+\[
+  \Sin(A)=
+  \begin{cases}
+    \{(A\setminus\{a\},\{a\}):\ a\in A\} & \text{\out{inner_cv="loso"}},\\[2pt]
+    \{(A\setminus G_g,\,G_g):\ g=1,\dots,\text{\out{inner_folds}}\} & \text{\out{inner_cv="lsso"}},
+  \end{cases}
+\]
+where $G_1,\dots$ are the LSSO blocks of $A$ (same construction and seed as above).
+Requirements: $|A|\ge2$ for LOSO, $|A|\ge$\out{inner_folds} for LSSO.
+
+\paragraph{The split sets used by a run.}
+\begin{align*}
+  \Sin_k &= \Sin(S_k) && \text{NSGA-II fitness in outer fold }k \quad(\text{workers' set ``\out{inner{k}}''}),\\
+  \Sout_k &= \{(S_k,\{h\}):\ h\in H_k\} && \text{held-out test of fold }k \quad(\text{``\out{outer{k}}''}),\\
+  \Sfin &= \Sin(\Sset) && \text{final run on all subjects} \quad(\text{``\out{final}''}).
+\end{align*}
+$\Sout_k$ trains one model on all selection subjects and tests it on each held-out subject separately.
+No subject of $H_k$ appears in $\Sin_k$.
+
+% =====================================================================
+\section{NSGA-II search}\label{sec:nsga}
+
+\paragraph{Objectives.} For a split set $\Sigma$ (either $\Sin_k$ or $\Sfin$), each mask gets two objectives,
+both minimised (\code{fitness} in \code{run_nsga2.py}):
+\begin{equation}\label{eq:obj}
+  \mathbf f(\bm)=\bigl(f_1(\bm),f_2(\bm)\bigr)=\bigl(1-\BA(\bm;\Sigma),\ |\bm|\bigr).
+\end{equation}
+
+\paragraph{Dominance.} $\bm\prec\bm'$ ($\bm$ dominates $\bm'$) if $f_q(\bm)\le f_q(\bm')$ for $q=1,2$ and
+strictly $<$ for at least one $q$.
+
+\paragraph{Algorithm} (\code{nsga2}, \code{utils/algorithms.py}), population size $\mu=$\out{pop}, $G=$\out{gen}
+generations, seed \out{seed}:
+\begin{enumerate}[nosep]
+  \item Initial population: mask $n$ switches each bit on with probability $d_n\sim\mathcal U(0.05,0.5)$;
+        an empty mask gets one random bit set (repair).
+  \item Each generation: rank the population by non-dominated sorting and crowding distance; pick
+        $\mu$ parents by binary tournament; uniform crossover with probability $p_c=0.9$;
+        bit-flip mutation with $p_m=1/P$ per bit; repair empty masks.
+  \item $(\mu+\lambda)$ survival: merge parents and children, remove duplicate masks, keep the $\mu$
+        best by (rank, then larger crowding distance).
+\end{enumerate}
+Each distinct mask is evaluated once (cached).
+
+\paragraph{Pareto front of a run} (\code{pareto_front}). Let $\mathcal P_G$ be the final population. Its front is
+the rank-0 (non-dominated) masks, keeping one mask per size $k$ (the first in a stable sort by $|\bm|$):
+\[
+  \Front=\{\bm\in\mathcal P_G:\ \nexists\,\bm'\in\mathcal P_G,\ \bm'\prec\bm\}\quad(\text{one per }|\bm|).
+\]
+We write $\Front_k$ for the front of outer fold $k$ (fitness $\Sin_k$) and $\Front^{\mathrm{fin}}$ for the final
+run's front (fitness $\Sfin$).
+
+\subsection{The order of a run: \texorpdfstring{$K+1$}{K+1} separate searches}\label{sec:order}
+\code{run()} runs NSGA-II $K+1$ times, from scratch each time (same \out{pop}, \out{gen}, \out{seed}),
+and only the fitness split set changes (\code{run_nsga2.py}, the \code{with pool} block):
+\begin{enumerate}[nosep]
+  \item \textbf{Outer loop}, $k=0,\dots,K-1$: search with fitness on $\Sin_k$ (selection subjects $S_k$ only),
+        take $\Front_k$, score each $\bm\in\Front_k$ on $\Sout_k$ (the held-out $H_k$)
+        $\Rightarrow$ rows of \out{outer}, \out{outer_by_subject}; afterwards grouped into \out{cv}.
+  \item \textbf{Final run}: one more, independent search with fitness on $\Sfin=\Sin(\Sset)$, the inner CV over
+        \emph{all} subjects. Nothing is held out, and nothing from step 1 is reused as a starting point.
+        Its front $\Front^{\mathrm{fin}}$ $\Rightarrow$ rows of \out{final} (why it is needed:
+        Section~\ref{sec:levels}).
+  \item \textbf{Baselines} on $\Sfin$ and $\Sout_k$ (no search).
+\end{enumerate}
+The only link from step 1 to step 2 is the lookup \out{final.outer_cv_ba}$=$\out{cv.holdout_ba}$(|\bm|)$.
+For the 3-subject example of Section~\ref{sec:example} ($K=3$, inner LOSO):
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+search & fitness splits (train $\to$ test) & front & scored on \\
+\midrule
+fold 0 & $\{2\}\to\{1\}$, $\{1\}\to\{2\}$ & $\Front_0$ & subject 3 \\
+fold 1 & $\{3\}\to\{2\}$, $\{2\}\to\{3\}$ & $\Front_1$ & subject 1 \\
+fold 2 & $\{3\}\to\{1\}$, $\{1\}\to\{3\}$ & $\Front_2$ & subject 2 \\
+final  & $\{2,3\}\to\{1\}$, $\{1,3\}\to\{2\}$, $\{1,2\}\to\{3\}$ & $\Front^{\mathrm{fin}}$ & (none) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Why every search returns several subsets.} With two objectives there is no single best mask:
+a mask with 3 features and $\BA=0.70$ and a mask with 10 features and $\BA=0.74$ do not dominate each other.
+A search therefore returns its Pareto front, one mask per size $k$, and each front mask is one row
+(of \out{outer} for a fold, of \out{final} for the final run). A size is missing when its best mask is
+dominated, e.g.\ if the best 7-feature mask reaches $0.68$ while a 5-feature mask reaches $0.70$,
+there is no $k=7$ row. So the $k$ values have gaps, and they can differ between folds and the final run;
+this is why \out{final.outer_cv_ba} can be NaN.
+
+\subsection{What each level estimates, and why the final run exists}\label{sec:levels}
+
+\paragraph{The inner CV evaluates one candidate mask.} For a fixed $\bm$,
+$\BA(\bm;\Sin_k)$ estimates how well a classifier using the features $\bm$, trained on some subjects, predicts
+a subject it was not trained on, measured only among the selection subjects $S_k$. Its role is a
+\emph{selection criterion}: NSGA-II uses it to compare masks, and that is all it is for.
+
+It is \textbf{optimistic for the masks that win}. NSGA-II scores thousands of masks and keeps the best; each
+score $\widehat{\BA}(\bm)$ is the true accuracy plus noise (few subjects, few epochs), and picking the
+maximum also picks favourable noise:
+\[
+  \mathbb E\Bigl[\max_{\bm}\widehat{\BA}(\bm)\Bigr]\ \ge\ \max_{\bm}\mathbb E\bigl[\widehat{\BA}(\bm)\bigr].
+\]
+Hence \out{outer.selection_ba} and \out{final.ba}, the scores of selected masks, overstate their accuracy
+(selection bias, or ``overfitting the selection criterion'').
+
+\paragraph{The outer CV evaluates the procedure.} Let $\mathcal A_k(S)$ denote the whole procedure:
+\emph{given subjects $S$, run NSGA-II with inner-CV fitness on $S$ and return the front mask of size $k$}.
+Fold $k$ applies $\mathcal A$ to $S_k$ and tests the result on $H_k$, subjects never seen during the
+selection, so
+\[
+  \text{\out{cv.holdout_ba}}(k)\ \approx\ \mathbb E_{S,\,h\notin S}\Bigl[\BA\bigl(\mathcal A_k(S),(S,\{h\})\bigr)\Bigr],
+\]
+the expected accuracy on a \emph{new subject} of a size-$k$ subset chosen by this procedure. The held-out
+subjects play no part in the max above, so this estimate has no selection bias, and
+$\text{\out{selection_ba}}-\text{\out{holdout_ba}}$ measures how optimistic the inner score was.
+Note that it evaluates $\mathcal A$, not one mask: the $K$ folds generally choose $K$ different masks.
+
+\paragraph{Why the final run is needed.} The outer CV leaves you with $K$ masks, each chosen from fewer
+subjects ($|S_k|<|\Sset|$), and none of them is \emph{the} answer. To have one feature list to report,
+interpret and deploy, the same procedure is applied to all the data: $\Front^{\mathrm{fin}}$ contains
+$\mathcal A_k(\Sset)$ for each size $k$, i.e.\ \out{final}. This is the standard nested-CV practice:
+\emph{estimate} the procedure with the outer CV, then \emph{refit} it on everything. Its accuracy is quoted
+from the outer CV (\out{final.outer_cv_ba}), not from \out{final.ba}. Since the final selection uses more
+subjects than each fold, the outer estimate is, if anything, slightly conservative.
+
+If you only compare configurations (classifier, outliers, task, conditions) by \out{cv.holdout_ba}, the final
+run adds nothing to that comparison; it is needed for the reported subset and for what is computed on it
+(\out{knee_k}, \out{random_baseline}, \out{baselines}, the final fronts in the figures).
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}Xl@{}}
+\toprule
+quantity & evaluates & used for & biased?\\
+\midrule
+\out{outer.selection_ba} & a mask, by inner CV on $S_k$ & selecting masks in fold $k$ & yes (up)\\
+\out{outer.holdout_ba}, \out{cv.holdout_ba} & the procedure $\mathcal A$, on unseen subjects & estimating performance & no\\
+\out{final.ba} & the final mask, by inner CV on $\Sset$ & ranking the final front & yes (up)\\
+\out{final.outer_cv_ba} & the procedure $\mathcal A$ at size $|\bm|$ & the number to quote & no\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% =====================================================================
+\section{The returned dictionary, entry by entry}\label{sec:outputs}
+
+\subsection{\out{outer}: the outer-fold Pareto fronts}
+One row per pair $(k,\bm)$ with $k=0,\dots,K-1$ and $\bm\in\Front_k$.
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+column & definition\\
+\midrule
+\out{fold} & $k$\\
+\out{k} & $|\bm|$\\
+\out{selection_ba} & $\BA(\bm;\Sin_k)$, the fitness NSGA-II optimised (it is $1-f_1(\bm)$)\\
+\out{holdout_ba} & $\displaystyle \frac{1}{|H_k|}\sum_{h\in H_k}\BA\bigl(\bm,(S_k,\{h\})\bigr)$, the mean held-out accuracy of fold $k$\\
+\out{features} & $\mathrm{names}(\bm)$\\
+\bottomrule
+\end{tabularx}
+\end{center}
+\out{selection_ba} uses only selection subjects; \out{holdout_ba} uses subjects that played no part in choosing $\bm$.
+
+\subsection{\out{outer_by_subject}}
+One row per triple $(k,\bm,h)$ with $\bm\in\Front_k$, $h\in H_k$:
+\out{fold}$=k$, \out{k}$=|\bm|$, \out{subject}$=h$,
+\out{holdout_ba}$=\BA\bigl(\bm,(S_k,\{h\})\bigr)$, the individual terms of the sum above.
+
+\subsection{\out{cv}: the outer-CV estimate per subset size}
+Let $\mathcal K(k')=\{k:\ \exists\,\bm\in\Front_k,\ |\bm|=k'\}$ be the folds whose front contains a mask of size
+$k'$, and $\bm_{k,k'}$ that mask. One row per size $k'$ with $\mathcal K(k')\neq\emptyset$ (index \out{k}):
+\begin{align*}
+  \text{\out{holdout_ba}}(k') &=\frac{1}{|\mathcal K(k')|}\sum_{k\in\mathcal K(k')}\text{\out{outer.holdout_ba}}(k,\bm_{k,k'}),\\
+  \text{\out{selection_ba}}(k') &=\frac{1}{|\mathcal K(k')|}\sum_{k\in\mathcal K(k')}\text{\out{outer.selection_ba}}(k,\bm_{k,k'}),
+\end{align*}
+\out{n_folds}$=|\mathcal K(k')|$. This is a plain mean over folds (each fold counts once, whatever
+$|H_k|$ is). \textbf{$\text{\out{cv.holdout_ba}}(k')$ is the number to quote} for subsets of size $k'$.
+
+\subsection{\out{final}: the final Pareto front}
+One row per $\bm\in\Front^{\mathrm{fin}}$ (sorted by size):
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+column & definition\\
+\midrule
+\out{k} & $|\bm|$\\
+\out{ba} & $\BA(\bm;\Sfin)$, the final-run fitness (optimistic: every subject helped choose $\bm$)\\
+\out{ba_sd_folds} & $\displaystyle\sqrt{\tfrac{1}{L}\sum_{\sigma\in\Sfin}\bigl(\BA(\bm,\sigma)-\BA(\bm;\Sfin)\bigr)^2}$, $L=|\Sfin|$ (population SD, ddof 0)\\
+\out{outer_cv_ba} & $\text{\out{cv.holdout_ba}}(|\bm|)$ if size $|\bm|$ occurs in some outer front, otherwise NaN\\
+\out{features} & $\mathrm{names}(\bm)$\\
+\bottomrule
+\end{tabularx}
+\end{center}
+So \out{outer_cv_ba} attaches to the final subset of size $k'$ the held-out accuracy of the
+\emph{procedure} at that size, not of that exact subset (Section~\ref{sec:order} explains where the final
+run sits). Illustrative shape (numbers made up):
+\begin{center}
+\begin{tabular}{@{}rrrrl@{}}
+\toprule
+\out{k} & \out{ba} & \out{ba_sd_folds} & \out{outer_cv_ba} & \out{features}\\
+\midrule
+2 & 0.66 & 0.08 & 0.58 & [\dots]\\
+5 & 0.71 & 0.06 & 0.61 & [\dots]\\
+9 & 0.73 & 0.05 & NaN  & [\dots]\quad no outer front had a 9-feature mask\\
+\bottomrule
+\end{tabular}
+\end{center}
+Here \out{ba} is the mean of the $L=3$ LOSO accuracies in $\Sfin$ and \out{ba_sd_folds} their SD.
+To use the table: pick a row (e.g.\ $k=$\out{knee_k}), deploy its \out{features}, and quote its
+\out{outer_cv_ba}.
+
+\subsection{\out{knee_k}, \out{knee_features}}
+\[
+  \text{\out{knee_k}}=\min\Bigl\{|\bm|:\ \bm\in\Front^{\mathrm{fin}},\ \BA(\bm;\Sfin)\ \ge\ \max_{\bm'\in\Front^{\mathrm{fin}}}\BA(\bm';\Sfin)-0.01\Bigr\},
+\]
+the smallest final subset within one percentage point of the best final \out{ba};
+\out{knee_features}$=\mathrm{names}(\bm)$ of that subset.
+
+\subsection{\out{random_baseline}}
+For each size $k'$ on the final front (index \out{k}), draw $R=30$ masks
+$\mathbf r_{k',1},\dots,\mathbf r_{k',30}$ uniformly among the $\binom{P}{k'}$ masks of size $k'$
+(generator seeded with \out{seed}). Then
+\[
+  \text{\out{mean}}(k')=\frac1R\sum_{r=1}^{R}\BA(\mathbf r_{k',r};\Sfin),\qquad
+  \text{\out{std}}(k')=\sqrt{\frac1R\sum_{r=1}^{R}\bigl(\BA(\mathbf r_{k',r};\Sfin)-\text{\out{mean}}(k')\bigr)^2}.
+\]
+A front subset beating $\text{\out{mean}}(k')$ clearly is better than chance selection of the same size.
+
+\subsection{\out{baselines}: fixed feature sets}
+A dictionary $\{\text{name}:(|\bm|,\ \text{value})\}$:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+name & mask $\bm$ & value\\
+\midrule
+\out{all 52} & $\ones$ & $\BA(\ones;\Sfin)$\\
+\out{25 absolute} & $m_j=1$ iff feature $j$ starts with \out{abs_} & $\BA(\bm;\Sfin)$\\
+\out{25 relative} & $m_j=1$ iff it starts with \out{rel_} & $\BA(\bm;\Sfin)$\\
+\out{2 physiological} & the remaining features (ECG) & $\BA(\bm;\Sfin)$\\
+\out{held-out 52} & $\ones$ & $\displaystyle\frac{1}{|\Sset|}\sum_{k}\sum_{h\in H_k}\BA\bigl(\ones,(S_k,\{h\})\bigr)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The first four use the final splits; \out{held-out 52} is the honest outer-CV accuracy of using every
+feature (a mean over subjects, since each subject is held out once), the reference for \out{cv.holdout_ba}.
+
+\subsection{\out{hypervolume}: convergence of each search}
+For a population with objective vectors $\{\mathbf f(\bm)\}$ and reference point $\mathbf r=(1,\ P+1)$,
+let $Q=\{\mathbf q^{(1)},\dots,\mathbf q^{(n)}\}$ be its non-dominated points with $\mathbf q<\mathbf r$, sorted by
+increasing $q_1$ (so $q_2$ decreases). The hypervolume is the area they dominate inside the reference box
+(\code{hypervolume_2d}, \code{utils/metrics.py}):
+\[
+  \mathrm{HV}(Q)=\sum_{t=1}^{n}\bigl(r_1-q^{(t)}_1\bigr)\bigl(q^{(t-1)}_2-q^{(t)}_2\bigr),\qquad q^{(0)}_2:=r_2,
+\]
+and the saved value is normalised by the box area: $\mathrm{HV}(Q)/\bigl(r_1 r_2\bigr)=\mathrm{HV}(Q)/(P+1)\in[0,1]$.
+One row per (search, generation): \out{run}$\in\{$\out{fold 0}, \dots, \out{final (all)}$\}$, \out{gen}$=g$,
+\out{hypervolume}. Larger is better; a flat curve means the search has converged.
+
+\subsection{The remaining entries}
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+entry & content\\
+\midrule
+\out{history} & the final run's per-generation populations $(g,\mathcal P_g,\mathbf f(\mathcal P_g))$ (not saved)\\
+\out{feature_names} & the $P$ feature names, in the order of the coordinates $j$\\
+\out{outer_folds} & $[H_0,\dots,H_{K-1}]$\\
+\out{outlier_report} & per subject-session: \out{n_epochs}, \out{n_flagged}$=\sum o_i$, \out{pct_flagged}; with \out{both} also the per-detector counts (whose union is $o$)\\
+\out{config} & every setting: dataset, classifier and parameters, outliers, $K$, inner scheme, task/levels/sessions, $\mu$, $G$, seed, $\Sset$, and $\{(S_k,H_k)\}$\\
+\out{subjects} & $\Sset$ (sorted)\\
+\out{out_dir} & the run folder \code{results/nsga2/<run name>}\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% =====================================================================
+\section{Files and figures}\label{sec:files}
+
+\paragraph{Files} (\code{save_results}). Each file is one of the entries above:
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+file & entry\\
+\midrule
+\out{pareto_front_final.csv} & \out{final} (features joined by spaces)\\
+\out{pareto_front_outer_cv.csv} & \out{outer}\\
+\out{pareto_front_outer_cv_by_subject.csv} & \out{outer_by_subject}\\
+\out{random_subset_baseline.csv} & \out{random_baseline}\\
+\out{hypervolume.csv} & \out{hypervolume}\\
+\out{outlier_report.csv} & \out{outlier_report}\\
+\out{config.json} & \out{config} + run name\\
+\out{nsga2_results.json} & \out{config}, \out{feature_names}, \out{knee_k}, \out{knee_features}, final subsets, \out{baselines}, $C$, class names\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{\out{figures/pareto_front}} (\code{plot_pareto}, \code{utils/plotting/plotting.py}).
+Left panel, accuracy against size $k'$:
+\begin{itemize}[nosep]
+  \item blue line: $\text{\out{cv.holdout_ba}}(k')$; blue band: $\bigl[\min_{k\in\mathcal K(k')},\max_{k\in\mathcal K(k')}\bigr]$ of
+        \out{outer.holdout_ba} (\code{front_by_k}); filled marker if $|\mathcal K(k')|=K$, hollow otherwise;
+  \item dashed grey line: \out{final.ba} against \out{final.k};
+  \item grey band: $\text{\out{random_baseline.mean}}\pm\text{\out{std}}$;
+  \item vertical line: \out{knee_k}; horizontal dashed line: chance $1/C$.
+\end{itemize}
+Right panel: one marker per entry of \out{baselines}.
+
+\paragraph{\out{figures/convergence}} (\code{plot_convergence}): \out{hypervolume} against \out{gen}, one line per search.
+
+\paragraph{\out{figures/feature_selection}} (\code{plot_feature_selection}). Pool every Pareto solution,
+$\Front^{\mathrm{all}}=\Front_0\cup\dots\cup\Front_{K-1}\cup\Front^{\mathrm{fin}}$ (as a list, so the same mask can count
+more than once), and compute the selection frequency of feature $j$:
+\[
+  \phi_j=\frac{1}{|\Front^{\mathrm{all}}|}\sum_{\bm\in\Front^{\mathrm{all}}} m_j\quad(\times100\%).
+\]
+The heatmaps show $\phi_j$ arranged by region $\times$ band (absolute, relative); the bar chart shows the 12
+largest $\phi_j$. Features with high $\phi_j$ are chosen consistently across folds.
+
+% =====================================================================
+\section{Worked example: 3 subjects}\label{sec:example}
+
+Settings: $\Sset=\{1,2,3\}$, MATB difficult, sessions $(1,3)$ so $C=2$, \out{cv="lsso"}, \out{n_folds}$=3$,
+\out{inner_cv="loso"}, seed $0$. Each subject has $298$ epochs (149 per session).
+
+\paragraph{Outer folds} (from \code{lsso_folds} with seed 0):
+\[
+  H_0=\{3\},\ S_0=\{1,2\};\qquad H_1=\{1\},\ S_1=\{2,3\};\qquad H_2=\{2\},\ S_2=\{1,3\}.
+\]
+
+\paragraph{Split sets.}
+\begin{align*}
+  \Sin_0 &=\{(\{2\},\{1\}),\ (\{1\},\{2\})\}, & \Sout_0&=\{(\{1,2\},\{3\})\},\\
+  \Sin_1 &=\{(\{3\},\{2\}),\ (\{2\},\{3\})\}, & \Sout_1&=\{(\{2,3\},\{1\})\},\\
+  \Sin_2 &=\{(\{3\},\{1\}),\ (\{1\},\{3\})\}, & \Sout_2&=\{(\{1,3\},\{2\})\},\\
+  \Sfin &=\{(\{2,3\},\{1\}),\ (\{1,3\},\{2\}),\ (\{1,2\},\{3\})\}.
+\end{align*}
+
+\paragraph{Fold 0.} NSGA-II minimises
+$\mathbf f(\bm)=\bigl(1-\tfrac12[\BA(\bm,(\{2\},\{1\}))+\BA(\bm,(\{1\},\{2\}))],\ |\bm|\bigr)$ over many
+generations; subject 3 is never used. For every $\bm\in\Front_0$:
+\out{selection_ba}$=\tfrac12[\dots]$ (the bracket above) and
+\out{holdout_ba}$=\BA(\bm,(\{1,2\},\{3\}))$: train on all $596$ epochs of subjects 1 and 2, test on the $298$ of
+subject 3.
+
+\paragraph{From folds to \out{cv}.} If all three fronts contain a mask of size $4$, then
+$\text{\out{cv.holdout_ba}}(4)$ is the mean of the three \out{holdout_ba} values, which test on subjects
+3, 1 and 2 respectively, so every subject contributes once.
+
+\paragraph{Final run.} After the three fold searches, a fourth, independent search
+(Section~\ref{sec:order}) minimises $\bigl(1-\BA(\bm;\Sfin),|\bm|\bigr)$, with all three subjects
+involved. Its front gives \out{final}. For the final subset $\bm$ of size 4:
+\[
+  \text{\out{final.ba}}=\BA(\bm;\Sfin)\ \ (\text{optimistic}),\qquad
+  \text{\out{final.outer_cv_ba}}=\text{\out{cv.holdout_ba}}(4)\ \ (\text{honest}).
+\]
+
+\paragraph{Note.} Here $|H_k|=1$, so outer LSSO-3 coincides with outer LOSO. For the same reason the
+baselines \out{held-out 52} and \out{all 52} are equal: both are the mean of the same three
+train-on-two, test-on-one scores.
+
+\end{document}
