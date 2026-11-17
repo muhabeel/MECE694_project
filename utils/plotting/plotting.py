@@ -238,42 +238,56 @@ def front_by_k(outer, value="holdout_ba"):
 # Per-run NSGA-II figures
 # --------------------------------------------------------------------------- #
 def plot_pareto(results, n_classes=3, title=None, color=CATEGORICAL[0], subtitle=None):
-    """Accuracy vs. number of features for one NSGA-II run.
+    """Accuracy vs. number of features for one run, drawing whatever the run has.
 
-    Left panel: the outer-CV estimate on held-out subjects (the number to quote;
-    band = range across folds; hollow markers = sizes not found by every fold),
-    the optimistic final-run front, and random subsets of the same size.
+    Left panel: the outer-CV estimate on held-out subjects (cv lsso / loso, the number to
+    quote; band = range across folds; hollow markers = sizes not found by every fold),
+    the optimistic final-run front (cv final) and random subsets of each size (cv
+    baselines, or a results dict that has 'random_baseline').
     Right panel: fixed feature sets on the same y scale.
     """
     final, outer, rand = results["final"], results["outer"], results["random_baseline"]
     baselines, knee_k = results["baselines"], results["knee_k"]
     n_folds = len(results["outer_folds"])
     n_features = len(results["feature_names"])
-    cv = front_by_k(outer)
+    cv = front_by_k(outer) if outer is not None and len(outer) else None
 
     fig, (ax, axb) = plt.subplots(1, 2, figsize=(DOUBLE, 3.3), sharey=True,
                                   gridspec_kw={"width_ratios": [5, 1.5]})
-    ax.fill_between(rand.index, (rand["mean"] - rand["std"]) * 100, (rand["mean"] + rand["std"]) * 100,
-                    color=MUTED, alpha=0.35, lw=0, zorder=1)
-    ax.plot(final.k, final.ba * 100, ls=(0, (3, 2)), color=INK2, lw=1.1, marker="o", ms=3,
-            mfc=SURFACE, zorder=2)
-    ax.fill_between(cv.index, cv.lo * 100, cv.hi * 100, color=color, alpha=0.15, lw=0, zorder=2)
-    ax.plot(cv.index, cv["mean"] * 100, color=color, lw=1.8, zorder=3)
-    full = cv.n_folds == n_folds
-    ax.plot(cv.index[full], cv["mean"][full] * 100, "o", color=color, ms=5, zorder=4)
-    ax.plot(cv.index[~full], cv["mean"][~full] * 100, "o", color=color, mfc=SURFACE, ms=5, zorder=4)
+    handles = []
+    if cv is not None:
+        ax.fill_between(cv.index, cv.lo * 100, cv.hi * 100, color=color, alpha=0.15, lw=0, zorder=2)
+        ax.plot(cv.index, cv["mean"] * 100, color=color, lw=1.8, zorder=3)
+        full = cv.n_folds == n_folds
+        ax.plot(cv.index[full], cv["mean"][full] * 100, "o", color=color, ms=5, zorder=4)
+        ax.plot(cv.index[~full], cv["mean"][~full] * 100, "o", color=color, mfc=SURFACE, ms=5, zorder=4)
+        handles += [line_handle(color, f"held-out subjects (outer CV, mean of {n_folds} folds)", "o"),
+                    band_handle(color, "range across folds", 0.15)]
+    if final is not None:
+        ax.plot(final.k, final.ba * 100, ls=(0, (3, 2)), color=INK2, lw=1.1, marker="o", ms=3,
+                mfc=SURFACE, zorder=2)
+        handles.append(line_handle(INK2, "final run, all subjects (optimistic)", "o", ls=(0, (3, 2)),
+                                   lw=1.1, mfc=SURFACE))
+    if rand is not None:
+        ax.fill_between(rand.index, (rand["mean"] - rand["std"]) * 100, (rand["mean"] + rand["std"]) * 100,
+                        color=MUTED, alpha=0.35, lw=0, zorder=1)
+        ax.plot(rand.index, rand["mean"] * 100, color=MUTED, lw=1.0, zorder=1)
+        handles.append(band_handle(MUTED, "random subsets of each size (mean ± SD)", 0.35))
 
-    knee_cv = cv["mean"].get(knee_k, np.nan)
-    ax.axvline(knee_k, color=INK2, lw=0.8, ls=":", zorder=1)
-    ax.annotate(f"knee: {knee_k} features\n{knee_cv:.1%} on held-out subjects" if np.isfinite(knee_cv)
-                else f"knee: {knee_k} features", (knee_k, 0.1), xycoords=("data", "axes fraction"),
-                xytext=(4, 0), textcoords="offset points", ha="left", va="bottom", color=INK, fontsize=7.5)
+    if knee_k is not None:
+        knee_ba = (cv["mean"].get(knee_k, np.nan) if cv is not None else
+                   final.loc[final.k == knee_k, "ba"].iloc[0] if final is not None else np.nan)
+        where = "on held-out subjects" if cv is not None else "all subjects"
+        ax.axvline(knee_k, color=INK2, lw=0.8, ls=":", zorder=1)
+        ax.annotate(f"knee: {knee_k} features\n{knee_ba:.1%} {where}" if np.isfinite(knee_ba)
+                    else f"knee: {knee_k} features", (knee_k, 0.1), xycoords=("data", "axes fraction"),
+                    xytext=(4, 0), textcoords="offset points", ha="left", va="bottom", color=INK, fontsize=7.5)
     chance_line(ax, n_classes)
     ax.set_xlim(0, n_features + 1)
     ax.set_xlabel("number of selected features")
     ax.set_ylabel("balanced accuracy")
     percent_axis(ax)
-    ax.set_title("Pareto front")
+    ax.set_title("Pareto front" if cv is not None or final is not None else "Random subsets")
 
     names = list(baselines)
     vals = [baselines[n][1] * 100 for n in names]
@@ -288,17 +302,13 @@ def plot_pareto(results, n_classes=3, title=None, color=CATEGORICAL[0], subtitle
         word = {"absolute": "abs.", "relative": "rel.", "physiological": "physio"}.get(word, word)
         return f"{word}\n({count})" if count else word
     axb.set_xticks(range(len(names)), [tick(n) for n in names], fontsize=6.5)
-    axb.set_xlim(-0.6, len(names) - 0.4)
+    axb.set_xlim(-0.6, max(len(names), 1) - 0.4)
     axb.grid(axis="x", visible=False)
     axb.tick_params(axis="y", labelleft=False)
     axb.set_title("Fixed sets")
     chance_line(axb, n_classes, label=False)
 
-    handles = [line_handle(color, f"held-out subjects (outer CV, mean of {n_folds} folds)", "o"),
-               band_handle(color, "range across folds", 0.15),
-               line_handle(INK2, "optimised subjects (optimistic)", "o", ls=(0, (3, 2)), lw=1.1, mfc=SURFACE),
-               band_handle(MUTED, "random subsets, same size (mean ± SD)", 0.35)]
-    subtitle = subtitle or ("Outer CV: features selected on 2/3 of subjects, accuracy measured on the other 1/3. "
+    subtitle = subtitle or ("Outer CV: features selected on some subjects, accuracy measured on the others. "
                             "Hollow markers: size not found by every fold.")
     return finish(fig, title, subtitle, handles, ncol=2)
 
@@ -319,15 +329,16 @@ def plot_convergence(hv, title=None):
     ax.margins(x=0.02)
     fig.tight_layout()
     direct_labels(ax, labels)
-    handles = [line_handle(CATEGORICAL[0], "final run, all subjects"),
-               line_handle(MUTED, "outer-CV folds", lw=1.1)]
+    handles = ([line_handle(CATEGORICAL[0], "final run, all subjects")] if any(r.startswith("final") for r in runs)
+               else []) + ([line_handle(MUTED, "outer-CV folds", lw=1.1)]
+                           if any(not r.startswith("final") for r in runs) else [])
     return finish(fig, title, "Higher = better front; a flat curve means the search has converged.",
                   handles)
 
 
 def selection_frequency(final, outer, feature_names):
-    """Share of all Pareto solutions (outer folds + final run) containing each feature."""
-    every = list(outer.features) + list(final.features)
+    """Share of all Pareto solutions (outer folds and / or final run) containing each feature."""
+    every = [s for df in (outer, final) if df is not None for s in df.features]
     return pd.Series([np.mean([f in s for s in every]) for f in feature_names], feature_names)
 
 
@@ -371,7 +382,11 @@ def plot_feature_selection(final, outer, feature_names, regions, bands, title=No
     handles = [band_handle(CATEGORICAL[0], "EEG band power", 1.0)]
     if any(c == CATEGORICAL[1] for c in colors):
         handles.append(band_handle(CATEGORICAL[1], "physiological", 1.0))
-    subtitle = (f"Share of the {len(outer) + len(final)} Pareto solutions (outer-CV folds + final run) "
+    n_outer = 0 if outer is None else len(outer)
+    n_final = 0 if final is None else len(final)
+    source = ("outer-CV folds + final run" if n_outer and n_final else
+              "outer-CV folds" if n_outer else "final run")
+    subtitle = (f"Share of the {n_outer + n_final} Pareto solutions ({source}) "
                 "that contain each feature. δ θ α β γ = delta … gamma band.")
     w, h = fig.get_size_inches()
     top_in = header(fig, title, subtitle) + 0.24

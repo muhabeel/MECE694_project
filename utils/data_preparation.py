@@ -78,6 +78,13 @@ def detect_outliers(features, meta, outliers=None, detector_kwargs=None):
     return flags, report.fillna(0).reset_index()
 
 
+def empty_regions(channels, bad):
+    """Regions of features.REGIONS whose channels are all bad (indices `bad` into
+    `channels`): their region features would be NaN, so prepare() excludes the subject."""
+    bad_names = {channels[i] for i in bad}
+    return [region for region, chs in REGIONS.items() if all(c in bad_names for c in chs)]
+
+
 def log_band_power(epochs):
     """log10 band power (n_epochs, n_channels, n_bands) of epochs (n_epochs, n_channels,
     n_times) sampled at FEATURE_SFREQ."""
@@ -331,24 +338,45 @@ def prepare(dataset, subjects=None, outliers=None, detector_kwargs=None, verbose
         cog_bci {"task": "pvt", "sessions": (1, 2), "conditions": "diff", "labels": ...}
         (see cog_bci_epochs; prepare_cog_bci builds these for you).
     class_names : {label: name}, overrides the spec's (needed when epoch_kwargs change the
-        labels); n_classes = len(class_names)."""
+        labels); n_classes = len(class_names).
+    A subject with a region whose channels are all bad (its region features would be NaN)
+    is left out with a printed warning; returned in "excluded_subjects" {subject: regions}
+    and missing from "subjects"."""
     spec = DATASET_SPECS[dataset]
     class_names = spec["class_names"] if class_names is None else class_names
     subjects = list(spec["subjects"] if subjects is None else subjects)
-    metas, bps, extras, bad_channels, channels = [], [], [], {}, None
+    items, bad_channels, excluded, channels = [], {}, {}, None
     for item in spec["epochs"](subjects, **(epoch_kwargs or {})):
         bp = log_band_power(item["epochs"])
         if item["bad"]:
             bp[:, item["bad"], :] = np.nan                     # skipped in the region averages
         channels = item["channels"]
-        metas.append(item["meta"]); bps.append(bp); extras.append(item["extra"])
+        subject = item["meta"]["subject"].iloc[0]
         sessions = sorted(item["meta"]["session"].unique())     # cog_bci: one item = all sessions
-        key = (item["meta"]["subject"].iloc[0],
-               sessions[0] if len(sessions) == 1 else "+".join(map(str, sessions)))
+        key = (subject, sessions[0] if len(sessions) == 1 else "+".join(map(str, sessions)))
         bad_channels[key] = [channels[i] for i in item["bad"]]
+        empty = empty_regions(channels, item["bad"])
+        if empty:
+            excluded.setdefault(subject, set()).update(empty)
+        items.append((subject, item["meta"], bp, item["extra"]))
         if verbose:
             print(f"  {dataset} subject {key[0]} session {key[1]}: {len(bp)} epochs"
                   + (f", bad channels {bad_channels[key]}" if item["bad"] else ""), flush=True)
+
+    # A subject with a region that has no good channel would get NaN region features;
+    # it is left out entirely (all its sessions, which are paired).
+    excluded = {s: sorted(r) for s, r in excluded.items()}
+    for s, regions in excluded.items():
+        bad = sorted({c for (subj, _), chans in bad_channels.items() if subj == s for c in chans})
+        print(f"  {dataset}: subject {s} excluded, no good channel in region(s) "
+              f"{', '.join(regions)} (bad channels: {', '.join(bad)})", flush=True)
+    items = [it for it in items if it[0] not in excluded]
+    subjects = [s for s in subjects if s not in excluded]
+    if not items:
+        raise ValueError(f"{dataset}: every subject was excluded (empty EEG regions): {excluded}")
+    metas = [it[1] for it in items]
+    bps = [it[2] for it in items]
+    extras = [it[3] for it in items]
     meta = pd.concat(metas, ignore_index=True)
     extra = None if extras[0] is None else pd.concat(extras, ignore_index=True)
     meta, features = workload_features({"bp": np.concatenate(bps), "meta": meta},
@@ -359,7 +387,7 @@ def prepare(dataset, subjects=None, outliers=None, detector_kwargs=None, verbose
             "n_classes": len(class_names), "class_names": class_names,
             "regions": REGIONS, "bands": BANDS, "split_col": spec["split_col"], "subjects": subjects,
             "meta": meta, "features": features, "flags": flags, "outlier_report": report,
-            "bad_channels": bad_channels}
+            "bad_channels": bad_channels, "excluded_subjects": excluded}
 
 
 def prepare_neuroergonomics(subjects=dl.SUBJECTS, outliers=None, detector_kwargs=None):

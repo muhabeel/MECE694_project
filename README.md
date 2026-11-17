@@ -28,6 +28,9 @@ session: 62-channel EEG + ECG at 500 Hz (raw), plus the joystick-tracking log. L
 both sessions) and adds two ECG features (heart rate, RMSSD; 20-s windows). Features are z-scored
 per subject, not per session, because the classes are sessions. Splits: first half of every run →
 second half and back. Session 2 is kept out, to check the classifier later.
+A subject whose bad channels cover a whole EEG region (e.g. cog_bci subject 14, all frontal
+channels) is left out with a printed warning, since its region features would be undefined;
+see `excluded_subjects` in the `prepare()` result and in each run's `config.json`.
 
 ## Setup
 
@@ -70,6 +73,17 @@ uv run python experiments/run_nsga2.py --dataset neuroergonomics|smartphone_inte
     [--seed 0] [--workers N] [--subjects 1 2 3]
 ```
 
+`--cv` picks one job per run:
+- `lsso` / `loso`: the **outer cross-validation only**. Features are selected on some subjects and tested on held-out ones, with all features scored on the same folds as a reference. The knee comes from the held-out accuracy.
+- `final`: only the all-subject search, giving the subsets for later stages.
+- `baselines`: no NSGA-II. Random subsets of every size plus the fixed feature groups. Run it once per data setting; it doesn't depend on pop / gen / pc / pm.
+- `within`: one search per subject.
+
+A typical sequence:
+1. run `--cv baselines` once;
+2. tune with `grid_search.py --cv lsso`;
+3. run `--cv final` with the chosen settings.
+
 Features are computed in memory by `utils/data_preparation.py`, so no feature-cache step is
 needed. `--outliers` removes flagged epochs from the training part of each split only
 (test sessions / halves are never touched). Results go to `<out>/<run name>/`, where `<out>` is
@@ -80,6 +94,17 @@ From Python or a notebook:
 ```python
 from experiments.run_nsga2 import run
 results = run("neuroergonomics", classifier="svm", pop=50, gen=50)
+```
+
+**NSGA-II hyperparameter grid** (`experiments/grid_search.py`, cog_bci): one full `run_nsga2`
+run per (pc, pm, pop, gen) combination, same options as `run_nsga2.py`. By default
+(`--parallel combos`) whole combinations run in parallel, `--workers` at a time, one core each
+(the data are prepared once; results are identical to running them one by one); `--parallel runs`
+runs one combination at a time with a `--workers` pool inside. Rows go to
+`<out>/<grid name>/grid_summary.csv`; rerunning skips finished combinations.
+
+```bash
+uv run python experiments/grid_search.py --cv lsso --pop 5 --workers 20 [--pc ...] [--pm ...] [--gen ...]
 ```
 
 **2. Classifier benchmark** (Stage 4) on the subsets of finished NSGA-II runs. For every

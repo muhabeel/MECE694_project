@@ -48,7 +48,7 @@ from scipy.stats import spearmanr
 
 from utils import dataloader as dl
 from utils.classifiers import fit_predict
-from utils.data_preparation import DATASET_SPECS, cog_bci_epochs, log_band_power
+from utils.data_preparation import DATASET_SPECS, cog_bci_epochs, empty_regions, log_band_power
 from utils.features import workload_features
 from utils.metrics import balanced_accuracy
 from utils.plotting.plotting import (CATEGORICAL, DOUBLE, INK2, MUTED, classifier_style, finish, line_handle,
@@ -66,6 +66,11 @@ def load_features(subjects):
     sessions; bad channels = union over the three sessions)."""
     metas, bps, extras, channels = [], [], [], None
     for item in cog_bci_epochs(subjects, sessions=SESSIONS):
+        empty = empty_regions(item["channels"], item["bad"])
+        if empty:                                   # region features would be NaN (as in prepare)
+            print(f"  subject {item['meta'].subject.iloc[0]} excluded, no good channel in "
+                  f"region(s) {', '.join(empty)}", flush=True)
+            continue
         bp = log_band_power(item["epochs"])
         if item["bad"]:
             bp[:, item["bad"], :] = np.nan
@@ -85,7 +90,10 @@ def feature_sets(names, nsga2_run):
     info = Path(nsga2_run) / "nsga2_results.json" if nsga2_run else None
     if info is not None and info.exists():
         knee = json.loads(info.read_text())["knee_features"]
-        sets[f"NSGA-II knee ({len(knee)})"] = knee
+        if knee:                                   # None for cv lsso / loso runs (no final front)
+            sets[f"NSGA-II knee ({len(knee)})"] = knee
+        else:
+            print(f"  {nsga2_run} has no knee subset (use a --cv final run): skipped")
     elif nsga2_run:
         print(f"  no NSGA-II run at {nsga2_run}: knee subset skipped")
     return sets
@@ -131,6 +139,7 @@ def run(subjects=None, classifier="lda", nsga2_run=None, out=None):
     out = Path(out or RESULTS_DIR / classifier)
     print(f"Loading cog_bci sessions 1-3 for subjects {subjects}")
     meta, features = load_features(subjects)
+    subjects = [s for s in subjects if s in set(meta.subject)]      # minus excluded
     err = meta.groupby(["subject", "session", "condition"]).tracking_error.mean()
     sets = feature_sets(list(features.columns), nsga2_run)
 

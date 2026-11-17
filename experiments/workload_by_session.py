@@ -48,7 +48,7 @@ from sklearn.exceptions import ConvergenceWarning
 
 from utils import dataloader as dl
 from utils.classifiers import make_classifier
-from utils.data_preparation import cog_bci_epochs, log_band_power
+from utils.data_preparation import cog_bci_epochs, empty_regions, log_band_power
 from utils.features import workload_features
 from utils.metrics import balanced_accuracy
 from utils.plotting.plotting import (CATEGORICAL, DIVERGING_CMAP, DOUBLE, INK2, MUTED, classifier_style, finish,
@@ -64,6 +64,11 @@ def load_features(subjects):
     without touching the contrast)."""
     metas, bps, extras, channels = [], [], [], None
     for item in cog_bci_epochs(subjects, sessions=SESSIONS):
+        empty = empty_regions(item["channels"], item["bad"])
+        if empty:                                   # region features would be NaN (as in prepare)
+            print(f"  subject {item['meta'].subject.iloc[0]} excluded, no good channel in "
+                  f"region(s) {', '.join(empty)}", flush=True)
+            continue
         bp = log_band_power(item["epochs"])
         if item["bad"]:
             bp[:, item["bad"], :] = np.nan
@@ -112,6 +117,7 @@ def run(subjects=None, classifier="lda", levels=("easy", "difficult"), out=None)
     out = Path(out or RESULTS_DIR / classifier)
     print(f"Loading cog_bci sessions 1-3 for subjects {subjects}")
     meta, features = load_features(subjects)
+    subjects = [s for s in subjects if s in set(meta.subject)]      # minus excluded
     keep = meta.condition.isin(levels).to_numpy()
     meta, features = meta[keep], features[keep]
     y_all = (meta.condition == high).astype(int)

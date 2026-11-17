@@ -8,6 +8,18 @@ PCA / KPCA / LDA (`utils/dimensionality.py`), the comparison script
 preprocessed to match MATB + 4 GSR/PPG features, within-subject half splits). Both
 experiment scripts take `--dataset neuroergonomics|smartphone_interaction`.
 
+**2026-11-17 changes (affect existing workflows):**
+- **`run_nsga2.py --cv` modes each do one job.**
+  - `lsso` / `loso` run **only the outer folds**. They no longer include the final all-subject search or the random-subset baselines.
+  - In those runs the knee comes from the mean held-out BA (smallest k within 1 point of the best). `knee_features` is None, because each fold has its own subsets, and there is no `pareto_front_final.csv`.
+  - `final` runs only the all-subject search, without baselines.
+  - The new `baselines` mode runs random subsets of every size k = 1..P-1 (`--baseline-reps`, default 30) plus the fixed groups, with LOSO over all subjects, and no NSGA-II.
+  - Verified on a small run: the `final` front and the outer fronts are identical to the old combined run's.
+- **`grid_search.py`:**
+  - Combinations now run in parallel, `--workers` at a time with one core each (`--parallel runs` keeps the old way). Results are identical.
+  - With `--cv lsso` the grid's `knee_k` / `outer_cv_ba_knee` come from the outer folds, and the `final_*` columns are NaN.
+  - `--cv baselines` is rejected; run it once with `run_nsga2.py`.
+
 **2026-11-10 changes:**
 - The cog_bci loader and epochs were reworked:
   - `load_cog_bci(task="matb"|"pvt", conditions=...)` returns one joined MATB array plus a per-sample `trials` table, or the PVT run with per-trial RTs;
@@ -202,6 +214,14 @@ Replace the within-subject splits (first half → second half of each run, or se
     - Rank features on all sessions (done), not on S1 alone, which would bias toward a decline.
   - [ ] More subjects, as for the session-2 check.
   - [ ] Optional: register `cog_bci` easy-vs-difficult per session as an NSGA-II dataset (splits keyed by subject-session), to compare the selected features across sessions.
+- **Bad channels and excluded subjects (2026-11-16):**
+  - **Criterion** (`utils.preprocessing.find_bad_channels`): per subject-session, on the filtered (50 Hz notch, 1–40 Hz) 250 Hz EEG of the loaded MATB runs. Take each channel's variance over the whole session, then a robust z-score of its log-variance across channels: (log var − median) / (1.4826 · MAD). A channel is bad if |z| > 3 (too noisy or too quiet) or flat. The union over the subject's sessions counts as bad, and bad channels are left out of the region averages and the average reference.
+  - **What it flags:** the eye-dominated Fp/AF channels in every subject (blinks), so in practice it's an "artifact-dominated channel" detector, not only a broken-electrode one.
+  - **Limits for the report:** one variance per channel per session (it can't see a channel that fails for a few minutes), and the union makes it stricter.
+  - **Exclusion rule:** `prepare()` leaves out any subject with a region that has no good channel, because its region features would be NaN, and prints a warning. The excluded subjects are in `data["excluded_subjects"]` and `config.json`.
+  - **Subject 14 is excluded:** all 16 frontal channels are flagged. This caused the `grid_search --cv within` crash "Input X contains NaN".
+  - `compare_outliers.py`, `session2_check.py` and `workload_by_session.py` skip such subjects the same way.
+  - Run folder names don't change because of an automatic exclusion.
 - [ ] Download more subjects (29 in total) by widening the pattern in `datasets_link.yaml`. `dl.cog_bci_subjects()` picks them up automatically. Cz exists from subject 10 on and is dropped to keep one montage.
 - [ ] Optional: ICA/EOG cleaning, so that Fp/AF can stay in the frontal region.
 - [ ] Ask the instructor to approve the dataset and scope change.

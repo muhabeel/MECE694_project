@@ -53,7 +53,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from utils.data_preparation import (DATASET_SPECS, EPOCH_SAMPLES, FEATURE_SFREQ, build_splits,
+from utils.data_preparation import (DATASET_SPECS, EPOCH_SAMPLES, FEATURE_SFREQ, build_splits, empty_regions,
                               detect_outliers, log_band_power)
 from utils.dimensionality import PCA, LDA, KernelPCA, fisher_ratio
 from experiments.run_nsga2 import run
@@ -140,6 +140,11 @@ def raw_pass(dataset, subjects, inject, seed=0):
     amp_inj = {key: [] for key in bp_inj}
     for item in DATASET_SPECS[dataset]["epochs"](subjects):
         epochs, channels, meta, bad_idx = item["epochs"], list(item["channels"]), item["meta"], item["bad"]
+        empty = empty_regions(channels, bad_idx)
+        if empty:                                   # region features would be NaN (as in prepare)
+            print(f"  {dataset}: subject {meta.subject.iloc[0]} excluded, no good channel in "
+                  f"region(s) {', '.join(empty)}", flush=True)
+            continue
         good = [i for i in range(len(channels)) if i not in bad_idx]
 
         def band_power(e):
@@ -540,6 +545,7 @@ def main():
     print(f"{args.dataset}: loading {len(args.subjects)} subjects"
           + (" and injecting artifacts" if "B" in parts else ""))
     raw = raw_pass(args.dataset, args.subjects, inject="B" in parts)
+    args.subjects = [s for s in args.subjects if s in set(raw["meta"].subject)]   # minus excluded
     meta, features = raw["meta"], features_of(raw["bp"], raw)
     print(f"{len(meta)} epochs, {features.shape[1]} features ({time.time() - t0:.0f}s)")
 
