@@ -157,6 +157,62 @@ improvement. Results go to `results/workload_by_session/<classifier>/`.
 uv run python experiments/workload_by_session.py [--classifier lda] [--levels easy difficult]
 ```
 
+**Day-confound checks** (`cog_bci` only). Do S1-vs-S3 classifiers detect proficiency or the
+recording day? Both scripts use MATB and the PVT control (sessions 1–3), each with all 52
+features and NSGA-II knee subsets (pop 100, gen 10, pc 0.7, pm 1/P, the grid-search setting).
+
+- **`day_confound_check.py`** tests the **within-subject** classifier (one NSGA-II per subject,
+  task and pair of sessions; knee = smallest subset within 0.01 of the best):
+  - A. Transfer: each subject's S1-vs-S3 classifier is tested on every other subject. The cosine
+    of LDA weight vectors is also computed, between subjects and between the same subject's two halves.
+    - `transfer_matrix`: subject × subject heatmap.
+    - `transfer_boxplots`: per subject, a box for the other subjects and a diamond for its own held-out data.
+    - `weight_cosine`: the cosines.
+  - B. Within-subject BA for S1–S2, S2–S3 and S1–S3, MATB vs PVT (`day_pairs`).
+  - C. Held-out score vs tracking error inside each subject × session × level (`behaviour_coupling`).
+  - D. Cross-task: each subject's MATB classifier tested on their PVT and vice versa, plus the MATB
+    vs PVT weight cosine (`cross_task`). The references are different-subject pairs (chance) and
+    the within-task halves (ceiling).
+
+  Results go to `results/day_confound/`:
+  - CSV tables: `knee_subsets`, `transfer_ba`, `weight_cosine`, `day_pairs`, `behaviour_coupling`,
+    `cross_task`, `cross_task_cosine`;
+  - `summary.txt`;
+  - `figures/`.
+- **`day_confound_cross.py`** asks the same questions for the **cross-subject** schemes:
+  - **Folds:** the same LSSO outer folds as the lsso grids (`--n-folds 5`, seed 0). Each fold's
+    classifier is trained on its selection subjects only and tested on each held-out subject.
+  - **Knee:** from one NSGA-II per task, pair and fold on the selection subjects only. The inner CV
+    is LOSO, or LSSO with `--inner-cv lsso --inner-folds 3`.
+  - **Tests:**
+    - B. Held-out BA per pair of sessions (`day_pairs`).
+    - C. Score vs tracking error (`behaviour_coupling`).
+    - D. The fold's MATB classifier tested on the held-out subject's PVT and vice versa, plus the cosine
+      between the MATB and PVT classifiers of the same fold (`cross_task`). The chance level of this
+      cosine is 0, not the different-fold value, because folds share most training subjects.
+    - The held-out subject's session-2 position (`session2_shares`, `session2_positions`).
+
+  Results go to `--out`; use one folder per inner CV. Tables: `fold_knees`, `day_pairs`,
+  `behaviour_coupling`, `cross_task`, `cross_task_cosine`, `session2_per_level`,
+  `session2_per_subject`, plus `summary.txt` and `figures/`.
+
+```bash
+uv run python experiments/day_confound_check.py --workers 20
+uv run python experiments/day_confound_cross.py --workers 20 --inner-cv loso --out results/day_confound_cross/lsso_loso
+uv run python experiments/day_confound_cross.py --workers 20 --inner-cv lsso --inner-folds 3 --out results/day_confound_cross/lsso_lsso
+```
+
+**Findings so far (9 subjects; Methods, Sec. "Session effects", of `report/report.tex`):**
+- **Within subject, it's a person-specific day signature.**
+  - Any two sessions separate at about 0.95, on the PVT as well as MATB.
+  - Classifiers fail on other people (0.58) and their weights are unrelated across people (cosine about 0.1).
+  - Within a person, MATB transfers to the PVT (0.90).
+  - The score doesn't follow tracking error.
+- **Across subjects, a task-specific part remains.**
+  - MATB stays above chance (0.70) while the PVT doesn't (0.62, n.s.), and MATB S1–S3 beats the adjacent pairs.
+  - A shared session effect remains as well: MATB→PVT transfer is 0.64 and the MATB/PVT cosine is about 0.38.
+  - The held-out accuracy is therefore an upper bound on proficiency information. Report it next to the PVT control.
+
 **EDA (optional).** `eda/eda.ipynb` reads the old on-disk feature cache. Build it first
 with `uv run python -m utils.features` (~25 s), which writes `eda/cache/spectral_features.npz`.
 
@@ -209,6 +265,8 @@ with `uv run python -m utils.features` (~25 s), which writes `eda/cache/spectral
 - `experiments/compare_outliers.py`: the outlier-detection comparison (parts A–D above).
 - `experiments/session2_check.py`: the cog_bci session-2 check (skill vs day effect, above).
 - `experiments/workload_by_session.py`: cog_bci easy vs difficult within each session (above).
+- `experiments/day_confound_check.py`, `experiments/day_confound_cross.py`: day-confound checks for the
+  within-subject and the cross-subject classifiers (above).
 - `eda/eda.ipynb`: exploratory data analysis (local; `eda/` and `results/` are gitignored).
 - `notebooks/`: experimenting notebooks.
 - `next_steps.md`: open work (experiments to run, deferred fixes, classifier phase,
@@ -229,6 +287,8 @@ results/
   outliers/<dataset>/C_nsga2/<classifier>, D_dimensionality/<classifier>
   session2/<classifier>/                             cog_bci session-2 check
   workload_by_session/<classifier>/                  cog_bci easy vs difficult per session
+  day_confound/                                      cog_bci day-confound checks, within subject
+  day_confound_cross/lsso_loso, lsso_lsso/           the same checks across subjects (inner LOSO / LSSO-3)
   figures/<dataset>/                                 cross-run comparison figures (make_figures.py)
 ```
 

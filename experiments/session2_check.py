@@ -188,7 +188,9 @@ def run(subjects=None, classifier="lda", nsga2_run=None, out=None):
     return {"per_level": per_level, "per_subject": per_subject, "summary": summary}
 
 
-def plot_shares(per_subject, classifier, path):
+def plot_shares(per_subject, classifier, path,
+                subtitle="Share of epochs the S1 (novice) vs S3 (proficient) classifier calls proficient; "
+                         "S1/S3 = held-out halves, S2 never trained on. Skill predicts S1 < S2 < S3."):
     sets = list(dict.fromkeys(per_subject.feature_set))
     fig, axes = plt.subplots(1, len(sets), figsize=(DOUBLE, 2.5), sharey=True, squeeze=False)
     color = classifier_style(classifier)["color"]
@@ -208,9 +210,7 @@ def plot_shares(per_subject, classifier, path):
     axes[0, 0].set_ylabel('epochs called "proficient"')
     handles = [line_handle(MUTED, "one subject (number at line end)", "o"),
                line_handle(color, f"mean ({classifier_style(classifier)['label']})", "o")]
-    finish(fig, "Session 2 sits between novice and proficient?",
-           "Share of epochs the S1 (novice) vs S3 (proficient) classifier calls proficient; S1/S3 = "
-           "held-out halves, S2 never trained on. Skill predicts S1 < S2 < S3.", handles)
+    finish(fig, "Session 2 sits between novice and proficient?", subtitle, handles)
     save_figure(fig, path)
 
 

@@ -8,6 +8,13 @@ PCA / KPCA / LDA (`utils/dimensionality.py`), the comparison script
 preprocessed to match MATB + 4 GSR/PPG features, within-subject half splits). Both
 experiment scripts take `--dataset neuroergonomics|smartphone_interaction`.
 
+**2026-11-18 additions:**
+- **New scripts:** `experiments/day_confound_check.py` (within subject) and `experiments/day_confound_cross.py` (cross-subject, LSSO outer folds). The findings are in section 5b, "Day-confound checks".
+- **Report:** `report/report.tex` gains Methods › Grid search, with the subsubsection "Session effects in within- and cross-subject evaluation" (`sec:dayeffect`, table `tab:dayeffect`, figures `fig:day_within` / `fig:day_cross`).
+  - The session-2 plots go to an appendix later.
+  - All numbers are from 9 subjects; update them after downloading more.
+- **Plotting:** `session2_check.plot_shares` takes an optional `subtitle`. The `day_confound_check` plot functions take optional `feature_sets` and captions.
+
 **2026-11-17 changes (affect existing workflows):**
 - **`run_nsga2.py --cv` modes each do one job.**
   - `lsso` / `loso` run **only the outer folds**. They no longer include the final all-subject search or the random-subset baselines.
@@ -214,6 +221,31 @@ Replace the within-subject splits (first half → second half of each run, or se
     - Rank features on all sessions (done), not on S1 alone, which would bias toward a decline.
   - [ ] More subjects, as for the session-2 check.
   - [ ] Optional: register `cog_bci` easy-vs-difficult per session as an NSGA-II dataset (splits keyed by subject-session), to compare the selected features across sessions.
+- **Day-confound checks (2026-11-18, 9 subjects, LDA). Done (`experiments/day_confound_check.py` → `results/day_confound/`; `experiments/day_confound_cross.py` → `results/day_confound_cross/{lsso_loso,lsso_lsso}/`).**
+  - **Setup:**
+    - MATB and the PVT control, sessions 1–3, features z-scored per subject over all three sessions.
+    - Two feature sets: all 52, and NSGA-II knee subsets (pop 100, gen 10, pc 0.7, pm 1/P). Within subject there is one search per subject × task × pair of sessions; cross-subject, one per task × pair × outer fold, on the selection subjects only.
+    - Cross-subject uses the same LSSO-5 outer folds (seed 0) as the lsso grids: held out 5 6 / 3 7 / 4 9 / 1 8 / 2.
+  - **Within subject: a person-specific day signature, not proficiency.**
+    - **Any two days separate:** S1–S2 / S2–S3 / S1–S3 BA are 0.96 / 0.95 / 0.95 on MATB and 0.92 / 0.92 / 0.97 on the PVT. MATB S1–S3 is not above the adjacent pairs (p = 0.82), and MATB ≈ PVT (0.95 vs 0.97, p = 0.57).
+    - **Transfer to other subjects:** 0.58 on average, 38% of subject pairs below 0.5. Each classifier is stable across its own halves (cosine 0.86 MATB / 0.75 PVT), but the weights of different subjects are unrelated (0.11 / 0.07; knee 0.02 / −0.01).
+    - **Cross-task within a subject:** MATB→PVT 0.90 and PVT→MATB 0.86 (9/9 subjects above 0.5). The MATB vs PVT weight cosine is 0.55 for the same subject vs 0.07 between subjects (p < 0.001), against a 0.80 halves ceiling.
+    - **Behaviour:** the held-out score does not follow tracking error within a session, ρ = −0.007 (p = 0.55, 81 cells); knee −0.015 (p = 0.19).
+  - **Cross-subject: most of the person-specific effect is gone, but a shared session effect remains.**
+    - With all 52 features `lsso_loso` and `lsso_lsso` are identical, because they use the same folds and no search.
+    - **S1–S3 BA:** MATB 0.70 (p = 0.004; knee 0.73 / 0.73), PVT 0.62 (p = 0.16; knee 0.58 / 0.58). MATB vs PVT: p = 0.20 with all features, p = 0.10 / 0.02 with the knee (loso / lsso inner).
+    - **Adjacent pairs:** MATB S1–S2 / S2–S3 are 0.54 / 0.46 (chance), so S1–S3 beats the adjacent pairs (p = 0.008). The PVT doesn't (p = 0.20). This is the pattern learning predicts.
+    - **Cross-task:** a MATB classifier trained on other subjects separates the held-out subject's PVT sessions at 0.64 (p = 0.02, 8/9 subjects); PVT→MATB is 0.63. The MATB vs PVT cosine within a fold is 0.38 (chance 0; different folds 0.30, because folds share most training subjects).
+    - **Behaviour:** ρ(score, tracking error) is −0.010 (p = 0.45), so the score does not follow performance within a session.
+    - **Session 2 of the held-out subject:** the share called proficient is 0.29 → 0.52 → 0.68 on average. S2 lies in between for only 4/9 subjects. ρ(neural, behavioural position) is +0.29 (p = 0.54, n = 7); knee +0.66 / +0.89 (n = 6, the latter p = 0.02).
+  - **Reading for the report:**
+    - Within-subject accuracy can't be used for selection or as a result.
+    - The cross-subject MATB accuracy contains a task-specific part (MATB > chance and the PVT not; S1–S3 > adjacent pairs) plus a session effect common to everyone and to both tasks (transfer to the PVT 0.64, cosine 0.38), e.g. habituation.
+    - So treat the held-out MATB BA as an **upper bound** on proficiency information and always report it next to the PVT control.
+  - [ ] Rerun both scripts after downloading more subjects; the MATB vs PVT differences are underpowered with 9.
+  - [ ] Move the session-2 figures (`session2_shares`, `session2_positions`) to a report appendix.
+  - [ ] Optional: a ceiling reference for the cross-subject MATB/PVT cosine (MATB fold vs MATB other fold).
+  - [ ] Optional: features or a target less sensitive to shared session effects, e.g. the PVT-referenced MATB contrast or the Diff−Easy contrast per session (see option 3).
 - **Bad channels and excluded subjects (2026-11-16):**
   - **Criterion** (`utils.preprocessing.find_bad_channels`): per subject-session, on the filtered (50 Hz notch, 1–40 Hz) 250 Hz EEG of the loaded MATB runs. Take each channel's variance over the whole session, then a robust z-score of its log-variance across channels: (log var − median) / (1.4826 · MAD). A channel is bad if |z| > 3 (too noisy or too quiet) or flat. The union over the subject's sessions counts as bad, and bad channels are left out of the region averages and the average reference.
   - **What it flags:** the eye-dominated Fp/AF channels in every subject (blinks), so in practice it's an "artifact-dominated channel" detector, not only a broken-electrode one.

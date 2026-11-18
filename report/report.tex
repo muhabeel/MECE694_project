@@ -227,6 +227,111 @@ there are many subjects. All schemes share seed 0 and hence the initial populati
 agreement is shown by the within scheme, which uses the same seed and agrees only at chance level
 \TODO{confirm with seeds 1--4}.
 
+\subsubsection{Session effects in within- and cross-subject evaluation}\label{sec:dayeffect}
+Sessions 1 and 3 are a week apart, so they differ in proficiency \emph{and} in everything else that changes
+between recording days: cap placement, electrode impedance, arousal and familiarity with the laboratory. A
+classifier can separate the two sessions by either. The PVT, recorded on the same days, involves no skill to learn
+and serves as the control. Four tests, each with all 52 features and with NSGA-II knee subsets
+($\mu=100$, $G=10$, $p_c=0.7$, $p_m=1/P$), check what the session classifier actually detects:
+\begin{enumerate}
+      \item \textbf{Transfer between subjects.} Each subject's within-subject classifier is tested on every other
+            subject, and the cosine similarity of the subjects' LDA weight vectors is computed. Proficiency shared
+            across people predicts transfer above chance and similar weights.
+      \item \textbf{All pairs of days.} Balanced accuracy for S1--S2, S2--S3 and S1--S3 on both tasks. Learning
+            predicts S1--S3, two weeks of practice, above the adjacent pairs, and MATB above PVT. A day effect
+            predicts every pair separable on both tasks.
+      \item \textbf{Score vs.\ behaviour within a session.} Inside one session the day is fixed, but tracking error
+            still varies from epoch to epoch. Learning predicts that epochs with larger error receive more
+            ``novice'' scores, i.e.\ a negative correlation.
+      \item \textbf{Cross-task.} The S1-vs-S3 classifier trained on MATB is tested on the PVT and vice versa, and the
+            MATB and PVT weight vectors are compared. A signal that transfers to the PVT cannot be proficiency.
+\end{enumerate}
+Tests 2--4 are run twice: within subject (half 1 $\leftrightarrow$ half 2 of each run), and across subjects on
+the same five LSSO outer folds as the nested schemes. In the cross-subject version, each fold's classifier and its
+knee subset are obtained from the selection subjects only, and every subject is tested once while held out.
+With all 52 features no search is involved, so LSSO/LOSO and LSSO/LSSO give identical numbers.
+Table~\ref{tab:dayeffect} summarises the results.
+
+\begin{table}[htbp]
+      \centering\small
+      \caption{Session effects under within- and cross-subject evaluation (9 subjects, shrinkage LDA, all 52
+            features; values for the NSGA-II knee subsets in the text). BA: balanced accuracy; $p$: Wilcoxon
+            signed-rank test over subjects against 0.5, or for the stated comparison; $\rho$: Spearman correlation,
+            mean over subject$\times$session$\times$level cells.}
+      \label{tab:dayeffect}
+      \begin{tabular}{@{}lll@{}}
+            \toprule
+            Test                                        & Within subject                    & Cross-subject (LSSO outer folds) \\
+            \midrule
+            S1 vs.\ S3, MATB                            & 0.95                              & 0.70 ($p=0.004$)                 \\
+            S1 vs.\ S3, PVT control                     & 0.97                              & 0.62 ($p=0.16$)                  \\
+            MATB S1--S2 / S2--S3                        & 0.96 / 0.95                       & 0.54 / 0.46                      \\
+            MATB S1--S3 vs.\ adjacent pairs             & not higher ($p=0.82$)             & higher ($p=0.008$)               \\
+            Transfer to other subjects                  & 0.58 (38\% of pairs $<0.5$)       & --- (is the evaluation itself)   \\
+            Weight cosine between subjects              & 0.11 (same subject, halves: 0.86) & ---                              \\
+            MATB$\to$PVT transfer                       & 0.90 (9/9 subjects $>0.5$)        & 0.64 ($p=0.02$, 8/9 $>0.5$)      \\
+            MATB vs.\ PVT weight cosine                 & 0.55 (different subjects: 0.07)   & 0.38 per fold (chance 0)         \\
+            $\rho$(score, tracking error), in a session & $-0.01$ ($p=0.55$)                & $-0.01$ ($p=0.45$)               \\
+            \bottomrule
+      \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+      \centering
+      \includegraphics[width=\linewidth]{../results/day_confound/figures/day_pairs.png}
+      \includegraphics[width=\linewidth]{../results/day_confound/figures/transfer_boxplots.png}
+      \includegraphics[width=\linewidth]{../results/day_confound/figures/weight_cosine.png}
+      \includegraphics[width=\linewidth]{../results/day_confound/figures/cross_task.png}
+      \caption{Within-subject evaluation, from top to bottom. (a) Within-subject BA for every pair of sessions,
+            MATB and PVT (bars: mean; dots: subjects). (b) Each subject's S1-vs-S3 classifier tested on the other
+            subjects (box) and on its own held-out data (diamond). (c) Cosine similarity of LDA weight vectors:
+            the same subject's classifiers trained on the two halves of the data (within) and the classifiers of
+            every pair of subjects (between). (d) The same subject's classifier trained on one task and tested on the
+            other (left), and the cosine of its MATB and PVT weight vectors against different-subject pairs (chance)
+            and the two halves of one task (ceiling) (right).}
+      \label{fig:day_within}
+\end{figure}
+
+\begin{figure}[htbp]
+      \centering
+      \includegraphics[width=\linewidth]{../results/day_confound_cross/lsso_loso/figures/day_pairs.png}
+      \includegraphics[width=\linewidth]{../results/day_confound_cross/lsso_loso/figures/cross_task.png}
+      \caption{Cross-subject evaluation (LSSO outer folds, inner LOSO). Top: held-out BA for every pair of sessions
+            (dots: held-out subjects). Bottom: the fold's classifier trained on one task of the selection subjects
+            and tested on the other task of the held-out subject; dashes: the classifier trained on the test task
+            itself (left). Cosine between the MATB and PVT classifiers of the same fold (right).}
+      \label{fig:day_cross}
+\end{figure}
+
+\paragraph{Within-subject accuracy is a person-specific day signature.} Within subject, any two sessions are
+separated at about 0.95, and the PVT as well as the MATB (Fig.~\ref{fig:day_within}a). S1--S3 is no easier
+than adjacent days. Each subject's classifier reaches 0.95 on its own held-out data but only 0.58 on other
+subjects, and 38\% of these transfers fall below chance (Fig.~\ref{fig:day_within}b). Below-chance transfer
+means that the direction separating one person's sessions is reversed in another person. The weight vectors show
+why (Fig.~\ref{fig:day_within}c). A subject's classifier is almost the same when trained on either half of the data
+(cosine 0.86 for MATB, 0.75 for PVT; 0.96 and 0.95 for the knee subsets), so each person's session difference is
+stable and well estimated. The classifiers of different subjects, however, are unrelated: the cosine is centred on
+zero (mean 0.11 for MATB, 0.07 for PVT; 0.02 and $-0.01$ for the knee subsets) and spreads to both signs. A
+proficiency signature common to all learners would give clearly positive between-subject cosines. The same
+subject's MATB classifier separates their PVT sessions at 0.90, and the MATB and PVT weights are far more alike
+within a subject (0.55) than between subjects (0.07) (Fig.~\ref{fig:day_within}d). The classifier score does not follow tracking error inside a session ($\rho\approx0$). The within-subject
+classifier therefore detects the recording day, through a signature that is specific to each person and shared by
+both tasks recorded that day. Within-subject accuracy can be used neither as a selection criterion nor as a result,
+which is why the within scheme was rejected (Sec.~\ref{sec:grid}).
+
+\paragraph{Cross-subject evaluation removes most, but not all, of the session effect.} Training on other subjects
+removes the person-specific part: MATB stays above chance (0.70; 0.73 with the outer-fold knee) while the PVT does
+not (0.62, $p=0.16$; 0.58 with the knee), and on the MATB, S1--S3 is separated better than adjacent sessions, as
+learning would predict (Fig.~\ref{fig:day_cross}, top). Part of the cross-subject signal is nevertheless shared
+with the PVT. The MATB classifier separates a new subject's PVT sessions at 0.64, and the MATB and PVT
+classifiers of each fold point in a similar direction (cosine 0.38; Fig.~\ref{fig:day_cross}, bottom). This is a
+session effect common to all subjects, e.g.\ habituation to the laboratory. In addition, the score does not follow
+tracking error within a session, and session 2 lies between sessions 1 and 3 in only 4 of 9 subjects. The
+held-out MATB accuracy of the nested schemes is therefore an upper bound on the proficiency information in the
+features. We report it next to the PVT control and read the difference between the two as the task-specific part
+\TODO{confirm with more subjects; with 9 subjects the MATB--PVT difference is significant only for the knee
+      subsets under LSSO/LSSO ($p=0.02$)}.
+
 \subsection{Outlier detection}
 Artefact-laden epochs can distort a classifier trained on few subjects. Two detectors are applied within each
 subject--session to the 52-dimensional features:
@@ -311,7 +416,7 @@ seed 0 \TODO{repeat with seeds 1--4 if time allows}.
 Table~\ref{tab:prelim} shows the analysis that motivated the cross-subject design. Within subject, sessions 1 and
 3 were classified almost perfectly with all 52 features, on the MATB \emph{and} on the PVT control. Across subjects
 (LOSO, shrinkage LDA, all features), the MATB stayed above chance for every held-out subject while the PVT fell to
-or below chance.
+or below chance. Sec.~\ref{sec:dayeffect} repeats this analysis on 9 subjects in more detail.
 
 \begin{table}[htbp]
       \centering\small
