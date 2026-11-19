@@ -27,8 +27,14 @@ Only the main process writes grid_summary.csv (one row as each combination finis
 Re-running the same command skips the combinations already in grid_summary.csv, so the grid
 can be stopped and resumed.
 
---cv lsso / loso runs only the outer folds per combination (knee_k and outer_cv_ba_knee come
-from the held-out subjects; final columns are NaN); --cv final runs only the all-subject search
+--cv lsso / loso runs only the outer folds per combination; final columns are NaN. Each fold's
+knee is chosen on its selection subjects (smallest subset within 0.01 of the fold's best
+selection BA): knee_k_folds lists them, knee_k is their median and outer_cv_ba_knee the mean
+held-out BA of the fold knees (no size is picked on held-out scores). cv_holdout_mean averages,
+over k, the held-out BA of each fold's best subset with at most k features.
+--resummarise DIR rebuilds the grid_summary.csv files under DIR from the saved runs with these
+rules (no NSGA-II); the previous file is kept as grid_summary_old.csv.
+--cv final runs only the all-subject search
 (no outer folds; one final grid serves every outer setting); --cv within runs one search per
 subject (column within_best_mean). Baselines are not part of the grid: run them once with
 run_nsga2.py --cv baselines.
@@ -64,7 +70,7 @@ import numpy as np
 import pandas as pd
 
 from run_nsga2 import (_LEVEL_SHORT, _dataset_subjects, add_common_arguments, dl,  # noqa: E402
-                       prepare_cog_bci, run, run_name)
+                       load_run, prepare_cog_bci, run, run_name)
 
 GRID_DIR = PROJECT_ROOT / "results" / "grid_search"
 DEFAULT_PC = [0.3, 0.5, 0.7]
@@ -111,7 +117,8 @@ def _name_config(args, subjects_requested, pop, gen, pc, pm):
             "pm": "1/P" if pm is None else pm, "seed": args.seed,
             "subjects_requested": subjects_requested,
             "classifier_params_given": args.classifier_params or {},
-            "detector_kwargs": args.detector_params or {}}
+            "detector_kwargs": args.detector_params or {},
+            "rel_power": args.rel_power, "pvt_detrend": args.pvt_detrend}
 
 
 def grid_name(args, subjects_requested):
@@ -125,26 +132,54 @@ def summarise(results, pc, pm, pop, gen, seconds):
     are NaN (outer columns for cv final; final / outer columns for cv within)."""
     final, cv, hv = results["final"], results["cv"], results["hypervolume"]
     knee = results["knee_k"]
-    last_hv = hv.sort_values("gen").groupby("run").hypervolume.last()
-    folds = last_hv[last_hv.index.str.startswith(("fold", "subject"))]
+    last_hv = hv.sort_values("gen").groupby("run").hypervolume.last() if len(hv) else pd.Series(dtype=float)
+    folds = last_hv[last_hv.index.astype(str).str.startswith(("fold", "subject"))]
     has_cv = cv is not None and len(cv) > 0
+    fold_knees = results.get("outer_knees")
     held_out = [v[1] for k, v in results["baselines"].items() if k.startswith("held-out")]
     return {
         "pc": _label(pc), "pm": _label(pm), "pop": pop, "gen": gen,
         "seed": results["config"]["seed"],
         "run_name": results["out_dir"].name, "runtime_s": round(seconds, 1),
         "knee_k": knee if knee is not None else np.nan,
-        "final_best_ba": final.ba.max() if final is not None else np.nan,
-        "outer_cv_ba_knee": (cv.holdout_ba.get(knee, np.nan) if has_cv and knee is not None
+        "final_best_ba": final.ba.max() if final is not None and len(final) else np.nan,
+        # outer CV: each fold's knee chosen on its selection subjects, held-out BA averaged over folds
+        "outer_cv_ba_knee": (results["knee_holdout_ba"] if has_cv and results.get("knee_holdout_ba") is not None
                              else np.nan),
+        "knee_k_folds": ("/".join(str(int(k)) for k in fold_knees.k) if fold_knees is not None else ""),
         "cv_holdout_mean": cv.holdout_ba.mean() if has_cv else np.nan,
-        "cv_holdout_max": cv.holdout_ba.max() if has_cv else np.nan,
         "within_best_mean": results.get("within_ba", np.nan),
-        "n_front_final": len(final) if final is not None else np.nan,
+        "n_front_final": len(final) if final is not None and len(final) else np.nan,
         "hv_final": last_hv.get("final (all)", np.nan),
         "hv_folds_mean": folds.mean() if len(folds) else np.nan,
         "held_out_all": held_out[0] if held_out else np.nan,
     }
+
+
+def resummarise(root):
+    """Rebuild every grid_summary.csv under `root` from its saved run folders (no NSGA-II):
+    the summary is recomputed with the current rules (e.g. the per-fold knee). The previous
+    file is kept as grid_summary_old.csv (not overwritten if that already exists)."""
+    paths = sorted(Path(root).rglob(SUMMARY))
+    if not paths:
+        raise SystemExit(f"no {SUMMARY} under {root}")
+    for path in paths:
+        prev = pd.read_csv(path, dtype={"pc": str, "pm": str})
+        rows, missing = [], 0
+        for r in prev.itertuples():
+            run_dir = path.parent / r.run_name
+            if not (run_dir / "nsga2_results.json").exists():
+                missing += 1
+                continue
+            results = load_run(run_dir) | {"out_dir": run_dir}
+            row = summarise(results, None, None, int(r.pop), int(r.gen), r.runtime_s)
+            rows.append(row | {"pc": r.pc, "pm": r.pm, "runtime_s": r.runtime_s})
+        old = path.with_name("grid_summary_old.csv")
+        if not old.exists():
+            path.replace(old)
+        pd.DataFrame(rows).to_csv(path, index=False)
+        print(f"{path}: {len(rows)} rows rebuilt" + (f", {missing} without a run folder skipped" if missing else "")
+              + (f" (previous file kept as {old.name})" if old.exists() else ""))
 
 
 # --------------------------------------------------------------------------- #
@@ -154,19 +189,20 @@ def summarise(results, pc, pm, pop, gen, seconds):
 _GRID = {}
 
 
-def _init_grid(data, run_kwargs, grid_dir):
-    _GRID.update(data=data, run_kwargs=run_kwargs, grid_dir=grid_dir)
+def _init_grid(data, run_kwargs, grid_dir, pvt_data=None):
+    _GRID.update(data=data, run_kwargs=run_kwargs, grid_dir=grid_dir, pvt_data=pvt_data)
 
 
-def _run_combo(combo, workers=1, data=None, run_kwargs=None, grid_dir=None):
+def _run_combo(combo, workers=1, data=None, run_kwargs=None, grid_dir=None, pvt_data=None):
     """Run one (pop, gen, pc, pm) combination and return its grid_summary.csv row."""
     pop, gen, pc, pm = combo
     data = _GRID["data"] if data is None else data
     run_kwargs = _GRID["run_kwargs"] if run_kwargs is None else run_kwargs
     grid_dir = _GRID["grid_dir"] if grid_dir is None else grid_dir
+    pvt_data = _GRID.get("pvt_data") if pvt_data is None else pvt_data
     t = time.time()
     results = run("cog_bci", **run_kwargs, pop=pop, gen=gen, pc=pc, pm=pm, workers=workers,
-                  data=data, out_dir=grid_dir, figures=False, verbose=False)
+                  data=data, pvt_data=pvt_data, out_dir=grid_dir, figures=False, verbose=False)
     return summarise(results, pc, pm, pop, gen, time.time() - t)
 
 
@@ -184,7 +220,13 @@ def main():
                         "runs: one combination at a time with a --workers pool inside")
     g.add_argument("--out", type=Path, default=GRID_DIR,
                    help="parent folder; the grid is saved in OUT/<grid name> (default: results/grid_search)")
+    g.add_argument("--resummarise", type=Path, metavar="DIR",
+                   help="only rebuild every grid_summary.csv under DIR from the saved runs (no NSGA-II), "
+                        "with the current summary rules; the old file is kept as grid_summary_old.csv")
     args = ap.parse_args()
+    if args.resummarise:
+        resummarise(args.resummarise)
+        return
     if args.cv == "baselines":
         ap.error("--cv baselines has no NSGA-II parameters to grid over; run it once with "
                  "experiments/run_nsga2.py --cv baselines")
@@ -197,6 +239,12 @@ def main():
                            args.detector_params, task=task, conditions=args.conditions,
                            sessions=tuple(sorted(args.sessions or (1, 3))),
                            stimulus_epochs_only=not args.all_epochs)
+    pvt_data = None
+    if args.pvt_detrend:
+        if task != "matb" or args.cv == "within":
+            ap.error("--pvt-detrend needs --task matb and a cross-subject --cv")
+        pvt_data = prepare_cog_bci(data["subjects"], None, None, task="pvt",
+                                   sessions=tuple(sorted(args.sessions or (1, 3))), stimulus_epochs_only=True)
     subjects = sorted(data["subjects"])
     excluded = data.get("excluded_subjects", {})
     requested = sorted(subjects + [int(s) for s in excluded])     # automatic exclusions do not rename
@@ -229,7 +277,8 @@ def main():
                       cv=args.cv, n_folds=args.n_folds, inner_cv=args.inner_cv,
                       inner_folds=args.inner_folds, task=task, conditions=args.conditions,
                       sessions=args.sessions, stimulus_epochs_only=not args.all_epochs,
-                      seed=args.seed, subjects=args.subjects)
+                      seed=args.seed, subjects=args.subjects, rel_power=args.rel_power,
+                      pvt_detrend=args.pvt_detrend)
 
     def record(row, i):
         new = pd.DataFrame([row])
@@ -249,13 +298,13 @@ def main():
         print(f"running {n_procs} combinations at a time, one core each", flush=True)
         # 'spawn' (not fork): forked workers can inherit a held lock and deadlock
         with mp.get_context("spawn").Pool(n_procs, initializer=_init_grid,
-                                          initargs=(data, run_kwargs, grid_dir)) as pool:
+                                          initargs=(data, run_kwargs, grid_dir, pvt_data)) as pool:
             for i, row in enumerate(pool.imap_unordered(_run_combo, order, chunksize=1), 1):
                 record(row, i)
     else:
         for i, combo in enumerate(todo, 1):
             record(_run_combo(combo, workers=args.workers, data=data, run_kwargs=run_kwargs,
-                              grid_dir=grid_dir), i)
+                              grid_dir=grid_dir, pvt_data=pvt_data), i)
     print(f"grid done in {time.time() - t0:.0f}s -> {summary_path}")
 
 

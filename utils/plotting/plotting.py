@@ -275,11 +275,15 @@ def plot_pareto(results, n_classes=3, title=None, color=CATEGORICAL[0], subtitle
         handles.append(band_handle(MUTED, "random subsets of each size (mean ± SD)", 0.35))
 
     if knee_k is not None:
-        knee_ba = (cv["mean"].get(knee_k, np.nan) if cv is not None else
-                   final.loc[final.k == knee_k, "ba"].iloc[0] if final is not None else np.nan)
-        where = "on held-out subjects" if cv is not None else "all subjects"
+        if cv is not None:              # per-fold knees chosen on the selection subjects
+            knee_ba = results.get("knee_holdout_ba")
+            knee_ba = np.nan if knee_ba is None else knee_ba
+            label = f"knee: median {knee_k} features\n{knee_ba:.1%} on held-out subjects (fold knees)"
+        else:
+            knee_ba = final.loc[final.k == knee_k, "ba"].iloc[0] if final is not None else np.nan
+            label = f"knee: {knee_k} features\n{knee_ba:.1%} all subjects"
         ax.axvline(knee_k, color=INK2, lw=0.8, ls=":", zorder=1)
-        ax.annotate(f"knee: {knee_k} features\n{knee_ba:.1%} {where}" if np.isfinite(knee_ba)
+        ax.annotate(label if np.isfinite(knee_ba)
                     else f"knee: {knee_k} features", (knee_k, 0.1), xycoords=("data", "axes fraction"),
                     xytext=(4, 0), textcoords="offset points", ha="left", va="bottom", color=INK, fontsize=7.5)
     chance_line(ax, n_classes)

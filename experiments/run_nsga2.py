@@ -69,10 +69,11 @@ import pandas as pd
 from utils import dataloader as dl
 from utils.algorithms import nsga2, pareto_front
 from utils.classifiers import CLASSIFIERS, get_spec
-from utils.data_preparation import DATASETS, DETECTORS, prepare, prepare_cog_bci
+from utils.data_preparation import (DATASETS, DETECTORS, prepare, prepare_cog_bci, restrict_data,
+                                    select_features)
 from utils.data_splits import (loso_folds, loso_splits, lsso_folds, lsso_splits, subject_splits,
                                within_splits)
-from utils.evaluation import score_index_splits
+from utils.evaluation import day_direction, score_index_splits
 from utils.metrics import hypervolume_2d
 from utils.plotting.plotting import DATASET_LABELS, plot_convergence, plot_feature_selection, plot_pareto, save_figure
 
@@ -92,16 +93,19 @@ _LEVEL_SHORT = {"MATBeasy": "easy", "MATBmed": "med", "MATBdiff": "diff"}
 _STATE = {}
 
 
-def init_worker(X, y, split_sets, n_classes, classifier="lda", params=None):
+def init_worker(X, y, split_sets, n_classes, classifier="lda", params=None, split_dirs=None):
     _STATE.update(X=X, y=y, sets=split_sets, n_classes=n_classes, classifier=classifier,
-                  params=params or {})
+                  params=params or {}, dirs=split_dirs)
 
 
 def set_scores(mask, set_name):
-    """Balanced accuracy per key of the split set `set_name` with the features in mask."""
+    """Balanced accuracy per key of the split set `set_name` with the features in mask
+    (with --pvt-detrend each split's rows are first projected off its PVT day direction)."""
     splits = _STATE["sets"][set_name]
+    dirs = _STATE["dirs"][set_name] if _STATE.get("dirs") else None
     return score_index_splits(_STATE["X"], _STATE["y"], splits, list(splits), mask,
-                              _STATE["classifier"], _STATE["params"], _STATE["n_classes"])
+                              _STATE["classifier"], _STATE["params"], _STATE["n_classes"],
+                              directions=dirs)
 
 
 def _scores_task(task):
@@ -162,6 +166,10 @@ def run_name(config):
         parts += [("pop", config["pop"]), ("gen", config["gen"]),
                   ("pc", config.get("pc", 0.9)), ("pm", "1overP" if pm == "1/P" else pm),
                   ("seed", config["seed"])]
+    if config.get("rel_power"):                    # day-robust options (absent = off)
+        parts.append(("feat", "rel"))
+    if config.get("pvt_detrend"):
+        parts.append(("pvt", "detrend"))
     if config.get("subjects_requested"):
         parts.append(("subjects", _join(config["subjects_requested"])))
     if config.get("classifier_params_given"):
@@ -190,7 +198,8 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
         detector_kwargs=None, cv="lsso", n_folds=5, inner_cv="loso", inner_folds=5,
         task=None, conditions=None, sessions=None, stimulus_epochs_only=True,
         pop=None, gen=None, pc=0.9, pm=None, seed=0, workers=None, subjects=None, data=None,
-        out_dir=None, save=True, figures=True, verbose=True, baseline_reps=30):
+        out_dir=None, save=True, figures=True, verbose=True, baseline_reps=30,
+        rel_power=False, pvt_detrend=False, pvt_data=None):
     """Run one mode (see the module docstring) and return the results.
 
     dataset            : key of DATASETS.
@@ -214,6 +223,14 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
                          are then taken as given.
     save / out_dir     : write everything to out_dir/<run_name> (default out_dir: results/nsga2).
     figures            : also draw the three figures when saving.
+    rel_power          : cog_bci; use only the relative band powers, without frontal gamma
+                         (data_preparation.select_features): no absolute power, no ECG.
+    pvt_detrend        : cog_bci MATB, cross-subject modes; for every split, learn the PVT
+                         session-1-vs-3 shift (mean over the split's training subjects of each
+                         subject's PVT session-mean difference, utils.evaluation.day_direction)
+                         and project it out of the MATB train and test features before
+                         classifying. pvt_data: a prepared PVT dataset to
+                         reuse (default: prepared here for the same subjects / sessions).
 
     Returns a dict with the same keys in every mode, None where a mode produces nothing:
     'final' (Pareto front, all subjects; cv final), 'outer' (per-fold fronts),
@@ -256,6 +273,23 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
                                    sessions=sessions, stimulus_epochs_only=stimulus_epochs_only)
         else:
             data = prepare(dataset, subjects, outliers, detector_kwargs)
+    if (rel_power or pvt_detrend) and not is_cogbci:
+        raise ValueError("--rel-power / --pvt-detrend only apply to cog_bci")
+    if pvt_detrend and (task != "matb" or cv == "within"):
+        raise ValueError("--pvt-detrend needs task matb and a cross-subject cv "
+                         "(lsso, loso, final or baselines)")
+    columns = select_features(data["feature_names"], rel_power)
+    data = restrict_data(data, columns=columns)
+    if pvt_detrend:
+        if pvt_data is None:
+            pvt_data = prepare_cog_bci(data["subjects"], None, None, task="pvt", sessions=sessions,
+                                       stimulus_epochs_only=True)
+        pvt_data = restrict_data(pvt_data, columns=columns)
+        common = [s for s in data["subjects"] if s in set(pvt_data["subjects"])]
+        if common != list(data["subjects"]):
+            print(f"  --pvt-detrend: subjects without PVT data left out: "
+                  f"{sorted(set(data['subjects']) - set(common))}", flush=True)
+            data = restrict_data(data, subjects=common)
     subjects = sorted(data["subjects"])
     feature_names = data["feature_names"]
     n_features = len(feature_names)
@@ -290,6 +324,24 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
         split_sets[f"outer{k}"] = subject_splits(data, [(selection, [h]) for h in held], keys=held,
                                                  as_indices=True)
 
+    # --pvt-detrend: one PVT day direction per split, from that split's training subjects only
+    split_dirs = None
+    if pvt_detrend:
+        subj_rows = data["meta"]["subject"].to_numpy()
+        Xp = pvt_data["features"].to_numpy()
+        yp = pvt_data["meta"]["label"].to_numpy()
+        sp = pvt_data["meta"]["subject"].to_numpy()
+        cache = {}
+
+        def direction(train_idx):
+            key = frozenset(np.unique(subj_rows[train_idx]).tolist())
+            if key not in cache:
+                cache[key] = day_direction(Xp, yp, sp, key)
+            return cache[key]
+
+        split_dirs = {name: {key: [direction(tr) for tr, _ in pairs] for key, pairs in sets.items()}
+                      for name, sets in split_sets.items()}
+
     config = {"dataset": dataset, "classifier": classifier, "classifier_params": clf_params,
               "classifier_params_given": classifier_params or {},
               "outliers": outliers or "none", "detector_kwargs": detector_kwargs or {},
@@ -298,6 +350,7 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
               "task": task, "conditions": conditions if is_cogbci else None,
               "sessions": list(sessions) if is_cogbci else None,
               "stimulus_epochs_only": stimulus_epochs_only,
+              "rel_power": bool(rel_power), "pvt_detrend": bool(pvt_detrend),
               "pop": pop, "gen": gen, "pc": pc, "pm": "1/P" if pm is None else pm,
               "seed": seed, "workers": workers,
               "baseline_reps": baseline_reps if cv == "baselines" else None,
@@ -325,12 +378,12 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
                   f"epochs flagged ({100 * rep.n_flagged.sum() / rep.n_epochs.sum():.1f}%), "
                   "removed from training only")
 
-    init_worker(X, y, split_sets, data["n_classes"], classifier, clf_params)
+    init_worker(X, y, split_sets, data["n_classes"], classifier, clf_params, split_dirs)
     # 'spawn' (not fork): forked workers can inherit a held lock and deadlock
     pool_cm = (nullcontext() if workers == 1 else
                mp.get_context("spawn").Pool(workers, initializer=init_worker,
                                             initargs=(X, y, split_sets, data["n_classes"],
-                                                      classifier, clf_params)))
+                                                      classifier, clf_params, split_dirs)))
     with pool_cm as pool:
         map_fn = map if pool is None else pool.map
         search = partial(_search, n_features=n_features, pop=pop, gen=gen, seed=seed,
@@ -359,11 +412,51 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
 _OUTER_COLUMNS = ["fold", "k", "selection_ba", "holdout_ba", "features"]
 
 
+KNEE_TOL = 0.01
+
+
+def outer_knee_summary(outer, tol=KNEE_TOL):
+    """Knee and per-size curve of the outer-CV fronts, with no choice based on held-out scores.
+
+    Per fold, the knee is the smallest subset whose selection BA (inner CV on the fold's
+    selection subjects) is within `tol` of that fold's best; its held-out BA is then read once.
+    Choosing k by the held-out BA instead, averaged over only the folds whose front happens to
+    contain that k, is optimistic: the size is picked on the test data, often from one fold.
+
+    Returns (fold_knees, cv, knee_k, knee_holdout_ba):
+      fold_knees      one row per fold: fold, k, selection_ba, holdout_ba (+ features if present)
+      cv              per k = 1..largest front size: mean over the folds of each fold's front
+                      member with the most features <= k (on a Pareto front also the one with the
+                      best selection BA): holdout_ba, selection_ba, n_folds (folds with such a member)
+      knee_k          median of the fold knees (int)
+      knee_holdout_ba mean held-out BA of the fold knees: the estimate to report
+    """
+    ks = np.arange(1, int(outer.k.max()) + 1)
+    knees, curves = [], []
+    for fold, g in outer.groupby("fold"):
+        g = g.sort_values("k")
+        knees.append(g[g.selection_ba >= g.selection_ba.max() - tol].iloc[0])
+        idx = np.searchsorted(g.k.to_numpy(), ks, side="right") - 1
+        ok, idx = idx >= 0, np.maximum(idx, 0)
+        curves.append(pd.DataFrame({
+            "k": ks, "fold": fold,
+            "holdout_ba": np.where(ok, g.holdout_ba.to_numpy()[idx], np.nan),
+            "selection_ba": np.where(ok, g.selection_ba.to_numpy()[idx], np.nan)}))
+    fold_knees = pd.DataFrame(knees).reset_index(drop=True)
+    fold_knees["fold"] = fold_knees["fold"].astype(int)
+    fold_knees["k"] = fold_knees["k"].astype(int)
+    cv = (pd.concat(curves).groupby("k")
+          .agg(holdout_ba=("holdout_ba", "mean"), selection_ba=("selection_ba", "mean"),
+               n_folds=("holdout_ba", "count")))
+    return fold_knees, cv, int(np.median(fold_knees.k)), float(fold_knees.holdout_ba.mean())
+
+
 def _empty_result():
     """Every key a mode can return, None / empty where the mode produces nothing."""
     return {"final": None, "outer": None, "outer_by_subject": None, "cv": None,
             "random_baseline": None, "hypervolume": pd.DataFrame(columns=["run", "gen", "hypervolume"]),
-            "baselines": {}, "knee_k": None, "knee_features": None, "history": None}
+            "baselines": {}, "knee_k": None, "knee_features": None, "history": None,
+            "outer_knees": None, "knee_holdout_ba": None}
 
 
 def _run_outer(search, map_fn, folds, n_features, names, verbose, t0):
@@ -390,13 +483,12 @@ def _run_outer(search, map_fn, folds, n_features, names, verbose, t0):
 
     outer = pd.DataFrame(outer_rows, columns=_OUTER_COLUMNS)
     outer_by_subject = pd.DataFrame(subject_rows, columns=["fold", "k", "subject", "holdout_ba"])
-    cv_table = outer.groupby("k").agg(holdout_ba=("holdout_ba", "mean"), selection_ba=("selection_ba", "mean"),
-                                      n_folds=("fold", "size"))
-    # Knee: smallest subset size within 1 percentage point of the best mean held-out accuracy
-    knee_k = int(cv_table.index[cv_table.holdout_ba >= cv_table.holdout_ba.max() - 0.01].min())
+    # Knee per fold, chosen on the selection subjects only; reported: its held-out BA, mean over folds
+    fold_knees, cv_table, knee_k, knee_holdout_ba = outer_knee_summary(outer)
     return _empty_result() | {
         "outer": outer, "outer_by_subject": outer_by_subject, "cv": cv_table,
         "hypervolume": pd.DataFrame(hv_all), "knee_k": knee_k,
+        "outer_knees": fold_knees, "knee_holdout_ba": knee_holdout_ba,
         "baselines": {f"held-out {n_features}": (n_features, float(np.mean(np.concatenate(all_outer))))},
     }
 
@@ -496,6 +588,8 @@ def save_results(results, data, out, figures=True):
     if outer is not None and len(outer):
         joined(outer).to_csv(out / "pareto_front_outer_cv.csv", index=False)
         results["outer_by_subject"].to_csv(out / "pareto_front_outer_cv_by_subject.csv", index=False)
+        if results.get("outer_knees") is not None:
+            joined(results["outer_knees"]).to_csv(out / "outer_cv_knees.csv", index=False)
     if within is not None:
         joined(within).to_csv(out / "pareto_front_within.csv", index=False)
         results["within_cv"].to_csv(out / "within_cv.csv")
@@ -513,6 +607,9 @@ def save_results(results, data, out, figures=True):
             "feature_names": results["feature_names"],
             "knee_k": results["knee_k"],
             "knee_features": results["knee_features"],
+            "knee_holdout_ba": results.get("knee_holdout_ba"),
+            "knee_k_folds": (None if results.get("outer_knees") is None else
+                             [int(k) for k in results["outer_knees"].k]),
             "pareto_subsets": ({} if final is None else
                                {str(r.k): r.features for r in final.itertuples()}),
             "within_ba": results.get("within_ba"),
@@ -570,7 +667,11 @@ def load_run(run_dir):
     baselines = info.get("baselines") or {
         name: (int(name.split()[0]), ba) for name, ba in info["baselines_ba"].items()}
     by_subject = run_dir / "pareto_front_outer_cv_by_subject.csv"
+    knee_k, cv, fold_knees, knee_holdout_ba = info["knee_k"], None, None, info.get("knee_holdout_ba")
+    if outer is not None and len(outer):              # recomputed, so older runs get the same rule
+        fold_knees, cv, knee_k, knee_holdout_ba = outer_knee_summary(outer)
     return {
+        "cv": cv, "outer_knees": fold_knees, "knee_holdout_ba": knee_holdout_ba,
         "final": final, "outer": outer, "random_baseline": rand,
         "outer_by_subject": pd.read_csv(by_subject) if by_subject.exists() else None,
         "within": within, "within_cv": read("within_cv.csv", index_col="k"),
@@ -578,7 +679,7 @@ def load_run(run_dir):
         "hypervolume": read("hypervolume.csv") if (run_dir / "hypervolume.csv").exists()
                        else pd.DataFrame(columns=["run", "gen", "hypervolume"]),
         "baselines": {k: tuple(v) for k, v in baselines.items()},
-        "knee_k": info["knee_k"], "knee_features": info["knee_features"],
+        "knee_k": knee_k, "knee_features": info["knee_features"],
         "feature_names": info["feature_names"], "outer_folds": info["config"]["outer_folds_held_out"],
         "config": info["config"], "n_classes": info.get("n_classes"),
         "class_names": {int(k): v for k, v in info.get("class_names", {}).items()} or None,
@@ -597,9 +698,13 @@ def print_summary(results):
         print("fixed sets:", baselines)
         return
     if final is None and results["cv"] is not None:    # cv lsso / loso
-        print("\nOuter CV per k (held-out subjects):\n", results["cv"].round(3).to_string())
-        knee = results["knee_k"]
-        print(f"\nknee: {knee} features, held-out BA {results['cv'].holdout_ba[knee]:.3f}")
+        print("\nOuter CV per k (each fold's best subset with at most k features; held-out subjects):\n",
+              results["cv"].round(3).to_string())
+        knees = results["outer_knees"]
+        print("\nKnee per fold (chosen on the selection subjects, then tested once on the held-out ones):\n",
+              knees.drop(columns="features", errors="ignore").round(3).to_string(index=False))
+        print(f"\nknee: median {results['knee_k']} features; held-out BA at the fold knees "
+              f"{results['knee_holdout_ba']:.3f} (mean over folds)")
         print("baselines:", baselines)
         return
     if final is None:                                  # cv within
@@ -630,6 +735,12 @@ def add_common_arguments(ap):
                    help="sessions (= classes, in time order); default 1 3")
     g.add_argument("--all-epochs", action="store_true",
                    help="PVT: keep the epochs without a stimulus (default: stimulus epochs only)")
+    g.add_argument("--rel-power", action="store_true",
+                   help="use only the relative band powers, without frontal gamma (no absolute "
+                        "power, no ECG): 24 features, less sensitive to day-to-day amplitude changes")
+    g.add_argument("--pvt-detrend", action="store_true",
+                   help="MATB, cross-subject cv: for every split, learn the PVT session-1-vs-3 shift on "
+                        "the split's training subjects and project it out of the MATB features")
     g = ap.add_argument_group("model")
     g.add_argument("--classifier", default="lda", choices=list(CLASSIFIERS),
                    help="classifier inside the fitness (see utils/classifiers.py)")
@@ -674,7 +785,7 @@ def main():
         cv=args.cv, n_folds=args.n_folds, inner_cv=args.inner_cv, inner_folds=args.inner_folds,
         task=args.task, conditions=args.conditions, sessions=args.sessions,
         stimulus_epochs_only=not args.all_epochs, pop=args.pop, gen=args.gen, pc=args.pc, pm=args.pm,
-        seed=args.seed,
+        seed=args.seed, rel_power=args.rel_power, pvt_detrend=args.pvt_detrend,
         workers=args.workers, subjects=args.subjects, out_dir=args.out, save=not args.no_save,
         baseline_reps=args.baseline_reps)
 

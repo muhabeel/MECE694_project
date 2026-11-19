@@ -8,7 +8,7 @@ learned across subjects. A day effect common to everyone can, however, survive c
 validation. These checks use the outer folds of the cross-subject (LSSO) schemes: each
 fold's classifier is trained on its selection subjects only and tested on its held-out
 subjects (every subject is held out once). Two feature sets:
-  all 52, and
+  all features, and
   NSGA-II outer-fold knee: one NSGA-II per task, pair of sessions and outer fold, on the
                            fold's selection subjects only (inner LOSO fitness, or inner LSSO
                            with --inner-cv lsso; pop 100, gen 10, pc 0.7, pm 1/P: the grid-search
@@ -42,6 +42,7 @@ Outputs (results/day_confound_cross/):
                           session2_positions (.png/.pdf)
 
 Usage:  python experiments/day_confound_cross.py [--subjects ...] [--workers 20]
+                                                 [--pop 100 --gen 10 --pc 0.7 --pm 1/P]
                                                  [--n-folds 5] [--inner-cv loso|lsso --inner-folds 3]
 """
 import os
@@ -67,17 +68,19 @@ import pandas as pd
 from scipy.stats import wilcoxon
 
 from day_confound_check import (CATEGORICAL, DOUBLE, INK2, MUTED, PAIRS, SESSIONS, TASKS, _fisher_test,
-                                _wilcoxon, cosine, finish, line_handle, load_features, pair_label,
+                                _wilcoxon, cosine, finish, line_handle, load_features, pair_label, pm_label, pm_value,
                                 plot_coupling, plot_day_pairs, save_figure)
 from session2_check import plot_positions, plot_shares, positions, spearman
 from utils import dataloader as dl
 from utils.algorithms import nsga2, pareto_front
 from utils.classifiers import make_classifier
 from utils.data_splits import loso_folds, lsso_folds
+from utils.data_preparation import select_features
+from utils.evaluation import day_direction, project_out
 from utils.metrics import balanced_accuracy
 
 RESULTS_DIR = PROJECT_ROOT / "results" / "day_confound_cross"
-FEATURE_SETS = ("all 52", "NSGA-II outer-fold knee")
+FEATURE_SETS = ("all features", "NSGA-II outer-fold knee")
 KNEE_TOL = 0.01
 MIN_CELL = 10
 
@@ -85,21 +88,48 @@ MIN_CELL = 10
 # --------------------------------------------------------------------------- #
 # Helpers
 # --------------------------------------------------------------------------- #
-def pair_data(meta, X, pair):
-    """Epochs of the two sessions in `pair`: X, y (1 = later session), subject per row."""
+def pair_data(meta, X, pair, key=None, pvt=None):
+    """Epochs of the two sessions in `pair`: X, y (1 = later session), subject per row.
+    pvt: the PVT pair_data of the same pair; then (--pvt-detrend) every classifier fitted on
+    these data first projects its features off the PVT day direction learned on its own
+    training subjects."""
     rows = meta.session.isin(pair).to_numpy()
     return {"X": X[rows], "y": (meta.session[rows] == pair[1]).to_numpy().astype(int),
-            "subj": meta.subject[rows].to_numpy()}
+            "subj": meta.subject[rows].to_numpy(), "key": key, "pvt": pvt}
+
+
+_DIRS = {}
+
+
+def day_dir(d, train_subjects):
+    """PVT day direction for a classifier on `d` trained on `train_subjects` (None without
+    --pvt-detrend); learned on those subjects' PVT only, cached per process."""
+    p = d.get("pvt")
+    if p is None:
+        return None
+    key = (d["key"], frozenset(np.asarray(train_subjects).tolist()))
+    if key not in _DIRS:
+        _DIRS[key] = day_direction(p["X"], p["y"], p["subj"], train_subjects)
+    return _DIRS[key]
 
 
 def fit(d, subjects, mask):
+    """LDA on `subjects` of d; with --pvt-detrend on features projected off the day
+    direction of those subjects (kept on the classifier as _day_u, applied again at test)."""
     rows = np.isin(d["subj"], subjects)
-    return make_classifier("lda").fit(d["X"][rows][:, mask], d["y"][rows])
+    u = day_dir(d, subjects)
+    clf = make_classifier("lda").fit(project_out(d["X"][rows], u)[:, mask], d["y"][rows])
+    clf._day_u = u
+    return clf
+
+
+def transform(clf, X, mask):
+    return project_out(X, getattr(clf, "_day_u", None))[:, mask]
 
 
 def ba_on(clf, d, subjects, mask):
     rows = np.isin(d["subj"], subjects)
-    return balanced_accuracy(d["y"][rows], clf.predict(d["X"][rows][:, mask]), n_classes=2)
+    return balanced_accuracy(d["y"][rows], clf.predict(transform(clf, d["X"][rows], mask)), n_classes=2)
 
 
 def inner_ba(d, selection, mask, inner_cv, inner_folds):
@@ -138,7 +168,7 @@ def fold_searches(pairs, folds, nsga, inner_cv, inner_folds, workers):
     n_procs = max(1, min(workers, len(jobs)))
     inner = "LOSO" if inner_cv == "loso" else f"LSSO-{inner_folds}"
     print(f"\n{len(jobs)} NSGA-II searches on the outer folds' selection subjects (inner {inner}; "
-          f"pop {nsga['pop_size']}, gen {nsga['n_gen']}, pc {nsga['pc']}, pm 1/P) on {n_procs} processes",
+          f"pop {nsga['pop_size']}, gen {nsga['n_gen']}, pc {nsga['pc']}, pm {pm_label(nsga['pm'])}) on {n_procs} processes",
           flush=True)
     t0, out = time.time(), []
     pool = None
@@ -162,7 +192,7 @@ def fold_searches(pairs, folds, nsga, inner_cv, inner_folds, workers):
 
 
 def fold_mask(knees, task, pair, k, fs, n):
-    if fs == "all 52":
+    if fs == "all features":
         return np.ones(n, bool)
     return knees[(knees.task == task) & (knees.pair == pair_label(pair)) & (knees.fold == k)]["mask"].iloc[0]
 
@@ -195,7 +225,7 @@ def matb_scores(data, pairs, folds, knees, n):
             clf = fit(d13, selection, mask)
             rows = meta.subject.isin(held).to_numpy()
             out.append(meta.loc[rows, ["subject", "session", "condition", "tracking_error"]]
-                       .assign(feature_set=fs, fold=k, score=clf.decision_function(X[rows][:, mask])))
+                       .assign(feature_set=fs, fold=k, score=clf.decision_function(transform(clf, X[rows], mask))))
     return pd.concat(out, ignore_index=True)
 
 
@@ -253,7 +283,7 @@ def fold_cosines(pairs, folds, knees, n):
             for k, (selection, _) in enumerate(folds):
                 mask = fold_mask(knees, t, pair, k, fs, n)
                 w[t, k] = np.zeros(n)
-                w[t, k][mask] = fit(pairs[t, pair], selection, mask).coef_[0]
+                w[t, k][mask] = fit(pairs[t, pair], selection, mask).coef_[0]   # in the projected space
         for a in range(len(folds)):
             for b in range(len(folds)):
                 rows.append({"feature_set": fs, "kind": "same fold" if a == b else "different folds",
@@ -329,7 +359,7 @@ def plot_cross_task(cross, fold_cos, path):
         ax.scatter([x], [100 * d.test_task_ba.mean()], s=60, marker="_", color=CATEGORICAL[1],
                    linewidths=2, zorder=4)
     ax.axhline(50, color=INK2, ls=(0, (4, 3)), lw=0.8)
-    ax.set_xticks(range(len(groups)), [f"{dr.replace(' -> ', '→')}\n{'all 52' if fs == 'all 52' else 'knee'}"
+    ax.set_xticks(range(len(groups)), [f"{dr.replace(' -> ', '→')}\n{'all features' if fs == 'all features' else 'knee'}"
                                        for fs, dr in groups], fontsize=7)
     ax.set_ylim(-3, 103)
     ax.set_ylabel("held-out BA (%)")
@@ -344,7 +374,7 @@ def plot_cross_task(cross, fold_cos, path):
                        boxprops=dict(color=MUTED), whiskerprops=dict(color=MUTED), capprops=dict(color=MUTED))
             a2.scatter(pos + rng.uniform(-0.07, 0.07, len(v)), v, s=10, color=color, zorder=3)
     a2.axhline(0, color=INK2, ls=(0, (4, 3)), lw=0.8)
-    a2.set_xticks(range(len(FEATURE_SETS)), ["all 52", "knee"], fontsize=7)
+    a2.set_xticks(range(len(FEATURE_SETS)), ["all features", "knee"], fontsize=7)
     a2.set_ylim(-1.05, 1.05)
     a2.set_ylabel("cosine of LDA weights")
     a2.set_title("MATB vs PVT classifier weights", fontsize=8)
@@ -361,22 +391,25 @@ def plot_cross_task(cross, fold_cos, path):
 
 # --------------------------------------------------------------------------- #
 def run(subjects=None, workers=None, pop=100, gen=10, pc=0.7, n_folds=5, inner_cv="loso",
-        inner_folds=3, out=None):
+        inner_folds=3, out=None, pm=None, rel_power=False, pvt_detrend=False):
     subjects = list(subjects or dl.cog_bci_subjects())
     out = Path(out or RESULTS_DIR)
-    nsga = {"pop_size": pop, "n_gen": gen, "pc": pc, "pm": None}
+    nsga = {"pop_size": pop, "n_gen": gen, "pc": pc, "pm": pm}
     t0 = time.time()
     data = {}
     for task in TASKS:
         print(f"Loading cog_bci {task}, sessions 1-3, subjects {subjects}", flush=True)
         meta, features = load_features(subjects, task)
+        features = features[select_features(features.columns, rel_power)]
         data[task] = (meta, features.to_numpy(), list(features.columns))
     subjects = [s for s in subjects if all(s in set(data[t][0].subject) for t in TASKS)]
     folds = lsso_folds(subjects, n_folds, seed=0)
     for selection, held in folds:
         assert not set(selection) & set(held)
     print("outer folds (held out): " + "; ".join(" ".join(map(str, h)) for _, h in folds), flush=True)
-    pairs = {(t, p): pair_data(*data[t][:2], p) for t in TASKS for p in PAIRS}
+    pairs = {("pvt", p): pair_data(*data["pvt"][:2], p, key=("pvt", p)) for p in PAIRS}
+    pairs |= {("matb", p): pair_data(*data["matb"][:2], p, key=("matb", p),
+                                     pvt=pairs["pvt", p] if pvt_detrend else None) for p in PAIRS}
     n = data["matb"][1].shape[1]
     names = data["matb"][2]
 
@@ -401,8 +434,9 @@ def run(subjects=None, workers=None, pop=100, gen=10, pc=0.7, n_folds=5, inner_c
     inner = "LOSO" if inner_cv == "loso" else f"LSSO-{inner_folds}"
     header = (f"subjects: {subjects}\nouter folds: LSSO-{n_folds} (seed 0), held out: " +
               "; ".join(" ".join(map(str, h)) for _, h in folds) +
-              f"\nNSGA-II per fold: inner {inner}, pop {pop}, gen {gen}, pc {pc}, pm 1/P, seed 0, "
-              f"knee tol {KNEE_TOL}\n\n")
+              f"\nNSGA-II per fold: inner {inner}, pop {pop}, gen {gen}, pc {pc}, pm {pm_label(pm)}, seed 0, "
+              f"knee tol {KNEE_TOL}\nfeatures: {'relative power only, no frontal gamma' if rel_power else 'all'} "
+              f"({n}); MATB projected off the PVT day direction: {'yes' if pvt_detrend else 'no'}\n\n")
     (out / "summary.txt").write_text(header + summary + "\n", encoding="utf-8")
 
     fig_dir = out / "figures"
@@ -433,13 +467,20 @@ def main():
     ap.add_argument("--pop", type=int, default=100)
     ap.add_argument("--gen", type=int, default=10)
     ap.add_argument("--pc", type=float, default=0.7)
+    ap.add_argument("--pm", type=pm_value, default=None,
+                    help="per-bit mutation probability, a number in (0, 1] or 1/P (default: 1/P)")
     ap.add_argument("--n-folds", type=int, default=5, help="outer LSSO folds")
     ap.add_argument("--inner-cv", choices=["loso", "lsso"], default="loso")
     ap.add_argument("--inner-folds", type=int, default=3)
+    ap.add_argument("--rel-power", action="store_true",
+                    help="use only the relative band powers, without frontal gamma (24 features)")
+    ap.add_argument("--pvt-detrend", action="store_true",
+                    help="project MATB features off the PVT session-1-vs-3 shift learned on each classifier's "
+                         "training subjects")
     ap.add_argument("--out")
     args = ap.parse_args()
     run(args.subjects, args.workers, args.pop, args.gen, args.pc, args.n_folds, args.inner_cv,
-        args.inner_folds, args.out)
+        args.inner_folds, args.out, pm=args.pm, rel_power=args.rel_power, pvt_detrend=args.pvt_detrend)
 
 
 if __name__ == "__main__":

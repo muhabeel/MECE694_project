@@ -439,6 +439,39 @@ def prepare_cog_bci_pvt(subjects=None, outliers=None, detector_kwargs=None, sess
                            stimulus_epochs_only=stimulus_epochs_only, verbose=verbose)
 
 
+# --------------------------------------------------------------------------- #
+# Day-robust options (cog_bci): feature filter and subject restriction
+# --------------------------------------------------------------------------- #
+# --rel-power: relative band power only (ratios cancel overall amplitude changes from
+# impedance / cap placement between days), without the EMG-prone frontal gamma.
+REL_POWER_EXCLUDE = ("rel_frontal_gamma",)
+
+
+def select_features(names, rel_power=False):
+    """Feature columns to use: all, or with rel_power only the relative band powers
+    (no absolute power, no ECG) minus REL_POWER_EXCLUDE. Idempotent."""
+    names = list(names)
+    if not rel_power:
+        return names
+    return [n for n in names if n.startswith("rel_") and n not in REL_POWER_EXCLUDE]
+
+
+def restrict_data(data, columns=None, subjects=None):
+    """A prepare() result restricted to the given feature columns and / or subjects
+    (rows of the other subjects dropped; meta, flags and features stay aligned)."""
+    out = dict(data)
+    if columns is not None and list(columns) != list(data["feature_names"]):
+        out["features"] = data["features"][list(columns)]
+        out["feature_names"] = list(columns)
+    if subjects is not None and sorted(subjects) != sorted(data["subjects"]):
+        rows = data["meta"]["subject"].isin(subjects).to_numpy()
+        out["features"] = out["features"][rows].reset_index(drop=True)
+        out["meta"] = data["meta"][rows].reset_index(drop=True)
+        out["flags"] = np.asarray(data["flags"], dtype=bool)[rows]
+        out["subjects"] = [s for s in data["subjects"] if s in set(subjects)]
+    return out
+
+
 DATASETS = {
     "neuroergonomics": prepare_neuroergonomics,
     "smartphone_interaction": prepare_smartphone_interaction,

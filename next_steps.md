@@ -8,6 +8,46 @@ PCA / KPCA / LDA (`utils/dimensionality.py`), the comparison script
 preprocessed to match MATB + 4 GSR/PPG features, within-subject half splits). Both
 experiment scripts take `--dataset neuroergonomics|smartphone_interaction`.
 
+**2026-11-19: options against the shared day effect (`--rel-power`, `--pvt-detrend`):**
+- **`--rel-power`:** 24 relative band powers, no frontal gamma, no absolute power, no ECG. Available in run_nsga2, grid_search and both day-confound scripts.
+- **`--pvt-detrend`:** per split, the PVT session-1-vs-3 **mean shift** of the training subjects is projected out of the MATB features. Available in run_nsga2, grid_search (cross-subject cv) and day_confound_cross.
+  - **Tried first:** removing the PVT **LDA weight** direction instead. It made the MATB/PVT cosine ≈ 0, but MATB→PVT transfer stayed at about 0.70. The LDA weight is the shift reshaped by the feature covariance, so most of the shift remained. Hence the mean shift.
+- **Small test** (5 subjects, 2 folds, tiny search; not evidence): with all features, `--pvt-detrend` moves MATB→PVT transfer 0.70 → 0.56, the same-fold MATB/PVT cosine 0.42 → −0.09, and MATB S1–S3 0.74 → 0.68. With `--rel-power`, within-subject S1–S3 BA drops from about 0.96 to 0.81 (3 subjects).
+- [ ] Full runs on 9 subjects:
+  - `day_confound_cross.py --pvt-detrend` and `--rel-power` (each in its own `--out`);
+  - `day_confound_check.py --rel-power`;
+  - grid / `run_nsga2` with the options if they help.
+
+  Then update the report.
+
+**2026-11-19: unbiased knee for the outer-CV schemes:**
+- **Old rule:** `run_nsga2 --cv lsso/loso` picked the knee from the **held-out** BA, averaged per k over only the folds whose front had that k. That is choosing on test data, often from one fold, so `outer_cv_ba_knee` read 0.80–0.88 against 0.733 for all 52 features.
+- **New rule (`run_nsga2.outer_knee_summary`):** each fold's knee is chosen on its selection subjects (smallest k within 0.01 of the fold's best `selection_ba`).
+  - **Reported value:** `knee_holdout_ba`, the mean held-out BA of the fold knees. `knee_k` is the median of the fold knees.
+  - **Outputs:** `outer_cv_knees.csv` per run.
+  - **The `cv` table** is now a step curve (each fold's best subset with at most k features), so every fold counts at every k.
+- **`grid_search.py`:**
+  - `outer_cv_ba_knee` is the new value, and there is a new `knee_k_folds` column;
+  - `cv_holdout_max` was dropped;
+  - `--resummarise DIR` rebuilds existing summaries from the saved runs, keeping `grid_summary_old.csv`.
+  - `load_run` recomputes the knee for old runs too.
+- **Effect on the lsso_loso grid** (checked on a copy): `outer_cv_ba_knee` is now 0.66–0.78 (median 0.75); for pop 100, pc 0.7, pm 1/P, 0.772 with fold knees 6/4/8/6/9.
+  - **Size confound:** by the mean over the grid, pm 1/P is now *lowest* at the knee (0.73 vs 0.75–0.76). Its knees are much smaller (about 6 vs 13–20 features), so knee BA mixes accuracy and size.
+  - **Compare settings by:** hypervolume, `cv_holdout_mean`, or BA at a fixed k.
+- [x] Grids resummarised (`grid_summary_old.csv` kept) and the notebook heatmaps redrawn.
+- **Settings chosen per scheme (2026-11-19), the best cell at pop 100, gen 10:**
+  - within: pc 0.5, pm 1/P (best within BA 0.971; within gives no tuning signal anyway).
+  - lsso_lsso: pc 0.5, pm 1/P (knee BA 0.763, fold knees 9/10/10/6/8, hypervolume 0.78).
+  - lsso_loso: pc 0.7, pm 0.5 (knee BA 0.776, but fold knees 19/20/20/20/20 and hypervolume 0.75). pm 1/P with pc 0.7 gives 0.772 with knees 6/4/8/6/9 and hypervolume 0.78.
+  - [ ] Decide whether to use pm 1/P for lsso_loso too: about a third as many features for 0.4 points. The report has a TODO for this.
+- [x] Report updated:
+  - the grid subsection now shows the lsso_loso / lsso_lsso **knee** heatmap (`heatmap_pc_pm_lsso_loso_lsso_lsso.png`) and states the per-scheme settings;
+  - the 4-scheme heatmap (scored by held-out BA averaged over all front sizes) is in Appendix A (`fig:grid_heatmap_app`);
+  - the NSGA-II subsection lists pc / pm per scheme.
+- [x] `fig:grid_fronts` redrawn with each scheme's chosen setting (`front_comparison_pop100_gen10_chosen_settings.png`; the final search uses the LSSO/LOSO setting).
+  - In `notebooks/analysis.ipynb`, `plot_front_comparison` now takes `settings={grid: (pc, pm)}`.
+  - **Observation:** below 12 features the pm 0.5 fronts (LSSO/LOSO, final) stay at 72–74%, while the pm 1/P LSSO/LSSO front reaches 77% with 3 features. Another argument for pm 1/P in LSSO/LOSO.
+
 **2026-11-18 additions:**
 - **New scripts:** `experiments/day_confound_check.py` (within subject) and `experiments/day_confound_cross.py` (cross-subject, LSSO outer folds). The findings are in section 5b, "Day-confound checks".
 - **Report:** `report/report.tex` gains Methods › Grid search, with the subsubsection "Session effects in within- and cross-subject evaluation" (`sec:dayeffect`, table `tab:dayeffect`, figures `fig:day_within` / `fig:day_cross`).
@@ -221,29 +261,31 @@ Replace the within-subject splits (first half → second half of each run, or se
     - Rank features on all sessions (done), not on S1 alone, which would bias toward a decline.
   - [ ] More subjects, as for the session-2 check.
   - [ ] Optional: register `cog_bci` easy-vs-difficult per session as an NSGA-II dataset (splits keyed by subject-session), to compare the selected features across sessions.
-- **Day-confound checks (2026-11-18, 9 subjects, LDA). Done (`experiments/day_confound_check.py` → `results/day_confound/`; `experiments/day_confound_cross.py` → `results/day_confound_cross/{lsso_loso,lsso_lsso}/`).**
+- **Day-confound checks (2026-11-18, 9 subjects, LDA). Done (`experiments/day_confound_check.py` → `results/day_confound/`; `experiments/day_confound_cross.py` → `results/day_confound_cross/lsso_loso_pc0.7_pm0.5/` and `results/day_confound_cross/lsso_lsso_pc0.5/`). Rerun 2026-11-19 with each scheme's chosen setting; the all-52 numbers did not change.**
   - **Setup:**
     - MATB and the PVT control, sessions 1–3, features z-scored per subject over all three sessions.
-    - Two feature sets: all 52, and NSGA-II knee subsets (pop 100, gen 10, pc 0.7, pm 1/P). Within subject there is one search per subject × task × pair of sessions; cross-subject, one per task × pair × outer fold, on the selection subjects only.
+    - Two feature sets: all 52, and NSGA-II knee subsets (pop 100, gen 10; pc 0.5 / pm 1/P within subject and for inner LSSO-3, pc 0.7 / pm 0.5 for inner LOSO). Within subject there is one search per subject × task × pair of sessions; cross-subject, one per task × pair × outer fold, on the selection subjects only.
     - Cross-subject uses the same LSSO-5 outer folds (seed 0) as the lsso grids: held out 5 6 / 3 7 / 4 9 / 1 8 / 2.
   - **Within subject: a person-specific day signature, not proficiency.**
     - **Any two days separate:** S1–S2 / S2–S3 / S1–S3 BA are 0.96 / 0.95 / 0.95 on MATB and 0.92 / 0.92 / 0.97 on the PVT. MATB S1–S3 is not above the adjacent pairs (p = 0.82), and MATB ≈ PVT (0.95 vs 0.97, p = 0.57).
-    - **Transfer to other subjects:** 0.58 on average, 38% of subject pairs below 0.5. Each classifier is stable across its own halves (cosine 0.86 MATB / 0.75 PVT), but the weights of different subjects are unrelated (0.11 / 0.07; knee 0.02 / −0.01).
-    - **Cross-task within a subject:** MATB→PVT 0.90 and PVT→MATB 0.86 (9/9 subjects above 0.5). The MATB vs PVT weight cosine is 0.55 for the same subject vs 0.07 between subjects (p < 0.001), against a 0.80 halves ceiling.
-    - **Behaviour:** the held-out score does not follow tracking error within a session, ρ = −0.007 (p = 0.55, 81 cells); knee −0.015 (p = 0.19).
+    - **On the PVT, S1–S3 is the easiest pair** (p = 0.004), with nothing to learn. A bigger gap between days alone makes recordings more different, so "S1–S3 > adjacent" is not proof of learning by itself.
+    - **Transfer to other subjects:** 0.58 on average, 38% of subject pairs below 0.5. Each classifier is stable across its own halves (cosine 0.86 MATB / 0.75 PVT), but the weights of different subjects are unrelated (0.11 / 0.07; knee 0.07 / 0.00; knee halves 0.96 / 0.93).
+    - **Cross-task within a subject:** MATB→PVT 0.90 and PVT→MATB 0.86 (9/9 subjects above 0.5). The MATB vs PVT weight cosine is 0.55 for the same subject vs 0.07 between subjects (p < 0.001), against a 0.80 halves ceiling (knee: transfer 0.88, cosine 0.36 vs 0.04).
+    - **Behaviour:** the held-out score does not follow tracking error within a session, ρ = −0.007 (p = 0.55, 81 cells); knee −0.009 (p = 0.45).
   - **Cross-subject: most of the person-specific effect is gone, but a shared session effect remains.**
     - With all 52 features `lsso_loso` and `lsso_lsso` are identical, because they use the same folds and no search.
-    - **S1–S3 BA:** MATB 0.70 (p = 0.004; knee 0.73 / 0.73), PVT 0.62 (p = 0.16; knee 0.58 / 0.58). MATB vs PVT: p = 0.20 with all features, p = 0.10 / 0.02 with the knee (loso / lsso inner).
-    - **Adjacent pairs:** MATB S1–S2 / S2–S3 are 0.54 / 0.46 (chance), so S1–S3 beats the adjacent pairs (p = 0.008). The PVT doesn't (p = 0.20). This is the pattern learning predicts.
-    - **Cross-task:** a MATB classifier trained on other subjects separates the held-out subject's PVT sessions at 0.64 (p = 0.02, 8/9 subjects); PVT→MATB is 0.63. The MATB vs PVT cosine within a fold is 0.38 (chance 0; different folds 0.30, because folds share most training subjects).
-    - **Behaviour:** ρ(score, tracking error) is −0.010 (p = 0.45), so the score does not follow performance within a session.
-    - **Session 2 of the held-out subject:** the share called proficient is 0.29 → 0.52 → 0.68 on average. S2 lies in between for only 4/9 subjects. ρ(neural, behavioural position) is +0.29 (p = 0.54, n = 7); knee +0.66 / +0.89 (n = 6, the latter p = 0.02).
+    - **S1–S3 BA:** MATB 0.70 (p = 0.004; knee 0.75 / 0.73 for inner LOSO / LSSO), PVT 0.62 (p = 0.16; knee 0.66 / 0.63). MATB vs PVT: p = 0.20 with all features, p = 0.16 / 0.43 with the knee, so **not significant** with 9 subjects. The earlier p = 0.02 came from the previous run, whose knee PVT was 0.58.
+    - **Adjacent pairs:** MATB S1–S2 / S2–S3 are 0.54 / 0.46 (chance), so S1–S3 beats the adjacent pairs (p = 0.008; knee 0.004). The PVT doesn't with all features (p = 0.20), but does with the inner-LOSO knee (p = 0.03). This is the pattern learning predicts, with the PVT caveat above.
+    - **Cross-task:** a MATB classifier trained on other subjects separates the held-out subject's PVT sessions at 0.64 (p = 0.02, 8/9 subjects); PVT→MATB is 0.63. With the knee: MATB→PVT 0.68 / 0.69 (inner LOSO / LSSO). The MATB vs PVT cosine within a fold is 0.38 (chance 0; different folds 0.30, because folds share most training subjects).
+    - **Behaviour:** ρ(score, tracking error) is −0.010 (p = 0.45) over all sessions, but there is a small negative correlation in **session 1** (ρ = −0.05, p = 0.02; −0.06, p = 0.006 with the inner-LSSO knee). Over all sessions with that knee, −0.026 (p = 0.04). It's a weak coupling with performance, confined to the novice session.
+    - **Session 2 of the held-out subject:** the share called proficient is 0.29 → 0.52 → 0.68 on average. S2 lies in between for only 4/9 subjects (6/9 with the inner-LOSO knee). ρ(neural, behavioural position) is +0.29 (p = 0.54, n = 7); knee +0.54 (n = 7) / +0.89 (n = 6, p = 0.02).
   - **Reading for the report:**
     - Within-subject accuracy can't be used for selection or as a result.
     - The cross-subject MATB accuracy contains a task-specific part (MATB > chance and the PVT not; S1–S3 > adjacent pairs) plus a session effect common to everyone and to both tasks (transfer to the PVT 0.64, cosine 0.38), e.g. habituation.
     - So treat the held-out MATB BA as an **upper bound** on proficiency information and always report it next to the PVT control.
   - [ ] Rerun both scripts after downloading more subjects; the MATB vs PVT differences are underpowered with 9.
-  - [ ] Move the session-2 figures (`session2_shares`, `session2_positions`) to a report appendix.
+  - [x] Session-2 figures moved to report Appendix B (`app:s2`): within (`results/session2/lda`, 6 subjects) and cross-subject (`lsso_loso_pc0.7_pm0.5`).
+  - [ ] Rerun `uv run python experiments/session2_check.py` on all 9 subjects and update Appendix B (the within figure is still from 6 subjects, 2026-11-09).
   - [ ] Optional: a ceiling reference for the cross-subject MATB/PVT cosine (MATB fold vs MATB other fold).
   - [ ] Optional: features or a target less sensitive to shared session effects, e.g. the PVT-referenced MATB contrast or the Diff−Easy contrast per session (see option 3).
 - **Bad channels and excluded subjects (2026-11-16):**

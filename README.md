@@ -74,7 +74,7 @@ uv run python experiments/run_nsga2.py --dataset neuroergonomics|smartphone_inte
 ```
 
 `--cv` picks one job per run:
-- `lsso` / `loso`: the **outer cross-validation only**. Features are selected on some subjects and tested on held-out ones, with all features scored on the same folds as a reference. The knee comes from the held-out accuracy.
+- `lsso` / `loso`: the **outer cross-validation only**. Features are selected on some subjects and tested on held-out ones, with all features scored on the same folds as a reference. Each fold's knee is chosen on its **selection subjects only** (smallest subset within 0.01 of the fold's best inner-CV BA). The reported estimate is the held-out BA of those fold knees, averaged over folds (`knee_holdout_ba`; per-fold table `outer_cv_knees.csv`), and `knee_k` is their median. No subset size is picked on held-out scores. Picking it there, among sizes often found by only one fold, inflated the old value to 0.80–0.88, against about 0.75 now.
 - `final`: only the all-subject search, giving the subsets for later stages.
 - `baselines`: no NSGA-II. Random subsets of every size plus the fixed feature groups. Run it once per data setting; it doesn't depend on pop / gen / pc / pm.
 - `within`: one search per subject.
@@ -106,6 +106,20 @@ runs one combination at a time with a `--workers` pool inside. Rows go to
 ```bash
 uv run python experiments/grid_search.py --cv lsso --pop 5 --workers 20 [--pc ...] [--pm ...] [--gen ...]
 ```
+
+Summary columns for outer-CV grids:
+- `knee_k_folds`: each fold's knee.
+- `knee_k`: their median.
+- `outer_cv_ba_knee`: the held-out BA of the fold knees, averaged over folds.
+- `cv_holdout_mean`: over k, the held-out BA of each fold's best subset with at most k features.
+
+`cv_holdout_max` was dropped, because it is chosen on held-out scores. To recompute the summaries of grids that already ran, with the current rules and no NSGA-II:
+
+```bash
+uv run python experiments/grid_search.py --resummarise results/grid_search
+```
+
+This rebuilds every `grid_summary.csv` under the folder and keeps the previous one as `grid_summary_old.csv`.
 
 **2. Classifier benchmark** (Stage 4) on the subsets of finished NSGA-II runs. For every
 outer fold it takes all features, the minimum-error subset and the sparse subset (fewest
@@ -159,7 +173,21 @@ uv run python experiments/workload_by_session.py [--classifier lda] [--levels ea
 
 **Day-confound checks** (`cog_bci` only). Do S1-vs-S3 classifiers detect proficiency or the
 recording day? Both scripts use MATB and the PVT control (sessions 1–3), each with all 52
-features and NSGA-II knee subsets (pop 100, gen 10, pc 0.7, pm 1/P, the grid-search setting).
+features and NSGA-II knee subsets (pop 100, gen 10, pc 0.7, pm 1/P by default, the grid-search setting).
+Both scripts take `--pop`, `--gen`, `--pc` and `--pm` (a number or `1/P`); give each setting its own `--out` folder.
+
+**Reducing the shared day effect.** `run_nsga2.py`, `grid_search.py` and `day_confound_cross.py` take two options:
+- **`--rel-power`:** use only the 24 relative band powers, without frontal gamma; no absolute power, no ECG. Ratios cancel overall amplitude changes from impedance and cap placement. `day_confound_check.py` takes this option too. The run name gets `feat-rel`.
+- **`--pvt-detrend`:** MATB with a cross-subject `--cv` only.
+  - For every split (inner folds, outer folds, final LOSO), the PVT session-1-vs-3 shift is learned on that split's **training subjects only**: the mean of each subject's PVT session-mean difference (`utils.evaluation.day_direction`).
+  - That direction is projected out of the MATB training and test features before classifying.
+  - The PVT has nothing to learn, so this removes a session shift that MATB and PVT share. The run name gets `pvt-detrend`.
+  - In `day_confound_cross.py`, the check is that MATB→PVT transfer falls toward 0.5 and the MATB/PVT weight cosine toward 0. MATB accuracy that remains is not explained by that shared shift.
+
+```bash
+uv run python experiments/day_confound_cross.py --workers 20 --pvt-detrend --out results/day_confound_cross/lsso_loso_detrend
+uv run python experiments/grid_search.py --cv lsso --pvt-detrend --rel-power --workers 20
+```
 
 - **`day_confound_check.py`** tests the **within-subject** classifier (one NSGA-II per subject,
   task and pair of sessions; knee = smallest subset within 0.01 of the best):

@@ -4,7 +4,7 @@ subject-specific difference between recording days rather than proficiency?
 Sessions are a week apart, so a within-subject classifier can separate them by anything
 that differs between the two days (cap placement, impedance, arousal) as well as by skill.
 Three tests, each with two feature sets:
-  all 52 features, and
+  all features (52, or the 24 relative powers with --rel-power), and
   NSGA-II within knee: each subject's within-subject knee subset, from one NSGA-II search
                        per subject, task and pair of sessions (pop 100, gen 10, pc 0.7,
                        pm 1/P: the setting chosen by the grid search; fitness = mean BA of
@@ -49,7 +49,7 @@ Outputs (results/day_confound/):
                           behaviour_coupling, cross_task (.png/.pdf)
 
 Usage:  python experiments/day_confound_check.py [--subjects 1 2 3] [--workers 8]
-                                                 [--pop 100 --gen 10 --pc 0.7]
+                                                 [--pop 100 --gen 10 --pc 0.7 --pm 1/P]
 """
 import os
 
@@ -78,6 +78,7 @@ from utils.algorithms import nsga2, pareto_front
 from utils.classifiers import make_classifier
 from utils.data_preparation import cog_bci_epochs, empty_regions, log_band_power
 from utils.features import workload_features
+from utils.data_preparation import select_features
 from utils.metrics import balanced_accuracy
 from utils.plotting.plotting import (CATEGORICAL, DIVERGING_CMAP, DOUBLE, INK2, MUTED, finish,
                                      line_handle, save_figure)
@@ -86,9 +87,23 @@ RESULTS_DIR = PROJECT_ROOT / "results" / "day_confound"
 SESSIONS = (1, 2, 3)
 PAIRS = [(1, 2), (2, 3), (1, 3)]
 TASKS = {"matb": "MATB", "pvt": "PVT (control)"}
-FEATURE_SETS = ("all 52", "NSGA-II within knee")
+FEATURE_SETS = ("all features", "NSGA-II within knee")
 KNEE_TOL = 0.01
 MIN_CELL = 10                       # epochs with a tracking error needed for a correlation
+
+
+def pm_value(token):
+    """--pm: '1/P' -> None (1 / number of features), otherwise a float in (0, 1]."""
+    if str(token).upper() == "1/P":
+        return None
+    value = float(token)
+    if not 0 < value <= 1:
+        raise argparse.ArgumentTypeError(f"pm must be in (0, 1] or 1/P, got {token}")
+    return value
+
+
+def pm_label(pm):
+    return "1/P" if pm is None else f"{pm:g}"
 
 
 def pair_label(pair):
@@ -181,7 +196,7 @@ def knee_searches(data, subjects, nsga, workers):
     jobs = [(t, s, p) for t in data for s in subjects[t] for p in PAIRS]
     n_procs = max(1, min(workers, len(jobs)))
     print(f"\n{len(jobs)} NSGA-II within searches (pop {nsga['pop_size']}, gen {nsga['n_gen']}, "
-          f"pc {nsga['pc']}, pm 1/P) on {n_procs} processes", flush=True)
+          f"pc {nsga['pc']}, pm {pm_label(nsga['pm'])}) on {n_procs} processes", flush=True)
     t0, out = time.time(), []
     if n_procs == 1:
         _init(data, nsga)
@@ -194,7 +209,7 @@ def knee_searches(data, subjects, nsga, workers):
         for i, r in enumerate(it, 1):
             out.append(r)
             print(f"  [{i}/{len(jobs)}] {r['task']} subject {r['subject']} {r['pair']}: knee {r['k']} "
-                  f"features, BA {r['knee_ba']:.3f} (all 52: {r['all_ba']:.3f})  "
+                  f"features, BA {r['knee_ba']:.3f} (all features: {r['all_ba']:.3f})  "
                   f"({time.time() - t0:.0f}s)", flush=True)
     finally:
         if pool is not None:
@@ -203,7 +218,7 @@ def knee_searches(data, subjects, nsga, workers):
 
 
 def subject_mask(knees, task, subject, pair, fs, n):
-    if fs == "all 52":
+    if fs == "all features":
         return np.ones(n, bool)
     return knees[(knees.task == task) & (knees.subject == subject)
                  & (knees.pair == pair_label(pair))]["mask"].iloc[0]
@@ -248,7 +263,7 @@ def transfer(data, subjects, knees):
 def day_pairs(knees):
     rows = []
     for r in knees.itertuples():
-        rows.append({"task": r.task, "feature_set": "all 52", "subject": r.subject, "pair": r.pair,
+        rows.append({"task": r.task, "feature_set": "all features", "subject": r.subject, "pair": r.pair,
                      "k": 52, "ba": r.all_ba})
         rows.append({"task": r.task, "feature_set": "NSGA-II within knee", "subject": r.subject,
                      "pair": r.pair, "k": r.k, "ba": r.knee_ba})
@@ -463,7 +478,7 @@ def plot_cross_task(cross, cross_cos, cos, path):
         a1.scatter([x], [100 * d.within_ba_test_task.mean()], s=40, marker="_", color=CATEGORICAL[1],
                    linewidths=2, zorder=4)
     a1.axhline(50, color=INK2, ls=(0, (4, 3)), lw=0.8)
-    a1.set_xticks(range(len(groups)), [f"{dr.replace(' -> ', '→')}\n{'all 52' if fs == 'all 52' else 'knee'}"
+    a1.set_xticks(range(len(groups)), [f"{dr.replace(' -> ', '→')}\n{'all features' if fs == 'all features' else 'knee'}"
                                        for fs, dr in groups], fontsize=7)
     a1.set_ylim(-3, 103)
     a1.set_ylabel("BA (%)")
@@ -575,15 +590,16 @@ def plot_coupling(coupling, path, feature_sets=FEATURE_SETS,
 
 
 # --------------------------------------------------------------------------- #
-def run(subjects=None, workers=None, pop=100, gen=10, pc=0.7, out=None):
+def run(subjects=None, workers=None, pop=100, gen=10, pc=0.7, out=None, pm=None, rel_power=False):
     subjects = list(subjects or dl.cog_bci_subjects())
     out = Path(out or RESULTS_DIR)
-    nsga = {"pop_size": pop, "n_gen": gen, "pc": pc, "pm": None}           # pm None = 1/P
+    nsga = {"pop_size": pop, "n_gen": gen, "pc": pc, "pm": pm}             # pm None = 1/P
     t0 = time.time()
     data, subs = {}, {}
     for task in TASKS:
         print(f"Loading cog_bci {task}, sessions 1-3, subjects {subjects}", flush=True)
         meta, features = load_features(subjects, task)
+        features = features[select_features(features.columns, rel_power)]
         data[task] = (meta, features.to_numpy(), list(features.columns))
         subs[task] = [s for s in subjects if s in set(meta.subject)]
 
@@ -605,7 +621,9 @@ def run(subjects=None, workers=None, pop=100, gen=10, pc=0.7, out=None):
     cross.to_csv(out / "cross_task.csv", index=False)
     cross_cos.to_csv(out / "cross_task_cosine.csv", index=False)
     header = (f"subjects: " + "; ".join(f"{t} {subs[t]}" for t in TASKS) +
-              f"\nNSGA-II within: pop {pop}, gen {gen}, pc {pc}, pm 1/P, seed 0, knee tol {KNEE_TOL}\n\n")
+              f"\nNSGA-II within: pop {pop}, gen {gen}, pc {pc}, pm {pm_label(pm)}, seed 0, knee tol {KNEE_TOL}"
+              f"\nfeatures: {'relative power only, no frontal gamma' if rel_power else 'all'} "
+              f"({len(data['matb'][2])})\n\n")
     (out / "summary.txt").write_text(header + summary + "\n", encoding="utf-8")
     plot_transfer(transfer_ba, out / "figures" / "transfer_matrix")
     plot_transfer_boxes(transfer_ba, out / "figures" / "transfer_boxplots")
@@ -627,9 +645,14 @@ def main():
     ap.add_argument("--pop", type=int, default=100)
     ap.add_argument("--gen", type=int, default=10)
     ap.add_argument("--pc", type=float, default=0.7)
+    ap.add_argument("--rel-power", action="store_true",
+                    help="use only the relative band powers, without frontal gamma (24 features)")
+    ap.add_argument("--pm", type=pm_value, default=None,
+                    help="per-bit mutation probability, a number in (0, 1] or 1/P (default: 1/P)")
     ap.add_argument("--out")
     args = ap.parse_args()
-    run(args.subjects, args.workers, args.pop, args.gen, args.pc, args.out)
+    run(args.subjects, args.workers, args.pop, args.gen, args.pc, args.out, pm=args.pm,
+        rel_power=args.rel_power)
 
 
 if __name__ == "__main__":
