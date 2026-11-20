@@ -1,0 +1,387 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{tikz}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newcommand{\BA}{\mathrm{BA}}
+
+\title{Explanations: NSGA-II Feature Selection}
+\date{}
+
+\begin{document}
+\sloppy
+\maketitle
+\tableofcontents
+
+% ============================================================================ %
+\section{Binary tournament selection on (rank, crowding distance)}\label{sec:tournament}
+
+\emph{Report sentence:} ``binary tournament selection on (non-domination rank, crowding distance)''. Code:
+\texttt{binary\_tournament} in \texttt{utils/algorithms.py}.
+
+\subsection{Breaking it down}
+\paragraph{Binary tournament selection.} To pick one parent:
+\begin{enumerate}
+      \item draw \textbf{two} individuals from the population at random (``binary'' means two);
+      \item compare them, and the better one becomes a parent;
+      \item repeat until the mating pool is full (usually $N$ parents for a population of $N$).
+\end{enumerate}
+
+\paragraph{``on (non-domination rank, crowding distance)''} says what ``better'' means. The pair is compared
+\textbf{lexicographically}, like sorting by surname and then first name:
+\begin{enumerate}
+      \item \textbf{Non-domination rank first; lower is better.} Rank 1 is the Pareto front of the current
+            population, the solutions no other solution beats on every objective. Rank 2 is the front left after
+            removing rank 1, and so on. If the ranks differ, the lower rank wins and the comparison stops.
+      \item \textbf{Crowding distance only breaks ties; larger is better.} On the same front, pick the solution
+            in the less crowded region of objective space. Crowding distance is roughly the size of the box
+            formed by a solution's nearest neighbours on its front, summed over objectives. The extreme points
+            of each front get $\infty$, so they always win a tie.
+      \item If both values are equal, pick one at random.
+\end{enumerate}
+This is Deb's \textbf{crowded-comparison operator} $\prec_n$:
+\begin{equation}
+      i \prec_n j \iff \mathrm{rank}(i) < \mathrm{rank}(j) \;\lor\;
+      \bigl(\mathrm{rank}(i) = \mathrm{rank}(j) \land \mathrm{crowd}(i) > \mathrm{crowd}(j)\bigr).
+\end{equation}
+
+\subsection{Why use this order}
+\begin{itemize}
+      \item \textbf{Rank pushes toward the Pareto front (convergence).} Solutions closer to the true front have
+            lower ranks, so they win more tournaments and have more offspring.
+      \item \textbf{Crowding distance keeps the front spread out (diversity).} Within one front, isolated
+            solutions are favoured over clustered ones, so the population covers the whole trade-off curve.
+\end{itemize}
+
+\subsection{Example}
+\begin{center}
+      \begin{tabular}{ccc}
+            \toprule
+            Individual & Rank & Crowding \\
+            \midrule
+            A & 1 & 0.2 \\
+            B & 2 & 5.0 \\
+            C & 1 & 0.9 \\
+            \bottomrule
+      \end{tabular}
+\end{center}
+A vs B: A wins, because it has the lower rank; B's large crowding distance doesn't count.
+A vs C: both have rank 1, so the tie goes to crowding distance, and C wins ($0.9 > 0.2$).
+
+Tournaments apply only mild selection pressure: even a poor individual can become a parent if drawn against an
+even worse one. They need no fitness scaling, because they only compare the two candidates.
+
+\subsection{Tournament vs survivor selection}
+Binary tournament chooses \textbf{parents for crossover}. Rank and crowding distance are not a separate step:
+they are the \textbf{criteria} used in \emph{both} of NSGA-II's selection stages.
+\begin{center}
+      \begin{tabular}{p{3.2cm}p{4.6cm}p{5.6cm}}
+            \toprule
+            Stage & What it does & How rank \& crowding are used \\
+            \midrule
+            1. Mating selection (binary tournament) & picks parents for crossover and mutation
+                  & comparison rule inside each tournament: lower rank wins, a tie goes to larger crowding \\
+            2. Survivor selection (environmental) & picks the $N$ individuals carried to the next generation
+                  & sorting rule for the combined pool of parents and offspring ($2N$) \\
+            \bottomrule
+      \end{tabular}
+\end{center}
+One generation:
+\begin{enumerate}
+      \item The population $P_t$ (size $N$) already has rank and crowding computed.
+      \item \textbf{Mating selection:} binary tournaments on $P_t$ using (rank, crowding) fill the mating pool.
+      \item Crossover and mutation give the offspring $Q_t$ (size $N$).
+      \item Combine: $R_t = P_t \cup Q_t$ (size $2N$).
+      \item \textbf{Survivor selection:} sort $R_t$ into fronts $F_1, F_2, \dots$; add whole fronts to
+            $P_{t+1}$ while they fit; sort the first front that doesn't fully fit by crowding distance (largest
+            first) and take only enough to reach $N$.
+      \item $P_{t+1}$ (size $N$) becomes the next population.
+\end{enumerate}
+Survivor selection is the stage that drives the algorithm, because it is elitist (Sec.~\ref{sec:survival}): good
+solutions are never lost. The tournament adds mild extra pressure on which parents breed.
+
+% ============================================================================ %
+\section{Repair of empty masks}\label{sec:repair}
+
+\emph{Report sentence:} ``empty masks are repaired by switching on a random bit''. Code:
+\texttt{repair\_empty} in \texttt{utils/algorithms.py}.
+
+Each solution is a \textbf{binary mask} over the features: \texttt{True} means the feature is selected. An
+\textbf{empty mask} has every bit \texttt{False}, so the subset contains no features. That isn't a valid
+solution: a classifier can't be trained on zero features and the error objective can't be computed.
+
+\textbf{Repair} fixes such a mask before it is evaluated instead of throwing it away:
+{\footnotesize\begin{verbatim}
+def repair_empty(X, rng):
+    """A feature subset must contain at least one feature."""
+    empty = ~X.any(1)                                            # rows with no True bit
+    X[empty, rng.integers(X.shape[1], size=empty.sum())] = True  # switch on one random bit
+    return X
+\end{verbatim}}
+For every all-zero row it turns on \textbf{one bit chosen at random}, giving a 1-feature subset.
+
+\subsection{Where empty masks can appear}
+\begin{enumerate}
+      \item \textbf{Initialisation:} bits are switched on with a low probability (density 0.05--0.5), so a mask
+            can come out all zeros, especially when there are few features.
+      \item \textbf{After crossover and mutation:} uniform crossover of two sparse parents, or bit-flip mutation
+            turning off the only active bit, can leave a child with no features.
+\end{enumerate}
+Repair is called right after both steps, so every mask that reaches \texttt{evaluate} has at least one feature.
+
+\subsection{Why repair instead of an alternative}
+\begin{itemize}
+      \item \textbf{Rejecting and resampling} wastes draws and can loop for a long time when masks are sparse.
+      \item \textbf{A penalty objective} (a very bad fitness for empty masks) would put meaningless points into
+            the population and onto the Pareto front, where the size objective of 0 is unbeatable.
+      \item \textbf{Repair} is cheap, always produces a valid solution, and changes the child as little as
+            possible: just one bit.
+\end{itemize}
+
+% ============================================================================ %
+\section{Elitist \texorpdfstring{$(\mu+\lambda)$}{(mu+lambda)} survival and the budget}\label{sec:survival}
+
+\emph{Report sentence:} ``elitist $(\mu+\lambda)$ survival, with $\lambda=\mu$, on the de-duplicated union of
+parents and children''. Code: end of the generation loop in \texttt{nsga2}, \texttt{utils/algorithms.py}:
+{\footnotesize\begin{verbatim}
+merged = unique_rows(np.vstack([X, children]))   # union of parents + children, duplicates removed
+Fm = evaluate_batch(merged)
+rank, crowd = rank_and_crowding(Fm)
+order = np.lexsort((-crowd, rank))[:pop_size]    # sort by rank, then by crowding (descending)
+X, F = merged[order], Fm[order]                  # keep the best pop_size
+\end{verbatim}}
+
+\subsection{Breaking the phrase down}
+\paragraph{Union of parents and children.} The current population (\texttt{X}, $N$ masks) is stacked with the
+$N$ children from crossover, mutation and repair, giving up to $2N$ candidates.
+
+\paragraph{De-duplicated.} \texttt{unique\_rows} removes identical masks. Crossover between similar parents, or a
+mutation that flips no bits, often produces a child identical to a parent or another child. Without this step,
+copies of one good mask could take several slots in the next population, wasting population size and destroying
+diversity. Crowding distance doesn't prevent it: duplicates sit at the same point in objective space.
+
+\paragraph{Survival.} From the merged pool, the next generation's $N$ masks are chosen by sorting by
+\textbf{non-domination rank} (lower first), breaking ties by \textbf{crowding distance} (larger first), and
+keeping the first \texttt{pop\_size}. \texttt{np.lexsort((-crowd, rank))} implements this; the result is the same
+as ``fill whole fronts, then trim the last front by crowding''.
+
+\paragraph{Elitist.} Parents compete directly with their children for survival. A good solution stays until
+something better or less crowded displaces it, so the best solutions found so far are never lost just because
+they are old. Without elitism, children would simply replace parents, and a Pareto-optimal mask could disappear
+if crossover happened to produce worse offspring.
+
+\subsection{What \texorpdfstring{$\mu$}{mu} and \texorpdfstring{$\lambda$}{lambda} mean}
+The notation comes from evolution strategies: $\mu$ is the number of \textbf{parents} (the population size that
+survives each generation) and $\lambda$ is the number of \textbf{offspring} produced each generation.
+\begin{center}
+      \begin{tabular}{lll}
+            \toprule
+            Scheme & Survivors chosen from & Elitist? \\
+            \midrule
+            $(\mu+\lambda)$ & parents \textbf{plus} offspring ($\mu+\lambda$) $\to$ keep $\mu$ & yes, parents can survive \\
+            $(\mu,\lambda)$ & offspring \textbf{only} ($\lambda \ge \mu$) $\to$ keep $\mu$ & no, every parent dies \\
+            \bottomrule
+      \end{tabular}
+\end{center}
+The ``$+$'' means parents and children compete together; the ``,'' means only children compete. In this code
+$\mu = \lambda = \texttt{pop\_size} = N$: each generation selects $N$ survivors from at most $2N$ candidates
+(often fewer, because of de-duplication). If de-duplication left fewer than $N$ unique masks,
+\texttt{[:pop\_size]} would keep them all and that generation would be smaller than $N$; with realistic feature
+counts this is very unlikely.
+
+\subsection{The budget \texorpdfstring{$\mu=100$, $G=100$}{mu=100, G=100}}
+\begin{itemize}
+      \item $\mu = 100$ is the \textbf{population size} (\texttt{pop\_size}), the same $\mu$ as in $(\mu+\lambda)$.
+            Since $\lambda = \mu$, each generation also produces 100 children.
+      \item $G = 100$ is the \textbf{number of generations} (\texttt{n\_gen}): the loop of tournament $\to$
+            crossover $\to$ mutation $\to$ repair $\to$ survival runs 100 times after the initial population.
+\end{itemize}
+Together they cap the number of mask evaluations, which is what a run costs:
+\begin{equation}
+      \text{max evaluations} = \mu + G\lambda = 100 + 100 \times 100 = 10\,100.
+\end{equation}
+The actual count is lower because of the cache (Sec.~\ref{sec:cache}): duplicate and already-seen masks are never
+re-evaluated. In short, $\mu$ is how many solutions are kept at a time and $G$ is how many rounds of evolution
+they go through.
+
+% ============================================================================ %
+\section{Cached and parallel evaluation}\label{sec:cache}
+
+\emph{Report sentence:} ``Every distinct mask is evaluated once (cached) with parallel evaluations of masks at
+each step.'' Code: \texttt{evaluate\_batch} inside \texttt{nsga2}, \texttt{utils/algorithms.py}; the pool is
+created in \texttt{experiments/run\_nsga2.py}.
+
+\subsection{``Every distinct mask is evaluated once (cached)''}
+Evaluating a mask is the expensive step: training and cross-validating a classifier on that feature subset. The
+same mask often comes up again across generations, for example when a parent survives or a child is identical to
+an earlier one. So the code keeps a \textbf{dictionary of results} (\texttt{cache}): the key is the mask
+converted to bytes, the value its objective values. Before evaluating a mask it checks the dictionary:
+\begin{itemize}
+      \item seen before $\to$ reuse the stored result, no training;
+      \item new $\to$ evaluate it and store the result.
+\end{itemize}
+Analogy: write down the answer to every problem already solved, and look it up when the same problem returns.
+This also keeps results consistent: a surviving parent always keeps exactly the same score.
+
+\subsection{``Evaluations run in parallel''}
+Within one batch the new masks are independent, so they are passed to \texttt{map\_fn}. When that is a
+multiprocessing pool's \texttt{map}, the masks are spread over several CPU cores:
+{\footnotesize\begin{verbatim}
+pool = mp.get_context("spawn").Pool(workers, initializer=init_worker, ...)
+map_fn = map if pool is None else pool.map
+\end{verbatim}}
+\begin{itemize}
+      \item \textbf{Only new masks are sent out.} Generation 0 sends all $N$ initial masks. Later, the batch is
+            the merged pool (up to $2N$), but the parents are already cached, so only the new, unseen children
+            are evaluated: at most $N$, often fewer.
+      \item \textbf{``At once'' means as many masks as there are workers.} With 80 new children and 8 workers,
+            8 masks run simultaneously; when a worker finishes it takes the next, so all 80 take about 10 rounds
+            instead of 80. Without a pool, \texttt{map\_fn} is Python's built-in \texttt{map} and masks run one
+            after another.
+      \item The parallelism is \textbf{between masks}: each mask's own training and cross-validation runs inside
+            a single worker.
+\end{itemize}
+The same pool is reused outside the search, e.g.\ to score the final front masks on held-out folds.
+
+\subsection{Together}
+Each generation: collect the masks that need scores; drop the ones already cached; evaluate the remaining new
+masks simultaneously across cores; store their results; then look up every mask's score from the cache. No work
+is repeated, and the work that has to be done is spread across the CPU.
+
+% ============================================================================ %
+\section{Hypervolume and convergence tracking}\label{sec:hv}
+
+\emph{Report sentence:} ``Convergence is tracked with the normalised hypervolume of the population with
+reference point $(1,P+1)$.'' Code: \texttt{experiments/run\_nsga2.py} (lines 121--125) and
+\texttt{hypervolume\_2d} in \texttt{utils/metrics.py}.
+
+\subsection{The two objectives}
+Every mask $\bm m$ is a point on a 2-D plot. Both objectives are \emph{minimised}:
+\begin{itemize}
+      \item $x$-axis: \textbf{error} $1-\BA(\bm m)$, which ranges from 0 to 1;
+      \item $y$-axis: \textbf{number of features} $|\bm m|$, which ranges from 1 to $P$ ($P=52$).
+\end{itemize}
+The ideal point is the bottom-left corner: zero error with very few features.
+
+\subsection{What hypervolume is}
+\begin{enumerate}
+      \item Pick a \textbf{reference point} that is worse than any solution could be. Here it is $(1,P+1)$:
+            error 1 (100\,\% wrong) and $P+1$ features (one more than exists). $P+1$ is used instead of $P$
+            so that even a mask using all $P$ features still adds a little area.
+      \item For each solution in the population, draw the rectangle between it and the reference point.
+      \item The \textbf{hypervolume} (HV) is the area covered by the union of these rectangles: the part
+            of the plot \emph{dominated} by the population.
+\end{enumerate}
+As the front moves toward the bottom-left (lower error, fewer features), the shaded area grows.
+\textbf{A bigger hypervolume means a better front}, and it captures both closeness to the ideal and how well
+the front spreads out. Points dominated by others (the hollow point in
+Fig.~\ref{fig:hv}) lie inside the shaded region and add no area.
+
+\begin{figure}[h]
+      \centering
+      \begin{tikzpicture}[scale=1]
+            % dominated region (staircase up to the reference point)
+            \fill[blue!15] (1.5,6) -- (1.5,4.5) -- (2.2,4.5) -- (2.2,3.2) -- (3.5,3.2) -- (3.5,2.0)
+                  -- (5.5,2.0) -- (5.5,1.0) -- (8,1.0) -- (8,6) -- cycle;
+            \draw[blue!60, thick] (1.5,6) -- (1.5,4.5) -- (2.2,4.5) -- (2.2,3.2) -- (3.5,3.2) -- (3.5,2.0)
+                  -- (5.5,2.0) -- (5.5,1.0) -- (8,1.0);
+            % axes
+            \draw[->] (0,0) -- (8.6,0) node[below] {error $1-\BA$};
+            \draw[->] (0,0) -- (0,6.6) node[left] {$|\bm m|$};
+            \node[below] at (0,0) {0};
+            \node[below] at (8,0) {1};
+            \node[left] at (0,6) {$P+1$};
+            \draw[dashed, gray] (8,0) -- (8,6) -- (0,6);
+            % front points
+            \foreach \p in {(1.5,4.5),(2.2,3.2),(3.5,2.0),(5.5,1.0)} \fill \p circle (2.5pt);
+            % dominated point
+            \draw[thick] (4.6,3.6) circle (2.5pt);
+            \node[right, font=\small] at (4.7,3.6) {dominated: adds no area};
+            % reference point
+            \fill[red] (8,6) circle (3pt) node[above right] {ref $(1,P+1)$};
+            \node[blue!70!black, font=\small] at (5.8,4.8) {HV};
+            \node[font=\small, align=left] at (1.4,1.0) {ideal\\corner};
+      \end{tikzpicture}
+      \caption{Hypervolume: the area dominated by the population's front, bounded by the reference point.}
+      \label{fig:hv}
+\end{figure}
+
+\subsection{What ``normalised'' means}
+The raw area depends on $P$. The code divides it by the area of the whole box from $(0,0)$ to the reference point:
+\begin{equation}
+      \mathrm{HV}_{\text{norm}} = \frac{\mathrm{HV}}{1\cdot(P+1)} \in [0,1],
+\end{equation}
+implemented as \texttt{hypervolume\_2d(F, ref) / ref.prod()}. The result can be compared across runs and
+feature sets.
+
+\subsection{What ``tracking convergence'' means}
+The normalised hypervolume is computed \textbf{every generation} and plotted against the generation number
+(\texttt{plot\_convergence}):
+\begin{itemize}
+      \item at first it rises quickly as NSGA-II finds better masks;
+      \item then it \textbf{levels off (plateaus)}.
+\end{itemize}
+The plateau shows the population has stopped improving. That is the evidence that the generation budget $G$
+($G=100$ or $G=200$) was enough.
+
+% ============================================================================ %
+\section{Runs, outer folds and the knee}\label{sec:knee}
+
+\emph{Questions:} Is the knee defined for each run? Is a run one complete inner + outer pass on a
+selection / held-out split? Code: \texttt{\_run\_outer}, \texttt{\_run\_final} and
+\texttt{outer\_knee\_summary} in \texttt{experiments/run\_nsga2.py}.
+
+\subsection{What a ``run'' is}
+A run is \textbf{one NSGA-II search}: one call to \texttt{\_search(...)}, which gives one population, one
+hypervolume curve (Sec.~\ref{sec:hv}) and one Pareto front. In the outer cross-validation
+(\texttt{\_run\_outer}, line 462), each outer fold $k$ works like this:
+\begin{enumerate}
+      \item The fold splits subjects into \textbf{selection} subjects and \textbf{held-out} subjects.
+      \item \textbf{The run itself (inner):} NSGA-II searches using only the selection subjects. Each mask's
+            fitness is a leave-one-subject-out (LOSO) score over the selection subjects (the
+            \texttt{inner\{k\}} splits). The run ends with a Pareto front.
+      \item \textbf{After the run (outer):} each mask on that front is retrained on the selection subjects and
+            tested on the held-out subjects (\texttt{outer\{k\}}), giving \texttt{holdout\_ba}. This step only
+            scores the finished front. It does not influence the search.
+\end{enumerate}
+So one outer fold contains \textbf{one run (inner) plus a re-scoring step (outer)}: the held-out subjects are
+not used \emph{during} the run, only afterwards. With $K$ outer folds there are $K$ runs.
+
+\subsection{Where the knee is defined}
+\paragraph{Outer cross-validation (LOSO or LSSO outer).} There is \textbf{one knee per fold, so one per run}
+(\texttt{outer\_knee\_summary}, line 418):
+\begin{itemize}
+      \item On each fold's front, the knee is the smallest subset whose \textbf{selection BA} (the inner score)
+            is within 0.01 of the best on that front.
+      \item It is chosen \textbf{without looking at the held-out subjects}, so its \texttt{holdout\_ba} is an
+            unbiased estimate.
+      \item Two numbers are reported across folds:
+            \begin{itemize}
+                  \item \texttt{knee\_holdout\_ba}: the \textbf{mean held-out BA of the fold knees}, the
+                        performance estimate to report;
+                  \item \texttt{knee\_k}: the \textbf{median} of the fold knee sizes, a typical subset size.
+            \end{itemize}
+\end{itemize}
+
+\paragraph{\texttt{final} mode} (\texttt{\_run\_final}, line 496). \textbf{One run on all subjects}, with LOSO
+fitness and no held-out set, so there is \textbf{one knee}: the subset size and features to recommend. It has
+no unbiased accuracy, which is why the outer folds supply the estimate.
+
+\paragraph{\texttt{within} mode.} No knee is computed.
+
+\subsection{Summary}
+\begin{center}
+      \begin{tabular}{lll}
+            \toprule
+            Mode     & Runs                & Knees                                        \\
+            \midrule
+            outer CV & one per outer fold  & one per fold $\to$ mean held-out BA, median $k$ \\
+            final    & 1 (all subjects)    & 1, the deployable subset                     \\
+            within   & one per subject     & none                                         \\
+            \bottomrule
+      \end{tabular}
+\end{center}
+
+\end{document}

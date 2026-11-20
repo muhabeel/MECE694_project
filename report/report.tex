@@ -3,6 +3,7 @@
 % Everything marked \TODO{...} (red) must be filled from full experiment runs (see Sec.~\ref{sec:run}).
 \usepackage[margin=2cm]{geometry}
 \usepackage{amsmath,amssymb}
+\usepackage{dsfont}
 \usepackage{booktabs,tabularx,array,multirow}
 \usepackage{graphicx}
 \usepackage{xcolor}
@@ -142,23 +143,30 @@
 \section{Methods}\label{sec:methods}
 
 \subsection{Multi-objective feature selection with NSGA-II}\label{sec:nsga}
-A feature subset is a binary mask $\bm\in\{0,1\}^{P}$ with $|\bm|=\sum_j m_j$ selected features. NSGA-II
-\citep{deb2002} minimises
+NSGA-II aims to find a feature subset as a binary mask ($\bm\in\{0,1\}^{P}$) 
+of the feature vector, which maximises balanced-accuracy on a train-test split $\BA(\bm;\Sigma)$, 
+where $\Sigma$ is the train-test split (Sec.~\ref{sec:cv}), while minimising the mask cardinality ($|\bm|=\sum_j \mathds{1}_{m_j}$ ) 
+which is the number of features selected. NSGA-II combines the maximisation of the balanced-accuracy 
+and the minimisation of mask cardinality into a single objective function, $\mathbf{f}(\bm)$, to be minimised 
+\citep{deb2002}. 
 \begin{equation}\label{eq:obj}
       \mathbf f(\bm)=\bigl(1-\BA(\bm;\Sigma),\;|\bm|\bigr),
-\end{equation}
-where $\BA(\bm;\Sigma)$ is the mean balanced accuracy over a set $\Sigma$ of subject-wise train/test splits
-(Sec.~\ref{sec:cv}). $\bm$ dominates $\bm'$ if it is no worse in both objectives and better in one. Our
-implementation (written for this project) uses: an initial population in which each chromosome switches bits
+\end{equation}   
+A mask $\bm$ dominates another mask $\bm'$ if it is no worse in both objectives and better in one. The 
+NSGA-II implementation for this project uses: an initial population in which each chromosome switches bits
 on with a probability drawn from $\mathcal U(0.05,0.5)$, so that all subset sizes are represented; binary
 tournament selection on (non-domination rank, crowding distance); uniform crossover with probability $p_c$;
-bit-flip mutation with per-bit probability $p_m$ (both chosen per validation scheme by the grid search of
-Sec.~\ref{sec:grid}: $p_c=0.5$, $p_m=1/P$ for LSSO/LSSO, $p_c=0.7$, $p_m=0.5$ for LSSO/LOSO); repair of empty masks; and elitist $(\mu+\lambda)$ survival on the de-duplicated union of
-parents and children. Every distinct mask is evaluated once (cached) and evaluations run in parallel. The
-budget is $\mu=100$, $G=200$ for LDA and $\mu=100$, $G=100$ for the slower SVM. The result of a run is its
-Pareto front, one non-dominated mask per subset size $k$. Convergence is tracked with the normalised
-hypervolume \citep{zitzler1999} of the population with reference point $(1,P+1)$. The \emph{knee} is the smallest
-subset whose accuracy is within 0.01 of the best on the front.
+bit-flip mutation with per-bit probability $p_m$ (both chosen per validation scheme by grid search; Secs.~\ref{sec:cv} and
+\ref{sec:grid}). Additionally, empty masks are repaired by switching on a random bit in the mask, and 
+elitist $(\mu+\lambda)$ survival, with $\lambda=\mu$, on the de-duplicated union of parents and children allowing parents 
+to compete with children and keeping good solutions until they are replaced with better or
+less crowded ones. Every distinct mask is evaluated once (cached) with parallel evaluations of 
+masks at each step. A fixed generation budget of $G=200$ is used for all combinations of parameters 
+in the grid search with the population budget ($\mu$) being part of the search space; each run produces a Pareto front, 
+a non-dominated mask per subset-size/mask-cardinality $k$, and a knee is defined per-run as the 
+smallest mask-cardinality with accuracy within 0.01 of the best mask on the front. Convergence is 
+tracked with the normalised hypervolume \citep{zitzler1999} of the population with reference point 
+$(1,P+1)$. 
 
 \subsection{Outlier detection}
 Artefact-laden epochs can distort a classifier trained on few subjects. Two detectors are applied within each
