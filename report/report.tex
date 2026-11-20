@@ -168,6 +168,43 @@ smallest mask-cardinality with accuracy within 0.01 of the best mask on the fron
 tracked with the normalised hypervolume \citep{zitzler1999} of the population with reference point 
 $(1,P+1)$. 
 
+
+\subsection{Nested cross-subject validation}\label{sec:cv}
+EEG signals vary strongly across individuals under the same stimulus or task condition, and across sessions of
+the same task within an individual; as such, EEG decoding models are commonly trained per subject, using
+within-subject train-test and validation splits. However, selecting features by the accuracy of within-subject
+splits produces feature masks that are biased to specific subjects, may not generalise to other subjects, and can
+encode session-to-session variability, decoding which session the data come from rather than the variable of
+interest, the learning state. While several signal-processing techniques have been proposed to mitigate
+session-to-session variability, a common approach to mitigating bias towards specific subjects is
+leave-one-subject-out (LOSO) validation: with $S$ subjects it creates $S$ splits, each training on $S-1$ subjects
+and validating on the one left out, and averages the validation metric across the splits.
+
+Because NSGA-II chooses feature subsets by their accuracy, the accuracy of the selected subsets is optimistic when
+it is measured on the same subjects that were used for selection (selection bias)
+\citep{ambroise2002,varma2006,cawley2010}. LOSO fitness over all subjects yields subsets that generalise across
+subjects, but every subject has then influenced which subsets were chosen, so none is left to estimate their
+accuracy without bias. We therefore nest the search inside an outer cross-validation: an inner loop in which
+NSGA-II selects feature subsets, and an outer loop in which the subsets on each Pareto front are evaluated on
+held-out subjects. After preprocessing, the subjects are split into outer folds of selection and held-out subjects,
+either leave-several-subjects-out (LSSO, five groups) or LOSO; LSSO keeps the number of NSGA-II runs small (one per
+outer fold) and tests every fold on several people. 
+
+For each outer fold, one NSGA-II run selects feature subsets on
+the selection subjects only, with fitness $\BA(\bm;\Sigma^{\mathrm{in}}_k)$ averaged over the inner folds (LOSO, or
+LSSO with three groups); a new instance of the chosen classifier is trained for every inner fold. Each
+subset on the run's Pareto front is then retrained on all selection subjects and tested on the held-out subjects,
+which are never used for selection or training. The fold's knee (Sec.~\ref{sec:nsga}) is chosen on the inner score,
+and the reported accuracy is the mean held-out BA of the fold knees. The outer loop therefore estimates the
+performance of the whole procedure (``search, then keep $k$ features'') on unseen people, while the inner loop is
+only a selection criterion. The gap between the two quantifies the selection bias.
+
+A final NSGA-II run uses LOSO over all subjects as fitness, without an outer loop. Its Pareto front and knee give
+the feature subset to deploy, but its accuracy is a selection score and therefore optimistic; it is the reference
+to which the outer/inner combinations of LSSO and LOSO, and within-subject validation, are compared. As baselines,
+we score all features, the absolute, relative and physiological feature groups, and random subsets of every size
+$k$ with LOSO over all subjects; all features are also scored on the same outer folds as the search.
+
 \subsection{Outlier detection}
 Artefact-laden epochs can distort a classifier trained on few subjects. Two detectors are applied within each
 subject--session to the 52-dimensional features:
@@ -198,23 +235,6 @@ keep every epoch, so the reported accuracy covers all data a deployed system wou
 The performance metric is the balanced accuracy, the mean per-class recall, which is insensitive to class
 imbalance \citep{brodersen2010}: $\BA=\frac1C\sum_{c}M_{cc}/\sum_{c'}M_{cc'}$ for confusion matrix $M$.
 Chance level is $0.5$.
-
-\subsection{Nested cross-subject validation}\label{sec:cv}
-Because the features are chosen by their accuracy, the accuracy that guided the choice is optimistically
-biased \citep{ambroise2002,varma2006,cawley2010}. We therefore separate selection from evaluation:
-\begin{enumerate}
-      \item \textbf{Outer loop} (evaluation): leave-one-subject-out (LOSO) over the $S$ subjects (with more subjects:
-            leave-several-subjects-out, LSSO, in $K$ random groups). Fold $k$ holds out subjects $H_k$ and gives the
-            rest, $S_k$, to the search.
-      \item \textbf{Inner loop} (selection): NSGA-II's fitness $\BA(\bm;\Sigma^{\mathrm{in}}_k)$ is LOSO over $S_k$
-            only. Each mask on the resulting front is then trained on all of $S_k$ and tested on $H_k$.
-      \item \textbf{Final run}: the same search with LOSO over all subjects produces the subset to report. Its own
-            accuracy is optimistic; its expected accuracy on a new subject is the outer-loop estimate at the same
-            size $k$, averaged over folds.
-\end{enumerate}
-The outer loop therefore estimates the performance of the whole procedure (``search, then keep $k$ features'')
-on unseen people, while the inner loop is only a selection criterion. The gap between the two quantifies the
-selection bias.
 
 \paragraph{Baselines and control.} Each front is compared with (i) all 52 features, (ii) the 25 absolute, 25
 relative and 2 ECG features as groups, and (iii) 30 random subsets of each front size. The PVT is run through the
