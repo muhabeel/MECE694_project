@@ -251,6 +251,181 @@ masks simultaneously across cores; store their results; then look up every mask'
 is repeated, and the work that has to be done is spread across the CPU.
 
 % ============================================================================ %
+\section{Mahalanobis outlier detection: Beta vs \texorpdfstring{$\chi^2$}{chi-square} reference}\label{sec:mahal}
+
+\emph{Report text (Outlier detection):} ``With the sample mean $\boldsymbol\mu$ and covariance
+$\boldsymbol\Sigma$, $d_i^2=(\mathbf x_i-\boldsymbol\mu)^\top\boldsymbol\Sigma^{-1}(\mathbf x_i-\boldsymbol\mu)$.
+Because $\boldsymbol\mu$ and $\boldsymbol\Sigma$ are estimated from the same $n$ epochs, the exact reference is
+$\tfrac{n}{(n-1)^2}d_i^2\sim\mathrm{Beta}\bigl(\tfrac P2,\tfrac{n-P-1}2\bigr)$, rather than the textbook
+$\chi^2_P$ \dots\ An epoch is flagged above the 95th percentile.'' Code: \texttt{mahalanobis\_distance} and
+\texttt{mahalanobis\_outliers} in \texttt{utils/preprocessing.py}.
+
+\subsection{What the Mahalanobis distance measures}
+Each epoch is a point $\mathbf x_i\in\mathbb R^P$ (its $P=52$ features). The Mahalanobis distance asks how far
+that point is from the centre of the cloud of epochs, \emph{measured in units of the cloud's own spread}:
+\begin{equation}
+      d_i^2=(\mathbf x_i-\boldsymbol\mu)^\top\boldsymbol\Sigma^{-1}(\mathbf x_i-\boldsymbol\mu).
+\end{equation}
+\begin{itemize}
+      \item $\mathbf x_i-\boldsymbol\mu$ is how far the epoch is from the mean, feature by feature.
+      \item $\boldsymbol\Sigma^{-1}$ rescales that difference. A feature with a large variance contributes less
+            per unit of difference, and correlated features are not counted twice: a step along a direction in
+            which the data naturally vary a lot is ``cheap'', a step across it is ``expensive''.
+      \item With $\boldsymbol\Sigma=\mathbf I$ it reduces to the squared Euclidean distance; with a diagonal
+            $\boldsymbol\Sigma$ it is the sum of squared $z$-scores.
+\end{itemize}
+So an epoch is an outlier when it lies unusually far from the centre \emph{given the shape} of the data (an
+ellipsoid), not just far in raw units. Here $\boldsymbol\mu$ and $\boldsymbol\Sigma$ are the sample mean and
+covariance, computed within each subject--session; the code uses the pseudo-inverse so a near-singular
+$\boldsymbol\Sigma$ (collinear features) doesn't fail. Strong outliers also inflate $\boldsymbol\Sigma$ itself,
+which can partly hide them (masking).
+
+To turn distances into flags we need a \textbf{reference distribution}: what $d^2$ looks like for clean epochs.
+An epoch is flagged if its $d^2$ exceeds that distribution's 95th percentile, so about 5\,\% of clean epochs are
+flagged.
+
+\subsection{Centre, threshold and the index \texorpdfstring{$i$}{i}}
+\paragraph{Centre vs threshold.} Two different things are involved, and only one of them is a point:
+\begin{center}
+      \begin{tabular}{p{2.2cm}p{6.2cm}p{5cm}}
+            \toprule
+            Term & What it is & Value \\
+            \midrule
+            Centre $\boldsymbol\mu$ & the point distances are measured \textbf{from}: the sample mean of the
+                  $n$ feature vectors & a vector in $\mathbb R^{52}$ \\
+            Threshold $\tau$ & one number on the $d^2$ scale; an epoch is flagged if $d_i^2>\tau$
+                  & e.g.\ $\tau\approx64$ for $n=120$, the same for every epoch of the subject--session \\
+            \bottomrule
+      \end{tabular}
+\end{center}
+``Reference'' should mean the \textbf{reference distribution} (the Beta below), whose 95th percentile gives
+$\tau$. Avoid ``reference point'': $\tau$ is not a point in feature space, and ``reference point'' already names
+the hypervolume's $(1,P+1)$ (Sec.~\ref{sec:hv}).
+
+\paragraph{What $i$ indexes.} $i=1,\dots,n$ runs over the \textbf{epochs} of one subject--session. An epoch
+enters the detector as its feature vector, not as raw EEG:
+{\footnotesize\begin{verbatim}
+raw epoch i:        (n_channels x EPOCH_SAMPLES)   <- 2 s of EEG, many time samples
+                           |  feature extraction (band powers per region, physiological extras)
+                           v
+feature vector x_i: 52 numbers                     <- what Mahalanobis sees
+\end{verbatim}}
+\begin{itemize}
+      \item Before feature extraction, an epoch is a 2-second window with many time samples per channel
+            (\texttt{(n, n\_channels, EPOCH\_SAMPLES)}, \texttt{utils/data\_preparation.py:115}). These time
+            samples are \textbf{not} what $i$ counts.
+      \item After it, each epoch is \textbf{one row} $\mathbf x_i$ of the $n\times52$ feature matrix passed to
+            \texttt{mahalanobis\_outliers(X)} (\texttt{n, p = X.shape}).
+\end{itemize}
+So $\mathbf x_i$ is epoch $i$'s features, $d_i^2$ is epoch $i$'s distance from the centre, and a flag removes
+the \textbf{whole epoch} $i$ from training.
+
+\paragraph{Why the Beta statement has an $i$, and why nothing is drawn.} Read
+$\tfrac{n}{(n-1)^2}d_i^2\sim\mathrm{Beta}\bigl(\tfrac P2,\tfrac{n-P-1}2\bigr)$ like ``$z_i\sim N(0,1)$'' for
+$z$-scores:
+\begin{itemize}
+      \item \textbf{Left side (has $i$):} epoch $i$'s own rescaled distance $u_i=n\,d_i^2/(n-1)^2$, one value
+            per epoch: $u_1,\dots,u_n$.
+      \item \textbf{``$\sim$'':} \emph{if} epoch $i$ were clean Gaussian data, $u_i$ would behave like a random
+            value from this distribution.
+      \item \textbf{Right side (no $i$):} the Beta depends only on $P$ and $n$, so it is \textbf{the same curve
+            for every epoch}. The $i$ only says the statement holds for each epoch.
+\end{itemize}
+Nothing is sampled from the Beta. It is used once, to read off one number:
+\begin{enumerate}
+      \item its 95th percentile $q_{0.95}$ (for $n=120$, $P=52$: $q_{0.95}\approx0.54$);
+      \item back on the $d^2$ scale: $\tau=\tfrac{(n-1)^2}{n}\,q_{0.95}\approx64$;
+      \item each epoch is compared with it: flag epoch $i$ if $d_i^2>\tau$.
+\end{enumerate}
+This is the $z$-score rule ``flag if $z_i>1.645$'' (the normal's 95th percentile), with the Beta in the normal's
+role and $\tau$ in the role of 1.645.
+
+\subsection{The symbols}
+\begin{itemize}
+      \item $\boldsymbol n$ is the \textbf{number of epochs} in the group the detector is applied to: one subject
+            in one session. Each epoch is one row of the feature matrix (\texttt{n, p = X.shape}).
+      \item $\boldsymbol P$ is the \textbf{number of features} (dimensions), $P=52$. It appears in both Beta shape
+            parameters. The second, $(n-P-1)/2$, must be positive, so the rule needs $n>P+1$ (more than 53
+            epochs per subject--session).
+\end{itemize}
+
+\subsection{The textbook \texorpdfstring{$\chi^2_P$}{chi-square} reference}
+\paragraph{What the symbol means.} $\chi^2_P$ is the \textbf{chi-square distribution with $P$ degrees of
+freedom}. It is the \textbf{standard (``textbook'') reference} for Mahalanobis outlier detection, the one found
+in most statistics texts and software tutorials: flag a point if $d^2>\chi^2_{P,\,0.95}$, the chi-square's 95th
+percentile, about 69.8 for $P=52$.
+
+\paragraph{Where it comes from.} With the \textbf{true} mean $\boldsymbol\mu$ and covariance $\boldsymbol\Sigma$,
+and Gaussian data, the Mahalanobis transform turns each epoch into $P$ independent standard-normal numbers
+$z_1,\dots,z_P$, and the squared distance is their sum of squares:
+\begin{equation}
+      d_i^2 = z_1^2+z_2^2+\dots+z_P^2.
+\end{equation}
+By definition, a sum of $P$ squared independent standard normals has a $\chi^2_P$ distribution. ``$P$ degrees of
+freedom'' simply means ``$P$ squared normals added up'', one per feature. Its mean is $P$, so a clean epoch has
+$d^2\approx52$ on average.
+
+\paragraph{Why the report does not use it.} The derivation assumes $\boldsymbol\mu$ and $\boldsymbol\Sigma$ are
+\textbf{known}. Here they are estimated from the same $n$ epochs, which makes the distances smaller and bounded;
+the exact distribution is then the Beta below. $\chi^2_P$ is its approximation for $n\gg P$, and with $P=52$ not
+small relative to $n$ it under-flags (see the table in ``Why it matters'').
+
+\paragraph{Note on wording.} ``The textbook $\chi^2_P$'' alone is unclear to a reader who doesn't recognise the
+symbol. The report therefore names it explicitly: ``the chi-square distribution with $P$ degrees of freedom,
+$\chi^2_P$'', the reference usually used for Mahalanobis outlier detection.
+
+\subsection{The exact Beta reference}
+In practice $\boldsymbol\mu$ and $\boldsymbol\Sigma$ are \textbf{estimated from the same $n$ epochs} being tested.
+Each epoch pulls the mean toward itself and inflates the covariance in its own direction, so its distance comes
+out \textbf{smaller} than against the true parameters, and it is bounded: $d_i^2\le (n-1)^2/n$. Wilks (1963)
+showed the exact distribution:
+\begin{equation}
+      \frac{n}{(n-1)^2}\,d_i^2\sim\mathrm{Beta}\Bigl(\frac P2,\frac{n-P-1}2\Bigr).
+\end{equation}
+``Exact'' means it holds at any finite $n$; $\chi^2_P$ is only its limit as $n\to\infty$. The code takes the 95th
+percentile of this Beta and multiplies by $(n-1)^2/n$ to get the threshold on $d^2$:
+{\footnotesize\begin{verbatim}
+threshold = (n - 1) ** 2 / n * beta.ppf(1 - alpha, p / 2, (n - p - 1) / 2)
+\end{verbatim}}
+This flags exactly 5\,\% of clean Gaussian epochs whatever $n$ is.
+
+\subsection{Flagging: a significance level, not a quota}
+An epoch is flagged when its $d^2$ exceeds the 95th percentile of the \textbf{reference distribution} (the Beta
+above), not the 95th percentile of the epochs' observed distances.
+\begin{itemize}
+      \item \textbf{What the code does:} the threshold is the 95th percentile of the $d^2$ values expected if all
+            $n$ epochs were clean Gaussian data; each epoch's own $d^2$ is compared with it.
+      \item \textbf{The other reading} (rank the $n$ observed distances and flag the top 5\,\%) would always flag
+            exactly 5\,\%, whether or not the data contain outliers.
+\end{itemize}
+With the reference-based rule the number of flags depends on the data: about 5\,\% on clean data (the
+false-alarm rate), more than 5\,\% when there are many artefacts, and fewer when the data have fewer large
+distances than a Gaussian. The 95\,\% is a significance level ($\alpha=0.05$): each epoch is tested against what a
+clean epoch's distance looks like. It is not a fixed quota.
+
+The $k$-NN detector is the one that works as a quota: it flags the \textbf{top 5\,\%} of its outlierness scores,
+a rate chosen to match the Mahalanobis rate on clean data.
+
+\subsection{Why it matters: \texorpdfstring{$\chi^2$}{chi-square} under-flags}
+Because in-sample distances are smaller than $\chi^2_P$ assumes, the Beta threshold is \textbf{lower}, and the
+$\chi^2$ rule flags \textbf{fewer} than 5\,\% of clean epochs (it is too lenient). For $P=52$:
+\begin{center}
+      \begin{tabular}{rrrr}
+            \toprule
+            $n$ epochs & Beta threshold & $\chi^2_{52}$ threshold & clean epochs flagged by $\chi^2$ \\
+            \midrule
+            120  & 64.1 & 69.8 & 0.8\,\% \\
+            200  & 66.5 & 69.8 & 2.4\,\% \\
+            450  & 68.4 & 69.8 & 3.8\,\% \\
+            1000 & 69.2 & 69.8 & 4.5\,\% \\
+            \bottomrule
+      \end{tabular}
+\end{center}
+The gap closes as $n$ grows relative to $P$. Over-flagging is the opposite case: testing a \emph{new} epoch that
+was not used to estimate $\boldsymbol\mu$ and $\boldsymbol\Sigma$, whose distance follows a heavier-tailed $F$
+distribution.
+
+% ============================================================================ %
 \section{Hypervolume and convergence tracking}\label{sec:hv}
 
 \emph{Report sentence:} ``Convergence is tracked with the normalised hypervolume of the population with

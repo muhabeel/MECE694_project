@@ -161,12 +161,12 @@ bit-flip mutation with per-bit probability $p_m$ (both chosen per validation sch
 elitist $(\mu+\lambda)$ survival, with $\lambda=\mu$, on the de-duplicated union of parents and children allowing parents
 to compete with children and keeping good solutions until they are replaced with better or
 less crowded ones. Every distinct mask is evaluated once (cached) with parallel evaluations of
-masks at each step. A fixed generation budget of $G=200$ is used for all combinations of parameters
+masks at each step. A fixed generation budget of $G=10$ is used for all combinations of parameters
 in the grid search with the population budget ($\mu$) being part of the search space; each run produces a Pareto front,
 a non-dominated mask per subset-size/mask-cardinality $k$, and a knee is defined per-run as the
 smallest mask-cardinality with accuracy within 0.01 of the best mask on the front. Convergence is
 tracked with the normalised hypervolume \citep{zitzler1999} of the population with reference point
-$(1,P+1)$.
+$(1,P+1)$. All random steps use seed 0 \TODO{repeat with seeds 1--4 if time allows}.
 
 
 \subsection{Nested cross-subject validation}\label{sec:cv}
@@ -202,16 +202,21 @@ only a selection criterion. The gap between the two quantifies the selection bia
 A final NSGA-II run uses LOSO over all subjects as fitness, without an outer loop. Its Pareto front and knee give
 the feature subset to deploy, but its accuracy is a selection score and therefore optimistic; it is the reference
 to which the outer/inner combinations of LSSO and LOSO, and within-subject validation, are compared. As baselines,
-we score all features, the absolute, relative and physiological feature groups, and random subsets of every size
-$k$ with LOSO over all subjects; all features are also scored on the same outer folds as the search.
+we score all features, the 25 absolute, 25 relative and 2 physiological (ECG) features as groups, and 30 random
+subsets of every size $k$ with LOSO over all subjects; all features are also scored on the same outer folds as the
+search.
+
+\paragraph{Control task.} The PVT is run through the identical pipeline as a control: if PVT sessions are
+separable across subjects as well as MATB sessions, the classifier detects the day (electrode placement,
+impedance, arousal) rather than proficiency.
 
 \subsection{Classifiers}
-We evaluate three classifiers, with the NSGA-II algorithm: Shrinkage LDA \citep{blankertz2011}, RBF-Kernel SVM \citep{cortes1995}, and an MLP. The Shrinkage LDA with Ledoit-Wolf shrunk covariance \citep{ledoit2004} is used over plain LDA as the covariance stays well conditioned with 52 correlated features and a few subjects producing significant accuracy values while plain LDA with the 52 features collapsed to chanve level across subjects; this is shown in Figure \ref{}\TODO{Plot image of LDA vs Shrinkage LDA}. The RBF-Kernel SVM makes uses a soft-margin with $C=1$ and $\gamma=1/(P\,\mathrm{Var}(X))$ default where $X$ is the training feature matrix and P is the number of selected features adapting to features subset-size and avoiding the needd to tune $\gamma$. The MLP used has one hidden layer of $10$ neural units trained with stochastic gradient descent, a learning rate of $0.05$, batch size of $64$, momentum of $0.9$, and an $L2$ penalization factor of $\alpha = 10^{-3}$ for 300 epochs. The performance metric is the balanced accuracy, the mean per-class recall, which is insensitive to class
+We evaluate three classifiers, with the NSGA-II algorithm: Shrinkage LDA \citep{blankertz2011}, RBF-Kernel SVM \citep{cortes1995}, and an MLP. The Shrinkage LDA with Ledoit-Wolf shrunk covariance \citep{ledoit2004} is used over plain LDA as the covariance stays well conditioned with 52 correlated features and a few subjects producing significant accuracy values while plain LDA with the 52 features collapsed to chance level across subjects; this is shown in Figure \ref{}\TODO{Plot image of LDA vs Shrinkage LDA}. The RBF-Kernel SVM uses a soft margin with $C=1$ and $\gamma=1/(P\,\mathrm{Var}(X))$ default where $X$ is the training feature matrix and P is the number of selected features adapting to the feature-subset size and avoiding the need to tune $\gamma$. The MLP used has one hidden layer of $10$ neural units trained with stochastic gradient descent, a learning rate of $0.05$, batch size of $64$, momentum of $0.9$, and an $L2$ penalization factor of $\alpha = 10^{-3}$ for 300 epochs. Classifier hyper-parameters are fixed inside the search to keep the fitness cheap and the selection unbiased. The performance metric is the balanced accuracy, the mean per-class recall, which is insensitive to class
 imbalance \citep{brodersen2010} where chance level is $0.5$:
-$$
+\[
       \BA=\frac1C\sum_{c}M_{cc}/\sum_{c'}M_{cc'}
-$$
-where $c$ corresposnds to class index and $M$ for confusion matrix.
+\]
+where $c$ is the class index and $M$ the confusion matrix.
 
 
 \subsection{Grid search over NSGA-II parameters and validation scheme}\label{sec:grid}
@@ -224,33 +229,48 @@ $\mu\in\{10,50,100\}$ were crossed ($G=10$ generations, seed 0), giving 36 setti
 subjects is then read once and averaged over the five folds. The held-out subjects therefore play no part in choosing the subset size, the held-out balanced accuracy at the knee for the two nested validation schemes are shown in Figure~\ref{fig:grid_heatmap}. For within-subject and final (LOSO) validation schemes without held-out subset, the balanced accuracy is computed on the test-split from the same selection set across inner-folds, the grid is therfore scored on by this accuracy averaged over all subset sizes of the fronts, this is also scored for the nested validation schems and is shown in the appendix (Figure~\ref{fig:grid_heatmap_app}) in the appendix.
 
 \subsection{Outlier detection}
-Artefact-laden epochs can distort a classifier trained on few subjects. Two detectors are applied within each
-subject--session to the 52-dimensional features:
-\begin{itemize}
-      \item \textbf{Mahalanobis distance} \citep{mahalanobis1936}. With the sample mean $\boldsymbol\mu$ and
-            covariance $\boldsymbol\Sigma$, $d_i^2=(\bx_i-\boldsymbol\mu)^\top\boldsymbol\Sigma^{-1}(\bx_i-\boldsymbol\mu)$.
-            Because $\boldsymbol\mu$ and $\boldsymbol\Sigma$ are estimated from the same $n$ epochs, the exact
-            reference is $\tfrac{n}{(n-1)^2}d_i^2\sim\mathrm{Beta}\bigl(\tfrac P2,\tfrac{n-P-1}2\bigr)$ \citep{wilks1963},
-            rather than the textbook $\chi^2_P$, which over-flags when $P$ is not small relative to $n$. An epoch
-            is flagged above the 95th percentile.
-      \item \textbf{$k$-NN outlierness}. With $D_k(\bx_i)$ the mean distance to the $k=5$ nearest neighbours,
-            the outlierness is the local density ratio
-            \[O_k(\bx_i)=\frac{D_k(\bx_i)}{\tfrac1k\sum_{j\in N_k(i)}D_k(\bx_j)},\]
-            in the spirit of LOF \citep{breunig2000}; the top 5\% are flagged.
-\end{itemize}
-The option ``both'' flags the union. Flagged epochs are removed from \emph{training} sets only; test subjects
-keep every epoch, so the reported accuracy covers all data a deployed system would see.
+Artefact-laden epochs can distort a classifier trained on few subjects. Two detectors, the Mahalanobis distance
+and $k$-NN outlierness, are applied within each subject--session to the epochs' 52-dimensional feature vectors
+$\bx_i$, $i=1,\dots,n$, where $n$ is the number of epochs in that subject--session.\\
 
-\paragraph{Baselines and control.} Each front is compared with (i) all 52 features, (ii) the 25 absolute, 25
-relative and 2 ECG features as groups, and (iii) 30 random subsets of each front size. The PVT is run through the
-identical pipeline: if PVT sessions are separable across subjects as well as MATB sessions, the classifier
-detects the day (electrode placement, impedance, arousal) rather than proficiency.
+\noindent \textbf{Mahalanobis Distance:}\\
+Following \citet{mahalanobis1936}, each epoch's squared distance from the
+centre of the subject--session's epochs ($d^2_i$) is computed; epochs of a subject-session here 
+refer to the $n$-samples of EEG/ECG features from 2s epochs of interest recorded in the same 
+session (S1, S2, S3), with $\boldsymbol\mu$ and $\boldsymbol\Sigma$ the sample mean and covariance 
+of the $n$ epochs. An epoch is flaggeed when $d^2_i$ exceeds a threshold $\tau$: the 95th 
+percentile of the distances expected if all $n$ epochs were clean Gaussian data. Because 
+$\boldsymbol\mu$ and $\boldsymbol\Sigma$ are estimated from the same $n$ epochs, every clean 
+epoch's rescaled distance follows the same reference distribution \citep{wilks1963}. Each 
+epoch's distance, the Beta reference distribution, and the threshold $\tau$ are defined as 
+follows:
+\begin{equation}\label{eq:mahal}
+      d_i^2=(\bx_i-\boldsymbol\mu)^\top\boldsymbol\Sigma^{-1}(\bx_i-\boldsymbol\mu),
+\end{equation}
+\begin{equation}\label{eq:beta}
+      \frac{n}{(n-1)^2}\,d_i^2\sim\mathrm{Beta}\Bigl(\frac P2,\frac{n-P-1}2\Bigr),
+\end{equation}
+\begin{equation}\label{eq:tau}
+      \tau=\frac{(n-1)^2}{n}\,q_{0.95},
+\end{equation}
+$q_{0.95}$ is the 95th percentile of the Beta distribution in Eq.~\eqref{eq:beta}. The reference 
+usually used for Mahalanobis outlier detection is instead the chi-square distribution with $P$ 
+degrees of freedom, $\chi^2_P$; it assumes a known mean and covariance and under-flags (is 
+too lenient) when $P$ is not small relative to $n$.\\
 
-\paragraph{Parameter choices.} NSGA-II operators follow \citet{deb2002}, with $p_c$, $p_m$, $\mu$ and the
-validation scheme chosen by the grid search (Sec.~\ref{sec:grid}); the budgets were set by checking that
-the hypervolume plateaued (Fig.~\ref{fig:conv}). Classifier hyper-parameters are fixed inside the search to keep
-the fitness cheap and the selection unbiased \TODO{state how SVM $C,\gamma$ were chosen}. All random steps use
-seed 0 \TODO{repeat with seeds 1--4 if time allows}.
+\noindent \textbf{$k$-NN outlierness:}\\
+With $D_k(\bx_i)$ as the mean distance from epoch $i$ to its $k=5$ nearest
+neighbours $N_k(i)$, the outlierness is computed as the local density ratio $O_k(\bx_i)$. 
+Following the local-outlier-factor (LOF) approach \citep{breunig2000}; the top 5\% of epochs 
+are flagged as outliers.
+\begin{equation}\label{eq:knn}
+      O_k(\bx_i)=\frac{D_k(\bx_i)}{\tfrac1k\sum_{j\in N_k(i)}D_k(\bx_j)},
+\end{equation}
+
+\noindent Optionally, both mahalanobis distance and $k$-NN outlierness can be combined in the detection 
+and removal of outlers. However, we note that flagged epochs are removed from \emph{training} 
+sets only; test sets keep every epoch, so the reported accuracy covers all data a deployed 
+system would see.
 
 
 % =====================================================================
