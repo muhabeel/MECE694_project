@@ -318,10 +318,10 @@ def benchmark_figures(out, fig_dir=None, title_prefix=None):
 # --------------------------------------------------------------------------- #
 # Outlier tracks (experiments/compare_outliers.py, part C)
 # --------------------------------------------------------------------------- #
-def plot_outlier_tracks(by_k, knees, n_seeds, title=None):
+def plot_outlier_tracks(by_k, knees, n_seeds, title=None, hv_title="Final-run hypervolume"):
     """Left: change in outer-CV BA from removing outliers (track minus 'none') per
-    subset size, band = SD over seeds of the track. Right: final-run hypervolume per
-    seed (dots) and mean (bar)."""
+    subset size, band = SD over seeds of the track. Right: hypervolume per seed (dots,
+    column 'final_hypervolume' of `knees`, one row per track x seed) and mean (bar)."""
     tracks = list(dict.fromkeys(knees.track))
     full = by_k[by_k["count"] == n_seeds]
     base = full[full.track == "none"].set_index("k")["mean"]
@@ -352,7 +352,7 @@ def plot_outlier_tracks(by_k, knees, n_seeds, title=None):
     ax2.set_xticks(range(len(tracks)), [track_style(t).get("short", t) for t in tracks], fontsize=6.5)
     ax2.set_xlim(-0.5, len(tracks) - 0.5)
     ax2.grid(axis="x", visible=False)
-    ax2.set_title("Final-run hypervolume")
+    ax2.set_title(hv_title)
     fig.tight_layout()
     handles = [line_handle(track_style(t)["color"], track_style(t)["label"], track_style(t)["marker"])
                for t in tracks if t != "none"]

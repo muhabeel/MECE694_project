@@ -16,20 +16,28 @@ Parts (results/outliers/<dataset>/<part>/):
   B_injection    synthetic artifacts (blink, muscle, flat channels) at three severities
                  injected into a known random 5% of raw epochs per subject-session; features
                  recomputed; precision / recall / F1 of every detector.
-  C_nsga2/<classifier>  NSGA-II (experiments/run_nsga2.run, --classifier, default lda) for each
-                 track in NSGA_TRACKS x seeds.
-                 Flagged epochs leave the TRAINING part only (session / half); test parts are fixed.
-                 Outer-CV BA per k and final-run hypervolume, mean +- SD over seeds.
-  D_dimensionality/<classifier>  PCA / Kernel PCA / LDA fitted on the (cleaned) training part and
-                 applied to the fixed test part, all features vs each seed's NSGA-II
-                 knee subset. Separability: 2-D held-out BA (nearest class mean) and
+  C_nsga2/<name> NSGA-II (experiments/run_nsga2.run) for each track in NSGA_TRACKS x seeds, with
+                 the cross-subject validation of run_nsga2: --cv lsso (default) / loso outer CV
+                 with --inner-cv loso (default) / lsso fitness, or --cv final. Defaults are the
+                 grid-search choice for LSSO/LOSO (pc 0.7, pm 0.5). <name> = classifier, cv, pc,
+                 pm (+ _rel / _detrend). Flagged epochs leave the TRAINING rows of every split
+                 only; held-out subjects are identical across tracks, and a seed gives the same
+                 folds for every track. Reported: held-out BA at the per-fold knee (chosen on
+                 the selection subjects), the held-out BA per k, hypervolume (mean over folds),
+                 mean +- SD over seeds and the paired difference to 'none'.
+  D_dimensionality/<name>  PCA / Kernel PCA / LDA fitted on the (cleaned) first half of each
+                 subject's data and applied to the second half, all features vs each fold
+                 knee of part C. Separability: 2-D held-out BA (nearest class mean) and
                  Fisher ratio. Uses part C's knees (re-read from disk if C is not rerun).
+                 NOTE: this part is within subject, so it also measures the day effect.
 
 Usage (from the project root or experiments/):
   python experiments/compare_outliers.py                       # all parts, MATB, defaults below
   python experiments/compare_outliers.py --dataset smartphone_interaction
   python experiments/compare_outliers.py --parts A B           # detection only (minutes)
-  python experiments/compare_outliers.py --parts C D --seeds 5 --pop 100 --gen 100
+  python experiments/compare_outliers.py --dataset cog_bci --parts C D --seeds 5 --pop 100 --gen 10
+  python experiments/compare_outliers.py --dataset cog_bci --parts C --inner-cv lsso --inner-folds 3 \
+      --pc 0.5 --pm 0                                        # LSSO/LSSO setting (pm 0 = 1/P)
   python experiments/compare_outliers.py --subjects 1 2 3 --seeds 1 --pop 12 --gen 3  # smoke test
 """
 import os
@@ -53,10 +61,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from utils.data_preparation import (DATASET_SPECS, EPOCH_SAMPLES, FEATURE_SFREQ, build_splits, empty_regions,
-                              detect_outliers, log_band_power)
+from utils import dataloader as dl
+from utils.data_preparation import (DATASET_SPECS, EPOCH_SAMPLES, FEATURE_SFREQ, empty_regions,
+                              detect_outliers, log_band_power, prepare, prepare_cog_bci)
 from utils.dimensionality import PCA, LDA, KernelPCA, fisher_ratio
-from experiments.run_nsga2 import run
+from experiments.run_nsga2 import _LEVEL_SHORT, run
 from utils.features import BANDS, REGIONS, workload_features
 from utils.metrics import balanced_accuracy
 from utils.classifiers import CLASSIFIERS
@@ -362,60 +371,99 @@ def part_b(raw, out):
 # --------------------------------------------------------------------------- #
 # C. NSGA-II per track x seed
 # --------------------------------------------------------------------------- #
-def part_c(dataset, features, meta, subjects, tracks, seeds, pop, gen, workers, out, classifier="lda"):
+def part_c(dataset, data, tracks, seeds, out, run_kwargs):
+    """NSGA-II (run_nsga2.run) for every outlier track x seed on the same prepared data.
+
+    data       : prepare / prepare_cog_bci output with no outliers flagged; each track's
+                 detector flags epochs on these features and run() drops them from the
+                 TRAINING rows of every split only (held-out / test rows are identical).
+    run_kwargs : passed to run(): classifier, cv ('lsso' / 'loso' cross-subject outer CV,
+                 or 'final'), n_folds, inner_cv, inner_folds, pop, gen, pc, pm, workers and
+                 the cog_bci options (task, conditions, sessions, rel_power, pvt_detrend,
+                 pvt_data). The seed also sets the LSSO fold assignment, so every track
+                 sees the same folds for a given seed.
+
+    Cross-subject cv (lsso / loso): the knee is chosen per outer fold on the selection
+    subjects (run_nsga2.outer_knee_summary) and scored once on the held-out subjects.
+    knees.csv holds one row per track x seed x fold.
+    """
     out.mkdir(parents=True, exist_ok=True)
-    spec = DATASET_SPECS[dataset]
-    base = {"feature_names": list(features.columns), "n_classes": len(spec["class_names"]),
-            "class_names": spec["class_names"], "regions": REGIONS, "bands": BANDS}
-    fronts, outer, hv, knees, reports = [], [], [], [], []
+    cv = run_kwargs.get("cv", "lsso")
+    if cv not in ("lsso", "loso", "final"):
+        raise ValueError(f"part C supports cv lsso, loso or final, not {cv!r}")
+    classifier = run_kwargs.get("classifier", "lda")
+    fronts, curves, hv, knees, runs, reports = [], [], [], [], [], []
     for track in tracks:
-        flags, report = option_flags(features, meta, track)
+        flags, report = option_flags(data["features"], data["meta"], track)
         if report is not None:
             reports.append(report.assign(track=track))
-        data = base | {"splits": build_splits(features, meta, flags, subjects, spec["split_col"]),
-                       "flags": flags, "outlier_report": report}
+        tdata = data | {"flags": flags, "outlier_report": report}
         method, overrides = (None, None) if track == "none" else OPTIONS[track]
         for seed in seeds:
             t0 = time.time()
-            r = run(dataset, classifier=classifier, pop=pop, gen=gen, seed=seed, workers=workers, outliers=method,
-                    detector_kwargs=overrides, data=data, save=False, verbose=False)
+            r = run(dataset, outliers=method, detector_kwargs=overrides, data=tdata, seed=seed,
+                    save=False, verbose=False, **run_kwargs)
             tag = {"track": track, "seed": seed}
-            fronts.append(r["final"].assign(**tag, features=r["final"].features.map(" ".join)))
-            outer.append(r["outer"].assign(**tag, features=r["outer"].features.map(" ".join)))
             h = r["hypervolume"]
             hv.append(h.assign(**tag))
-            final_hv = h.loc[h.run == "final (all)", "hypervolume"].iloc[-1]
-            knee_row = r["final"].loc[r["final"].k == r["knee_k"]].iloc[0]
-            knees.append({**tag, "knee_k": r["knee_k"], "knee_ba": knee_row.ba,
-                          "knee_outer_cv_ba": knee_row.outer_cv_ba, "final_hypervolume": final_hv,
-                          "knee_features": " ".join(r["knee_features"])})
-            print(f"  [C] {track:17s} seed {seed}: knee {r['knee_k']:2d} features, outer-CV BA "
-                  f"{knee_row.outer_cv_ba:.3f}, HV {final_hv:.4f} ({time.time() - t0:.0f}s)", flush=True)
+            last_hv = h.sort_values("gen").groupby("run").hypervolume.last()   # last generation per search
+            if cv == "final":
+                front = r["final"]
+                fronts.append(front.assign(**tag, features=front.features.map(" ".join)))
+                knee_row = front.loc[front.k == r["knee_k"]].iloc[0]
+                knees.append({**tag, "fold": None, "knee_k": r["knee_k"], "selection_ba": knee_row.ba,
+                              "holdout_ba": np.nan, "knee_features": " ".join(r["knee_features"])})
+                curve = front[["k", "ba"]].rename(columns={"ba": "score"})
+                score, text = knee_row.ba, f"LOSO BA {knee_row.ba:.3f} (selection, optimistic)"
+            else:
+                front = r["outer"]
+                fronts.append(front.assign(**tag, features=front.features.map(" ".join)))
+                fk = r["outer_knees"]
+                knees += [{**tag, "fold": int(row.fold), "knee_k": int(row.k),
+                           "selection_ba": row.selection_ba, "holdout_ba": row.holdout_ba,
+                           "knee_features": " ".join(row.features)} for row in fk.itertuples()]
+                curve = r["cv"].reset_index()[["k", "holdout_ba"]].rename(columns={"holdout_ba": "score"})
+                score = r["knee_holdout_ba"]
+                text = (f"fold knees {'/'.join(str(int(k)) for k in fk.k)} features, "
+                        f"held-out BA {score:.3f}")
+            curves.append(curve.assign(**tag))
+            runs.append({**tag, "knee_k": r["knee_k"], "knee_score": score,
+                         "final_hypervolume": float(last_hv.mean()), "runtime_s": time.time() - t0,
+                         "n_flagged": int(flags.sum()), "pct_flagged": 100 * flags.mean()})
+            print(f"  [C] {track:17s} seed {seed}: {text}, HV {last_hv.mean():.4f} "
+                  f"({time.time() - t0:.0f}s)", flush=True)
 
-    fronts, outer, hv, knees = (pd.concat(fronts), pd.concat(outer), pd.concat(hv), pd.DataFrame(knees))
-    fronts.to_csv(out / "final_fronts.csv", index=False)
-    outer.to_csv(out / "outer_cv_fronts.csv", index=False)
+    fronts, curves, hv = pd.concat(fronts), pd.concat(curves), pd.concat(hv)
+    knees, runs = pd.DataFrame(knees), pd.DataFrame(runs)
+    fronts.to_csv(out / ("final_fronts.csv" if cv == "final" else "outer_cv_fronts.csv"), index=False)
     hv.to_csv(out / "hypervolume.csv", index=False)
     knees.to_csv(out / "knees.csv", index=False)
+    runs.to_csv(out / "runs.csv", index=False)
     if reports:
         pd.concat(reports).to_csv(out / "outlier_reports.csv", index=False)
 
-    # Outer-CV BA per k: mean over folds within a seed, then mean +- SD over seeds
-    per_seed = (outer.groupby(["track", "seed", "k"]).holdout_ba.mean().rename("outer_cv_ba").reset_index())
-    by_k = per_seed.groupby(["track", "k"]).outer_cv_ba.agg(["mean", "std", "count"]).reset_index()
-    by_k.to_csv(out / "outer_cv_ba_by_k.csv", index=False)
-    summary = knees.groupby("track", sort=False).agg(
+    # BA per k (held-out step curve for lsso / loso, LOSO selection BA for final): mean +- SD over seeds
+    by_k = curves.dropna(subset=["score"]).groupby(["track", "k"]).score.agg(["mean", "std", "count"]).reset_index()
+    by_k.to_csv(out / "ba_by_k.csv", index=False)
+    summary = runs.groupby("track", sort=False).agg(
+        pct_flagged=("pct_flagged", "mean"),
         knee_k_mean=("knee_k", "mean"), knee_k_sd=("knee_k", "std"),
-        knee_outer_cv_ba_mean=("knee_outer_cv_ba", "mean"), knee_outer_cv_ba_sd=("knee_outer_cv_ba", "std"),
-        # seeds whose knee size was also found by an outer fold (NaN otherwise, skipped above)
-        knee_outer_cv_n=("knee_outer_cv_ba", "count"),
-        final_hv_mean=("final_hypervolume", "mean"), final_hv_sd=("final_hypervolume", "std"))
+        knee_score_mean=("knee_score", "mean"), knee_score_sd=("knee_score", "std"),
+        hv_mean=("final_hypervolume", "mean"), hv_sd=("final_hypervolume", "std"))
+    # paired difference to 'none' (same seed = same folds)
+    if "none" in set(runs.track):
+        base = runs[runs.track == "none"].set_index("seed").knee_score
+        diff = runs.assign(d=runs.knee_score - runs.seed.map(base)).groupby("track", sort=False).d
+        summary["knee_score_minus_none"] = diff.mean()
     summary.to_csv(out / "summary.csv")
 
+    score_name = ("held-out BA at the per-fold knee" if cv != "final" else "LOSO BA at the knee (selection)")
     title = (f"{DATASET_LABELS.get(dataset, dataset)} · outlier removal before NSGA-II "
-             f"({classifier_style(classifier)['label']})")
-    save_figure(plot_outlier_tracks(by_k, knees, len(seeds), title=title), out / "outlier_tracks")
-    print("\n[C] summary per track:\n" + summary.round(4).to_string())
+             f"({classifier_style(classifier)['label']}, cv {cv})")
+    save_figure(plot_outlier_tracks(by_k, runs, len(seeds), title=title,
+                                    hv_title="Hypervolume" + (" (mean over folds)" if cv != "final" else "")),
+                out / "outlier_tracks")
+    print(f"\n[C] summary per track (knee score = {score_name}):\n" + summary.round(4).to_string())
     return knees
 
 
@@ -534,7 +582,26 @@ def main():
     ap.add_argument("--classifier", default="lda", choices=list(CLASSIFIERS),
                     help="classifier inside the NSGA-II fitness (parts C and D)")
     ap.add_argument("--out", type=Path, default=None, help="default: results/outliers/<dataset>")
+    g = ap.add_argument_group("part C: NSGA-II search and validation (as in run_nsga2.py)")
+    g.add_argument("--cv", default="lsso", choices=["lsso", "loso", "final"],
+                   help="outer CV across subjects (lsso / loso; held-out BA at the per-fold knee) or "
+                        "final (one all-subject search, LOSO fitness, no held-out subjects)")
+    g.add_argument("--n-folds", type=int, default=5, help="outer LSSO folds")
+    g.add_argument("--inner-cv", default="loso", choices=["loso", "lsso"], help="NSGA-II fitness CV")
+    g.add_argument("--inner-folds", type=int, default=5, help="inner LSSO folds")
+    g.add_argument("--pc", type=float, default=0.7, help="crossover probability (grid choice for lsso/loso)")
+    g.add_argument("--pm", type=float, default=0.5,
+                   help="per-bit mutation probability (grid choice for lsso/loso); 0 or less = 1/P")
+    g = ap.add_argument_group("part C, cog_bci only")
+    g.add_argument("--task", choices=["matb", "pvt"], default="matb")
+    g.add_argument("--conditions", nargs="+", default=None, help="MATB levels (default: all three)")
+    g.add_argument("--sessions", nargs="+", type=int, default=[1, 3])
+    g.add_argument("--rel-power", action="store_true", help="relative band powers only, no frontal gamma")
+    g.add_argument("--pvt-detrend", action="store_true",
+                   help="project the training subjects' PVT session shift out of the MATB features")
     args = ap.parse_args()
+    if args.pm is not None and args.pm <= 0:
+        args.pm = None
     args.subjects = args.subjects or list(DATASET_SPECS[args.dataset]["subjects"])
     args.out = args.out or OUT / args.dataset
     parts, out, t0 = set(args.parts), args.out, time.time()
@@ -553,19 +620,42 @@ def main():
         part_a(features, meta, raw["amp"], out / "A_detection")
     if "B" in parts:
         part_b(raw, out / "B_injection")
+    # part C / D folder: classifier and search settings
+    name = f"{args.classifier}_cv-{args.cv}" + (f"_inner-{args.inner_cv}" if args.cv != "final" else "")
+    name += f"_pc{args.pc}_pm{'1P' if args.pm is None else args.pm}"
+    name += "_rel" if args.rel_power else ""
+    name += "_detrend" if args.pvt_detrend else ""
     knees = None
     if "C" in parts:
-        knees = part_c(args.dataset, features, meta, args.subjects, args.tracks, range(args.seeds),
-                       args.pop, args.gen, args.workers, out / "C_nsga2" / args.classifier,
-                       classifier=args.classifier)
+        run_kwargs = {"classifier": args.classifier, "cv": args.cv, "n_folds": args.n_folds,
+                      "inner_cv": args.inner_cv, "inner_folds": args.inner_folds, "pop": args.pop,
+                      "gen": args.gen, "pc": args.pc, "pm": args.pm, "workers": args.workers}
+        t1 = time.time()
+        if args.dataset == "cog_bci":
+            conditions = (None if args.conditions is None else
+                          [_LEVEL_SHORT[c] for c in dl._cog_bci_conditions(args.conditions)])
+            data = prepare_cog_bci(args.subjects, None, None, task=args.task, conditions=conditions,
+                                   sessions=args.sessions)
+            run_kwargs |= {"task": args.task, "conditions": args.conditions, "sessions": args.sessions,
+                           "rel_power": args.rel_power, "pvt_detrend": args.pvt_detrend}
+            if args.pvt_detrend:
+                run_kwargs["pvt_data"] = prepare_cog_bci(data["subjects"], None, None, task="pvt",
+                                                         sessions=args.sessions, stimulus_epochs_only=True)
+        else:
+            if args.rel_power or args.pvt_detrend:
+                sys.exit("--rel-power / --pvt-detrend only apply to --dataset cog_bci")
+            data = prepare(args.dataset, args.subjects)
+        print(f"[C] data for NSGA-II: {len(data['meta'])} epochs, {len(data['feature_names'])} features, "
+              f"{len(data['subjects'])} subjects ({time.time() - t1:.0f}s)")
+        knees = part_c(args.dataset, data, args.tracks, range(args.seeds), out / "C_nsga2" / name, run_kwargs)
     if "D" in parts:
         if knees is None:
-            path = out / "C_nsga2" / args.classifier / "knees.csv"
+            path = out / "C_nsga2" / name / "knees.csv"
             if not path.exists():
                 sys.exit(f"Part D needs part C's knees ({path}); run with --parts C D first.")
             knees = pd.read_csv(path)
             knees = knees[knees.track.isin(args.tracks)]
-        part_d(args.dataset, features, meta, args.subjects, knees, out / "D_dimensionality" / args.classifier)
+        part_d(args.dataset, features, meta, args.subjects, knees, out / "D_dimensionality" / name)
     print(f"\ndone in {time.time() - t0:.0f}s -> {out}")
 
 
