@@ -1,4 +1,4 @@
-\documentclass[11pt,letterpaper]{article}
+\documentclass[11pt,letterpaper,twocolumn]{article}
 % MEC E 694 final project report (draft). Limit: 10 pages including references.
 % Everything marked \TODO{...} (red) must be filled from full experiment runs (see Sec.~\ref{sec:run}).
 \usepackage[margin=2cm]{geometry}
@@ -13,6 +13,7 @@
 \usepackage{caption}
 \captionsetup{font=small,labelfont=bf}
 \setlist{nosep,leftmargin=*}
+\setlength{\columnsep}{0.7cm}
 
 \newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
 \newcommand{\BA}{\mathrm{BA}}
@@ -28,22 +29,26 @@
 \date{\today}
 
 \begin{document}
-\maketitle
-\vspace{-0.6cm}
-\begin{center}
-      \small
-      \begin{tabular}{@{}llr@{}}
-            \toprule
-            Member        & Main contributions                                  & Contribution \\
-            \midrule
-            \TODO{Name 1} & \TODO{e.g.\ data loading, preprocessing, features}  & \TODO{\%}    \\
-            \TODO{Name 2} & \TODO{e.g.\ NSGA-II, nested cross-validation}       & \TODO{\%}    \\
-            \TODO{Name 3} & \TODO{e.g.\ classifiers, outlier detection, report} & \TODO{\%}    \\
-            \midrule
-                          & Total                                               & 100\%        \\
-            \bottomrule
-      \end{tabular}
-\end{center}
+% title and contribution table span both columns
+\twocolumn[{%
+            \maketitle
+            \vspace{-0.6cm}
+            \begin{center}
+                  \small
+                  \begin{tabular}{@{}llr@{}}
+                        \toprule
+                        Member        & Main contributions                                  & Contribution \\
+                        \midrule
+                        \TODO{Name 1} & \TODO{e.g.\ data loading, preprocessing, features}  & \TODO{\%}    \\
+                        \TODO{Name 2} & \TODO{e.g.\ NSGA-II, nested cross-validation}       & \TODO{\%}    \\
+                        \TODO{Name 3} & \TODO{e.g.\ classifiers, outlier detection, report} & \TODO{\%}    \\
+                        \midrule
+                                      & Total                                               & 100\%        \\
+                        \bottomrule
+                  \end{tabular}
+            \end{center}
+            \vspace{0.4cm}
+      }]
 
 % \begin{abstract}
 %       \noindent
@@ -211,7 +216,7 @@ separable across subjects as well as MATB sessions, the classifier detects the d
 impedance, arousal) rather than proficiency.
 
 \subsection{Classifiers}
-We evaluate three classifiers, with the NSGA-II algorithm: Shrinkage LDA \citep{blankertz2011}, RBF-Kernel SVM \citep{cortes1995}, and an MLP. The Shrinkage LDA with Ledoit-Wolf shrunk covariance \citep{ledoit2004} is used over plain LDA as the covariance stays well conditioned with 52 correlated features and a few subjects producing significant accuracy values while plain LDA with the 52 features collapsed to chance level across subjects; this is shown in Figure \ref{}\TODO{Plot image of LDA vs Shrinkage LDA}. The RBF-Kernel SVM uses a soft margin with $C=1$ and $\gamma=1/(P\,\mathrm{Var}(X))$ default where $X$ is the training feature matrix and P is the number of selected features adapting to the feature-subset size and avoiding the need to tune $\gamma$. The MLP used has one hidden layer of $10$ neural units trained with stochastic gradient descent, a learning rate of $0.05$, batch size of $64$, momentum of $0.9$, and an $L2$ penalization factor of $\alpha = 10^{-3}$ for 300 epochs. Classifier hyper-parameters are fixed inside the search to keep the fitness cheap and the selection unbiased. The performance metric is the balanced accuracy, the mean per-class recall, which is insensitive to class
+We evaluate three classifiers, with the NSGA-II algorithm: Shrinkage LDA \citep{blankertz2011}, RBF-Kernel SVM \citep{cortes1995}, and an MLP. The Shrinkage LDA with Ledoit-Wolf shrunk covariance \citep{ledoit2004} is used over plain LDA as the covariance stays well conditioned with 52 correlated features and a few subjects producing significant accuracy values while plain LDA with the 52 features collapsed to chance level across subjects; this is shown in Figure~\ref{}\TODO{Plot image of LDA vs Shrinkage LDA}. The RBF-Kernel SVM uses a soft margin with $C=1$ and $\gamma=1/(P\,\mathrm{Var}(X))$ default where $X$ is the training feature matrix and P is the number of selected features adapting to the feature-subset size and avoiding the need to tune $\gamma$. The MLP used has one hidden layer of $10$ neural units trained with stochastic gradient descent, a learning rate of $0.05$, batch size of $64$, momentum of $0.9$, and an $L2$ penalization factor of $\alpha = 10^{-3}$ for 300 epochs. Classifier hyper-parameters are fixed inside the search to keep the fitness cheap and the selection unbiased. The performance metric is the balanced accuracy, the mean per-class recall, which is insensitive to class
 imbalance \citep{brodersen2010} where chance level is $0.5$:
 \[
       \BA=\frac1C\sum_{c}M_{cc}/\sum_{c'}M_{cc'}
@@ -277,18 +282,18 @@ system would see.
 \section{Results}\label{sec:results}
 
 \subsection{Grid Search and Validation Schemes}\label{sec:grid_search_validation}
-\begin{figure}[htbp]
+\begin{figure*}[tbp]
       \centering
       \includegraphics[width=\linewidth]{../results/grid_search/figures/heatmap_pc_pm_lsso_loso_lsso_lsso.png}
       \caption{Held-out balanced accuracy (\%) at the per-fold knee, mean over the 5 outer folds, for every
             $p_c\times p_m$ setting (cells) and population size (columns); top: LSSO/LOSO, bottom: LSSO/LSSO,
             $G=10$. Each row has its own colour scale; the red box marks its best cell.}
       \label{fig:grid_heatmap}
-\end{figure}
+\end{figure*}
 
 Figure~\ref{fig:grid_heatmap} shows that: larger populations were better and more stable, nested validation schemes achieve similar results under different cross-ver and mutation probabilities, and the knee accuracy slightly rewards larger subsets: within each population size, settings with $p_m\ge0.3$ have knees about twice as large (14--22 against 7--12 features on average) and score up to a few points higher, although across all 36 settings knee size and knee accuracy are barely correlated (Fig.~\ref{fig:grid_knee_size}). At $\mu=10$ the knee accuracy ranges from 66\% to 77\%, at $\mu=100$ from 73\% to 78\% demonstrating the effect of larger population size, we therefore use $\mu=100$. At $\mu=100$ the best cells cross-over and mutatation probabilities are $p_c=0.7$ and $p_m=0.5$ respectively for LSSO/LOSO (77.6\%), and $p_c=0.5$, $p_m=1/P$ respectively for LSSO/LSSO (76.3\%). The differences are small, however, for LSSO/LOSO, $p_m=1/P$ with the same $p_c$ reaches 77.2\%. With $p_m\ge0.3$ a third or more of the 52 bits flip in every child, so the search behaves almost like random sampling, its fronts stop at large subsets, and the fold knees of the chosen LSSO/LOSO setting have 19--20 features. With $p_m=1/P$ they have 4--10, at about the same accuracy, $p_m=1/P$ also gives the highest hypervolume (0.78 vs.\ 0.75) and about half the run time, because fewer distinct masks are evaluated.
 
-\begin{figure}[htbp]
+\begin{figure*}[tbp]
       \centering
       \includegraphics[width=\linewidth]{../results/grid_search/figures/knee_size_vs_ba.png}
       \caption{Knee size against held-out balanced accuracy at the knee, one point per grid setting ($G=10$);
@@ -296,12 +301,12 @@ Figure~\ref{fig:grid_heatmap} shows that: larger populations were better and mor
             to largest fold knee). Colour: mutation probability; marker: population size; ring: the chosen
             setting.}
       \label{fig:grid_knee_size}
-\end{figure}
+\end{figure*}
 
 \noindent The within scheme reached 95.5--97.1\% for every setting (Fig.~\ref{fig:grid_heatmap_app}) and so gives no
 basis for tuning; as discussed in Sec.~\ref{sec:dayeffect}, this accuracy rather reflects day-to-day signal differences. Table~\ref{tab:grid_params} compares the balanced-accuracy score, the hypervolume, knee size, and run-time cost of the validation approaches from the best runs of the grid search. The table shows that the combined use of LSSO validation of the outer held-out velidation and the inner selection set; While the combination of LSSO/LOSO slightly outperforms LSSO/LSSO in the balanced-accruacy score, the lower run-time and kneescore of LSSO/LSSO justifies this approach, furthermore, the high mutation rate of LSSO/LOSO combination further encourages the adoption of LSSO/LSSO
 
-\begin{table}[htbp]
+\begin{table*}[tbp]
       \centering
       \caption{Chosen NSGA-II setting of each validation scheme ($\mu=100$, $G=10$, seed 0, shrinkage LDA, 9
             subjects); the final search uses the LSSO/LOSO setting it accompanies. Score: held-out BA at the
@@ -319,11 +324,11 @@ basis for tuning; as discussed in Sec.~\ref{sec:dayeffect}, this accuracy rather
             Final (LOSO) & 0.7   & 0.5   & 78.4       & 20        & 0.75        & 242      \\
             \bottomrule
       \end{tabular}
-\end{table}
+\end{table*}
 \TODO{state the final $G$; consider $p_m=1/P$ for LSSO/LOSO as well, since its knees have
       about a third as many features for 0.4 points less accuracy}.
 
-\begin{figure}[htbp]
+\begin{figure*}[tbp]
       \centering
       \includegraphics[width=\linewidth]{../results/grid_search/figures/front_agreement_vs_final.png}
       \caption{Agreement of each scheme's Pareto front(s) with the final (LOSO) front of the same setting, one
@@ -332,9 +337,9 @@ basis for tuning; as discussed in Sec.~\ref{sec:dayeffect}, this accuracy rather
             0 is the value expected for random subsets and 1 means identical subsets. Right: the same for the knee
             subsets.}
       \label{fig:grid_agree}
-\end{figure}
+\end{figure*}
 
-\begin{figure}[htbp]
+\begin{figure*}[tbp]
       \centering
       \includegraphics[width=\linewidth]{../results/grid_search/figures/front_comparison_pop100_gen10_chosen_settings.png}
       \caption{Each scheme with its chosen setting ($\mu=100$, $G=10$; within and LSSO/LSSO: $p_c=0.5$, $p_m=1/P$;
@@ -342,7 +347,7 @@ basis for tuning; as discussed in Sec.~\ref{sec:dayeffect}, this accuracy rather
             over outer folds or subjects of the best subset with at most $k$ features; dashed lines are held-out
             accuracy. Right: share of front subsets containing each feature (25 most frequent).}
       \label{fig:grid_fronts}
-\end{figure}
+\end{figure*}
 
 \subsection{Agreement of Pareto-Fronts}\label{sec:pareto_front_agreement}
 Figures~\ref{fig:grid_agree} and~\ref{fig:grid_fronts} compare the features each scheme selects with those of the final LOSO search. Nested cross-subject validation schemes recover the same features as the final search. The median rank correlation of selection frequencies is 0.68 for LSSO/LOSO and 0.61 for LSSO/LSSO, and the median
@@ -362,7 +367,7 @@ The COG-BCI database records mental and cognitive workload in three sessions, we
 
 The first test applies subject-specific classifiers to other subject data, comparing the LDA weights obtained across subejcts via cosine similairy; this sereves as a subjects' transfer test. The second test evaluates the balanced accruacy of S1-S2, S2-S3 and S1-S3 classification on MATB and PVT with the assumption that use of session confounds would effective seperate sessions on both tasks across all session pairs. The third test evaluates the correlation of the tracking-error and prediction of classifiers on epochs within the same sesssion; this test that the selection of features relevant to learning across subjects would result in epochs of larger tracking error being assigned lower scores by the classifier. The last test evaluates S1-vsS3 classifier trained with MATB epochs on PVT and vice-versa, and then compars the weight vectors under the hypothesis that session-effects will result in similar weights and high cross-task transfer by the MATB and PVT classifiers. The first test is appleid to the wihtin-subject validation scheme alone, while the second to the fourth are applie to tboht wihtin-subject and nested schemes. In the nested-schemes, each fold's classifier and its knee subset are obtained from the selection subjects only, and every subject is tested once while held out. With all 52 features no search is involved, so LSSO/LOSO and LSSO/LSSO give identical numbers. Table~\ref{tab:dayeffect} summarises the results.
 
-\begin{table}[htbp]
+\begin{table*}[tbp]
       \centering\small
       \caption{Session effects under within- and cross-subject evaluation (9 subjects, shrinkage LDA, all 52
             features; values for the NSGA-II knee subsets in the text). BA: balanced accuracy; $p$: Wilcoxon
@@ -384,7 +389,7 @@ The first test applies subject-specific classifiers to other subject data, compa
             $\rho$(score, tracking error), in a session & $-0.01$ ($p=0.55$)                & $-0.01$ ($p=0.45$)               \\
             \bottomrule
       \end{tabular}
-\end{table}
+\end{table*}
 
 \paragraph{Within-Subject Validation Learns Subject-Specific Session Signature:} Within subject, any two sessions are
 separated at about 0.95, and the PVT as well as the MATB (Fig.~\ref{fig:day_within}a). On the MATB, S1--S3 is
@@ -406,7 +411,7 @@ classifier therefore detects the recording day, through a signature that is spec
 both tasks recorded that day. Within-subject accuracy can be used neither as a selection criterion nor as a result,
 which is why the within scheme was rejected (Sec.~\ref{sec:grid}).
 
-\begin{figure}[htbp]
+\begin{figure*}[tbp]
       \centering
       \includegraphics[width=\linewidth]{../results/day_confound/figures/day_pairs.png}
       \includegraphics[width=\linewidth]{../results/day_confound/figures/weight_cosine.png}
@@ -418,9 +423,9 @@ which is why the within scheme was rejected (Sec.~\ref{sec:grid}).
             other (left), and the cosine of its MATB and PVT weight vectors against different-subject pairs (chance)
             and the two halves of one task (ceiling) (right).}
       \label{fig:day_within}
-\end{figure}
+\end{figure*}
 
-\begin{figure}[htbp]
+\begin{figure*}[tbp]
       \centering
       \includegraphics[width=\linewidth]{../results/day_confound_cross/lsso_loso_pc0.7_pm0.5/figures/day_pairs.png}
       \includegraphics[width=\linewidth]{../results/day_confound_cross/lsso_loso_pc0.7_pm0.5/figures/cross_task.png}
@@ -430,7 +435,7 @@ which is why the within scheme was rejected (Sec.~\ref{sec:grid}).
             and tested on the other task of the held-out subject; dashes: the classifier trained on the test task
             itself (left). Cosine between the MATB and PVT classifiers of the same fold (right).}
       \label{fig:day_cross}
-\end{figure}
+\end{figure*}
 
 \paragraph{Cross-subject evaluation removes most, but not all, of the session effect:} Training on other subjects
 removes the person-specific part. MATB stays above chance (0.70, $p=0.004$; with the outer-fold knee 0.75 for
@@ -450,13 +455,47 @@ LSSO/LOSO knee; Appendix~\ref{app:s2}). The held-out MATB accuracy of the nested
 information in the features. We report it next to the PVT control and read the difference between the two as the
 task-specific part \TODO{confirm with more subjects: with 9 subjects the MATB--PVT difference is not significant}.
 
+\paragraph{Removing the shared session effect:} Two options were tested against the shared effect, with the same
+outer folds and search settings (Table~\ref{tab:dayrobust}). (i) \emph{PVT detrending}: in every split, the
+session-1-to-3 shift of the PVT features of the training subjects (mean over subjects of the difference of
+session means, unit length) is projected out of the MATB features of the training and test epochs; the PVT of
+held-out subjects is never used. (ii) \emph{Relative power only}: the 24 relative band powers without frontal
+$\gamma$, dropping absolute power and heart rate, which are more sensitive to day-to-day changes in recording
+conditions. Detrending removes the shared direction: MATB$\to$PVT transfer falls to chance (0.51) and the
+same-fold MATB--PVT cosine to about zero ($-0.04$). With all features, MATB S1--S3 remains above chance (0.67,
+$p=0.004$) and still beats the adjacent pairs ($p=0.004$), so most of the cross-subject MATB signal is not the
+PVT shift. The knee subset, however, falls from 0.75 to 0.61 ($p=0.07$): its gain over all features came largely
+from the shared effect. Relative power does not remove the shared effect (transfer 0.63, cosine 0.71) and weakens
+the MATB instead (0.59; knee 0.54, n.s.) while the PVT stays at 0.66, so the MATB-specific information lies mainly
+in absolute power. PVT detrending is therefore the cleaner control, and about 0.67 is the MATB-specific part of
+the S1--S3 separation \TODO{decide whether the main runs use \code{--pvt-detrend}; confirm with more subjects}.
+
+\begin{table*}[tbp]
+      \centering\small
+      \caption{Cross-subject session effect with the two day-robust options (LSSO/LOSO, $\mu=100$, $G=10$,
+            $p_c=0.7$, $p_m=0.5$, 9 subjects). Each cell: all features / NSGA-II outer-fold knee; $p$: Wilcoxon
+            signed-rank test over subjects against 0.5.}
+      \label{tab:dayrobust}
+      \begin{tabular}{@{}llll@{}}
+            \toprule
+            Measure                        & Baseline (52) & PVT detrend (52)       & Relative power (24)    \\
+            \midrule
+            MATB S1 vs.\ S3, held-out BA   & 0.70 / 0.75   & 0.67 / 0.61 ($p=0.07$) & 0.59 / 0.54 ($p=0.36$) \\
+            PVT S1 vs.\ S3, held-out BA    & 0.62 / 0.66   & 0.62 / 0.66            & 0.66 / 0.65            \\
+            MATB S1--S3 vs.\ adjacent, $p$ & 0.008 / 0.004 & 0.004 / 0.04           & 0.20 / 0.57            \\
+            MATB$\to$PVT transfer          & 0.64 / 0.68   & 0.51 / 0.51            & 0.63 / 0.58            \\
+            MATB--PVT cosine, same fold    & 0.38 / 0.45   & $-0.04$ / 0.23         & 0.71 / 0.53            \\
+            \bottomrule
+      \end{tabular}
+\end{table*}
+
 % \subsection{Preliminary analysis: within-subject accuracy is a day effect}
 % Table~\ref{tab:prelim} shows the analysis that motivated the cross-subject design. Within subject, sessions 1 and
 % 3 were classified almost perfectly with all 52 features, on the MATB \emph{and} on the PVT control. Across subjects
 % (LOSO, shrinkage LDA, all features), the MATB stayed above chance for every held-out subject while the PVT fell to
 % or below chance. Sec.~\ref{sec:dayeffect} repeats this analysis on 9 subjects in more detail.
 
-% \begin{table}[htbp]
+% \begin{table*}[tbp]
 %       \centering\small
 %       \caption{Balanced accuracy (session 1 vs.\ 3) with all 52 features and shrinkage LDA, before feature selection.
 %             LOSO columns give the accuracy on each held-out subject. \TODO{re-run and confirm; add within-subject values per task}}
@@ -472,21 +511,21 @@ task-specific part \TODO{confirm with more subjects: with 9 subjects the MATB--P
 %             PVT (control)        & $\approx0.97$  & 0.48                                       & 0.63 & 0.23 \\
 %             \bottomrule
 %       \end{tabular}
-% \end{table}
+% \end{table*}
 
 % \subsection{Pareto fronts and held-out accuracy}
 % \TODO{Fig.~\ref{fig:pareto}: describe the front, where the knee is, the gap between selection and held-out BA,
 %       and whether held-out BA beats the random subsets and the all-feature baseline.}
 
-% \begin{figure}[htbp]
+% \begin{figure*}[tbp]
 %       \centering
 %       \figbox{5cm}{results/nsga2/<lda run>/figures/pareto_front.pdf}
 %       \caption{Pareto front of the MATB-difficult run (shrinkage LDA, LOSO/LOSO). Lines: selection (inner-CV) and held-out
 %             (outer-CV) balanced accuracy per subset size; band: random subsets of the same size; dashed: all 52 features.}
 %       \label{fig:pareto}
-% \end{figure}
+% \end{figure*}
 
-% \begin{table}[htbp]
+% \begin{table*}[tbp]
 %       \centering\small
 %       \caption{Held-out balanced accuracy (outer LOSO, mean over held-out subjects) at the knee and at the best subset,
 %             for each configuration. $k$ = number of features. \TODO{fill from \code{cv} / \code{final} of each run}}
@@ -504,7 +543,7 @@ task-specific part \TODO{confirm with more subjects: with 9 subjects the MATB--P
 %             PVT       & SVM        & none     & \TODO{}  & \TODO{}    & \TODO{}       & \TODO{} \\
 %             \bottomrule
 %       \end{tabular}
-% \end{table}
+% \end{table*}
 
 % \subsection{Comparison of methods}
 % \paragraph{Classifiers.} \TODO{LDA vs.\ SVM: held-out BA at matched $k$, front shape, run time. Expectation: with 2
@@ -520,20 +559,20 @@ task-specific part \TODO{confirm with more subjects: with 9 subjects the MATB--P
 %       frontal theta / parietal alpha changes with practice \citep{gevins1997,klimesch1999}. Fig.~\ref{fig:conv}: hypervolume
 %       reaches a plateau after about $X$ generations.}
 
-% \begin{figure}[htbp]
+% \begin{figure*}[tbp]
 %       \centering
 %       \figbox{4.2cm}{results/nsga2/<lda run>/figures/feature_selection.pdf}
 %       \caption{Share of all Pareto solutions (outer folds + final run) containing each feature: absolute (left) and
 %             relative (middle) power by region and band, and the 12 most frequent features (right).}
 %       \label{fig:feat}
-% \end{figure}
+% \end{figure*}
 
-% \begin{figure}[htbp]
+% \begin{figure*}[tbp]
 %       \centering
 %       \figbox{3.6cm}{results/nsga2/<lda run>/figures/convergence.pdf}
 %       \caption{Normalised hypervolume per generation for each outer-fold search and the final search.}
 %       \label{fig:conv}
-% \end{figure}
+% \end{figure*}
 
 % =====================================================================
 
@@ -586,15 +625,22 @@ detectors, the RBF network and the validation protocol were implemented for this
       \item Download the data: \code{bash scripts/download_datasets.sh} (COG-BCI from Zenodo record 7413650).
       \item Run each configuration from the project root (results and figures go to \code{results/nsga2/<run name>/}):
 \end{enumerate}
-\begin{small}
+\begin{footnotesize}
       \begin{verbatim}
-uv run python experiments/run_nsga2.py --dataset cog_bci --task matb --conditions diff \
-    --sessions 1 3 --cv loso --inner-cv loso --classifier lda --outliers none
-#   repeat with  --outliers both  and with  --classifier svm
-uv run python experiments/run_nsga2.py --dataset cog_bci --task pvt \
-    --sessions 1 3 --cv loso --inner-cv loso --classifier lda --outliers none
+uv run python experiments/run_nsga2.py \
+  --dataset cog_bci --task matb \
+  --conditions diff --sessions 1 3 \
+  --cv loso --inner-cv loso \
+  --classifier lda --outliers none
+# repeat with --outliers both
+# and with --classifier svm
+uv run python experiments/run_nsga2.py \
+  --dataset cog_bci --task pvt \
+  --sessions 1 3 \
+  --cv loso --inner-cv loso \
+  --classifier lda --outliers none
 \end{verbatim}
-\end{small}
+\end{footnotesize}
 Each run folder contains \code{pareto_front_final.csv} (final front, with the held-out estimate
 \code{outer_cv_ba}), \code{pareto_front_outer_cv.csv} (per-fold fronts), \code{nsga2_results.json} (summary and baselines) and the figures
 used in Sec.~\ref{sec:results}.
@@ -610,7 +656,7 @@ used in Sec.~\ref{sec:results}.
 \appendix
 \section{Additional grid-search results}\label{app:grid}
 
-\begin{figure}[htbp]
+\begin{figure*}[tbp]
       \centering
       \includegraphics[width=0.92\linewidth]{../results/grid_search/figures/heatmap_pc_pm_within_final_lsso_loso_lsso_lsso.png}
       \caption{Balanced accuracy (\%) for every $p_c\times p_m$ setting (cells), population size (columns) and
@@ -620,17 +666,17 @@ used in Sec.~\ref{sec:results}.
             its own colour scale; the red box marks its best cell. Scored this way, $p_m=1/P$ is best for both
             nested schemes at $\mu=100$ (75.6\% and 75.4\%), because every subset size counts, not only the knee.}
       \label{fig:grid_heatmap_app}
-\end{figure}
+\end{figure*}
 
 \section{Additional session-effect results}\label{app:day}
 
-\begin{figure}[htbp]
+\begin{figure*}[tbp]
       \centering
       \includegraphics[width=\linewidth]{../results/day_confound/figures/transfer_boxplots.png}
       \caption{Transfer of within-subject classifiers (Sec.~\ref{sec:dayeffect}): each subject's S1-vs-S3
             classifier tested on the other subjects (box) and on its own held-out data (diamond).}
       \label{fig:transfer_app}
-\end{figure}
+\end{figure*}
 
 \section{Session 2 as an intermediate check}\label{app:s2}
 Session 2 lies one week of practice after session 1 and one week before session 3, and is never used for
@@ -653,7 +699,7 @@ $+0.54$ with the knee). The LSSO/LSSO knee gives $\rho=+0.89$ ($p=0.02$), but wi
 are defined. This is consistent with Sec.~\ref{sec:dayeffect}: cross-subject evaluation removes the all-or-nothing
 day pattern of the within-subject classifier, but the link to behaviour remains weak with 9 subjects.
 
-\begin{figure}[htbp]
+\begin{figure*}[tbp]
       \centering
       \includegraphics[width=\linewidth]{../results/session2/lda/figures/proficient_share.png}
       \includegraphics[width=\linewidth]{../results/session2/lda/figures/positions.png}
@@ -661,9 +707,9 @@ day pattern of the within-subject classifier, but the link to behaviour remains 
             subject for sessions 1--3 (sessions 1 and 3 on held-out halves). Bottom: neural vs.\ behavioural position of
             session 2 (0 = like session 1, 1 = like session 3; shaded: between the two).}
       \label{fig:s2_within}
-\end{figure}
+\end{figure*}
 
-\begin{figure}[htbp]
+\begin{figure*}[tbp]
       \centering
       \includegraphics[width=\linewidth]{../results/day_confound_cross/lsso_loso_pc0.7_pm0.5/figures/session2_shares.png}
       \includegraphics[width=\linewidth]{../results/day_confound_cross/lsso_loso_pc0.7_pm0.5/figures/session2_positions.png}
@@ -671,6 +717,6 @@ day pattern of the within-subject classifier, but the link to behaviour remains 
             the fold that holds it out; outer-fold knee from $\mu=100$, $G=10$, $p_c=0.7$, $p_m=0.5$). Panels as in
             Fig.~\ref{fig:s2_within}.}
       \label{fig:s2_cross}
-\end{figure}
+\end{figure*}
 
 \end{document}
