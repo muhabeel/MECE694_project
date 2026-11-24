@@ -230,6 +230,24 @@ uv run python experiments/day_confound_cross.py --workers 20 --inner-cv loso --o
 uv run python experiments/day_confound_cross.py --workers 20 --inner-cv lsso --inner-folds 3 --out results/day_confound_cross/lsso_lsso
 ```
 
+**Day effect per classifier.** `day_confound_cross.py --classifier lda|svm|mlp` uses that classifier in the
+NSGA-II fitness and in every check. Scores come from `decision_function`, or for the MLP from the log-odds
+of `predict_proba`. Any classifier gets a MATB/PVT **score correlation** (`cross_task_score_corr.csv`, the
+right panel of `cross_task.png`); the LDA weight cosine is LDA only. Then compare the runs:
+
+```bash
+uv run python experiments/day_confound_cross.py --classifier svm --inner-cv lsso --inner-folds 3 --pc 0.5 --pop 100 --gen 10 --out results/day_confound_cross/lsso_lsso_svm
+uv run python experiments/compare_classifier_day_effects.py --runs lda=results/day_confound_cross/lsso_lsso_lda svm=results/day_confound_cross/lsso_lsso_svm mlp=results/day_confound_cross/lsso_lsso_mlp
+```
+
+**Sparse logistic regression baseline.** `experiments/sparse_lr_baseline.py` runs L1-regularised logistic regression along a path of 40 regularisation strengths. It uses the same data, LSSO-5 outer folds and inner LSSO-3 as the LDA LSSO/LSSO NSGA-II run, so it gives a one-shot selected subset of every size. Each subset is scored twice on the held-out subjects: as the L1 model itself, and with shrinkage LDA refitted on the selected features, which compares the selectors only. The knee is picked with the NSGA-II rule, on the selection subjects. The comparison with NSGA-II goes to `results/sparse_lr/` (`summary.txt`, `sparse_lr_vs_nsga2.png`). It runs in a few minutes:
+
+```bash
+uv run python experiments/sparse_lr_baseline.py   # --nsga2-run DIR to compare with another NSGA-II run
+```
+
+The classifier comparison is written to `results/day_confound_cross/classifier_comparison/`: `table.csv`, `paired_tests.csv` (each classifier against the first) and `classifier_day_effects.png`. A classifier relies less on the day effect if its MATB S1–S3 accuracy stays up while the PVT accuracy and MATB→PVT transfer fall toward 0.5.
+
 **Findings so far (9 subjects; Methods, Sec. "Session effects", of `report/report.tex`):**
 - **Within subject, it's a person-specific day signature.**
   - Any two sessions separate at about 0.95, on the PVT as well as MATB.

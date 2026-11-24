@@ -211,11 +211,19 @@ we score all features, the 25 absolute, 25 relative and 2 physiological (ECG) fe
 subsets of every size $k$ with LOSO over all subjects; all features are also scored on the same outer folds as the
 search.
 
+\paragraph{Embedded-selection baseline.} As a one-shot alternative to the search, L1-regularised logistic
+regression sets many weights to exactly zero, so sweeping its inverse regularisation strength $C$ (40 values,
+$10^{-4}$--$10$, log-spaced) yields one subset of every size at almost no cost. The path is run on the same outer
+folds and inner LSSO-3 splits as NSGA-II. Each subset is scored on the held-out subjects twice: by the L1 model
+itself, and by shrinkage LDA refitted on the selected features, which isolates the selector because it is the
+NSGA-II fitness classifier. Its knee is chosen with the same rule, on the inner accuracy of the selection
+subjects.
+
 \paragraph{Control task.} The PVT is run through the identical pipeline as a control: if PVT sessions are
 separable across subjects as well as MATB sessions, the classifier detects the day (electrode placement,
 impedance, arousal) rather than proficiency.
 
-\subsection{Classifiers}
+\subsection{Classifiers}\label{sec:classifiers}
 We evaluate three classifiers, with the NSGA-II algorithm: Shrinkage LDA \citep{blankertz2011}, RBF-Kernel SVM \citep{cortes1995}, and an MLP. The Shrinkage LDA with Ledoit-Wolf shrunk covariance \citep{ledoit2004} is used over plain LDA as the covariance stays well conditioned with 52 correlated features and a few subjects producing significant accuracy values while plain LDA with the 52 features collapsed to chance level across subjects; this is shown in Figure~\ref{}\TODO{Plot image of LDA vs Shrinkage LDA}. The RBF-Kernel SVM uses a soft margin with $C=1$ and $\gamma=1/(P\,\mathrm{Var}(X))$ default where $X$ is the training feature matrix and P is the number of selected features adapting to the feature-subset size and avoiding the need to tune $\gamma$. The MLP used has one hidden layer of $10$ neural units trained with stochastic gradient descent, a learning rate of $0.05$, batch size of $64$, momentum of $0.9$, and an $L2$ penalization factor of $\alpha = 10^{-3}$ for 300 epochs. Classifier hyper-parameters are fixed inside the search to keep the fitness cheap and the selection unbiased. The performance metric is the balanced accuracy, the mean per-class recall, which is insensitive to class
 imbalance \citep{brodersen2010} where chance level is $0.5$:
 \[
@@ -325,8 +333,9 @@ basis for tuning; as discussed in Sec.~\ref{sec:dayeffect}, this accuracy rather
             \bottomrule
       \end{tabular}
 \end{table*}
-\TODO{state the final $G$; consider $p_m=1/P$ for LSSO/LOSO as well, since its knees have
-      about a third as many features for 0.4 points less accuracy}.
+The hypervolume was still rising at $G=10$, which was kept as a fixed budget for every comparison between
+settings, schemes, outlier tracks and classifiers. The final searches use LSSO/LSSO with $G=100$, by which the
+hypervolume has levelled off (Sec.~\ref{sec:final}).
 
 \begin{figure*}[tbp]
       \centering
@@ -506,12 +515,12 @@ so the tracks are compared pairwise (Table~\ref{tab:outliers}, Fig.~\ref{fig:out
       \label{tab:outliers}
       \begin{tabular}{@{}lccccc@{}}
             \toprule
-            Track             & Flagged (\%) & Knee size     & Held-out BA       & $\Delta$ vs.\ none & Hypervolume       \\
+            Track                   & Flagged (\%) & Knee size   & Held-out BA     & $\Delta$ vs.\ none & Hypervolume     \\
             \midrule
-            None              & 0.0          & $8.0\pm1.0$   & $0.732\pm0.021$   & ---                & $0.772\pm0.009$   \\
-            Mahalanobis, Beta & 1.95         & $7.8\pm1.6$   & $0.734\pm0.023$   & $+0.002$ (2/5)     & $0.775\pm0.008$   \\
-            Mahalanobis, $\chi^2_P$ & 1.75   & $8.6\pm1.3$   & $0.737\pm0.018$   & $+0.004$ (2/5)     & $0.775\pm0.007$   \\
-            $k$-NN, top 5\%   & 5.15         & $7.4\pm1.3$   & $0.734\pm0.028$   & $+0.001$ (2/5)     & $0.773\pm0.008$   \\
+            None                    & 0.0          & $8.0\pm1.0$ & $0.732\pm0.021$ & ---                & $0.772\pm0.009$ \\
+            Mahalanobis, Beta       & 1.95         & $7.8\pm1.6$ & $0.734\pm0.023$ & $+0.002$ (2/5)     & $0.775\pm0.008$ \\
+            Mahalanobis, $\chi^2_P$ & 1.75         & $8.6\pm1.3$ & $0.737\pm0.018$ & $+0.004$ (2/5)     & $0.775\pm0.007$ \\
+            $k$-NN, top 5\%         & 5.15         & $7.4\pm1.3$ & $0.734\pm0.028$ & $+0.001$ (2/5)     & $0.773\pm0.008$ \\
             \bottomrule
       \end{tabular}
 \end{table*}
@@ -532,6 +541,31 @@ less than the SD over seeds (0.02--0.03), and each detector beats no removal in 
 and hypervolume do not change either. Outlier removal from the training data therefore neither helps nor hurts
 cross-subject accuracy here. Only the LSSO/LSSO scheme was run, and 5 seeds are too few for a significance test
 (the smallest possible Wilcoxon $p$ is 0.0625) \TODO{decide which track the main runs use; repeat for LSSO/LOSO}.
+
+\paragraph{Why removal has no effect:} Two checks rule out the obvious explanations. First, the detectors remove
+little and nothing related to the class. They run within each subject--session without labels, and the
+Mahalanobis rules flag the same share of epochs in S1 and S3 (Beta: 1.9\% vs.\ 2.0\%, Wilcoxon $p=0.84$;
+$\chi^2_P$: 1.7\% vs.\ 1.8\%, $p=0.71$; the top-5\% rules are equal by construction). The two Mahalanobis rules flag
+nearly the same epochs (Jaccard index 0.90), but Mahalanobis and $k$-NN mostly flag different ones (0.17): of the
+486 epochs flagged by either, only 85 are flagged by both (Fig.~\ref{fig:d2_ok}). Mahalanobis flags the far tail of
+$d^2$, whereas $k$-NN also flags epochs at moderate $d^2$ that lie in sparse regions of the feature space.
+Second, the detectors do find real problems when they exist. When blink, muscle and flat-channel artifacts were
+added to a known random 5\% of the epochs of every subject--session (Appendix~\ref{app:outliers}), Mahalanobis
+found flat channels with an F1 score of 57--76\% and the peak-amplitude reference found strong muscle bursts with
+89\%. Blinks were barely found by any detector (F1 $\le20\%$), probably because the recordings already contain
+real blinks (no ICA cleaning), and $k$-NN became worse as the artifacts became stronger (muscle 15\%$\to$9\%, flat
+channels 63\%$\to$36\%): many similar corrupted epochs become each other's nearest neighbours and no longer look
+isolated (masking). The null effect of removal is therefore not a failure of the detectors: outliers in these data
+are rare and unrelated to the session.
+
+\begin{figure*}[tbp]
+      \centering
+      \includegraphics[width=0.6\linewidth]{../results/outliers/cog_bci/A_detection/d2_vs_Ok.png}
+      \caption{Mahalanobis distance against $k$-NN outlierness ($k=5$), both computed within each epoch's
+            subject--session (MATB, sessions 1 and 3, 9 subjects). Each dot is one epoch; colour: which detector
+            flags it (Mahalanobis with the Beta reference, $k$-NN top 5\%).}
+      \label{fig:d2_ok}
+\end{figure*}
 
 % \subsection{Preliminary analysis: within-subject accuracy is a day effect}
 % Table~\ref{tab:prelim} shows the analysis that motivated the cross-subject design. Within subject, sessions 1 and
@@ -557,66 +591,172 @@ cross-subject accuracy here. Only the LSSO/LSSO scheme was run, and 5 seeds are 
 %       \end{tabular}
 % \end{table*}
 
-% \subsection{Pareto fronts and held-out accuracy}
-% \TODO{Fig.~\ref{fig:pareto}: describe the front, where the knee is, the gap between selection and held-out BA,
-%       and whether held-out BA beats the random subsets and the all-feature baseline.}
+\subsection{Final search: held-out accuracy, convergence and selected features}\label{sec:final}
+The final searches use shrinkage LDA with the LSSO/LSSO setting of the grid search ($p_c=0.5$, $p_m=1/P$,
+$\mu=100$), run for $G=100$ generations with five seeds; the seed also sets the assignment of subjects to the five
+outer folds (Table~\ref{tab:final}). Over the seeds, the held-out balanced accuracy at the per-fold knee is
+$0.738\pm0.014$ with a median of 8 features (5--11 per fold), against $0.725$ for all 52 features on the same
+folds. The knee is better than all features in 4 of the 5 seeds, by $+0.014$ on average: a small subset loses
+nothing and gains a little. The spread between folds is much larger than between seeds (0.52--0.89 per fold),
+because each fold holds out only one or two people.
 
-% \begin{figure*}[tbp]
-%       \centering
-%       \figbox{5cm}{results/nsga2/<lda run>/figures/pareto_front.pdf}
-%       \caption{Pareto front of the MATB-difficult run (shrinkage LDA, LOSO/LOSO). Lines: selection (inner-CV) and held-out
-%             (outer-CV) balanced accuracy per subset size; band: random subsets of the same size; dashed: all 52 features.}
-%       \label{fig:pareto}
-% \end{figure*}
+\begin{table*}[tbp]
+      \centering\small
+      \caption{Final searches (shrinkage LDA, LSSO-5 outer / LSSO-3 inner, $p_c=0.5$, $p_m=1/P$, $\mu=100$, $G=100$,
+            MATB S1 vs.\ S3, 9 subjects). Held-out BA at the per-fold knee (chosen on the selection subjects) and of
+            all 52 features on the same folds, mean over the held-out subjects; HV: normalised hypervolume, mean over
+            the five fold searches, after 10 and 100 generations.}
+      \label{tab:final}
+      \begin{tabular}{@{}cccccc@{}}
+            \toprule
+            Seed & Fold knee sizes & Held-out BA, knee & Held-out BA, all 52 & Knee $-$ all 52 & HV, $G=10$ / $100$ \\
+            \midrule
+            0    & 10/8/9/6/7      & 0.756             & 0.733               & $+0.023$        & 0.783 / 0.796      \\
+            1    & 6/11/9/7/9      & 0.723             & 0.730               & $-0.008$        & 0.776 / 0.798      \\
+            2    & 8/6/7/9/5       & 0.750             & 0.745               & $+0.005$        & 0.768 / 0.791      \\
+            3    & 8/8/6/10/8      & 0.737             & 0.712               & $+0.026$        & 0.760 / 0.781      \\
+            4    & 10/7/7/9/8      & 0.726             & 0.704               & $+0.022$        & 0.773 / 0.798      \\
+            \midrule
+            Mean & median 8        & $0.738\pm0.014$   & $0.725\pm0.017$     & $+0.014$ (4/5)  & 0.772 / 0.793      \\
+            \bottomrule
+      \end{tabular}
+\end{table*}
 
-% \begin{table*}[tbp]
-%       \centering\small
-%       \caption{Held-out balanced accuracy (outer LOSO, mean over held-out subjects) at the knee and at the best subset,
-%             for each configuration. $k$ = number of features. \TODO{fill from \code{cv} / \code{final} of each run}}
-%       \label{tab:main}
-%       \begin{tabular}{@{}lllcccc@{}}
-%             \toprule
-%             Task      & Classifier & Outliers & knee $k$ & BA at knee & best BA ($k$) & all 52  \\
-%             \midrule
-%             MATB diff & LDA        & none     & \TODO{}  & \TODO{}    & \TODO{}       & \TODO{} \\
-%             MATB diff & LDA        & both     & \TODO{}  & \TODO{}    & \TODO{}       & \TODO{} \\
-%             MATB diff & SVM        & none     & \TODO{}  & \TODO{}    & \TODO{}       & \TODO{} \\
-%             MATB diff & SVM        & both     & \TODO{}  & \TODO{}    & \TODO{}       & \TODO{} \\
-%             \midrule
-%             PVT       & LDA        & none     & \TODO{}  & \TODO{}    & \TODO{}       & \TODO{} \\
-%             PVT       & SVM        & none     & \TODO{}  & \TODO{}    & \TODO{}       & \TODO{} \\
-%             \bottomrule
-%       \end{tabular}
-% \end{table*}
+\begin{figure*}[tbp]
+      \centering
+      \includegraphics[width=\linewidth]{../results/nsga2/classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+3_cv-lsso5_inner-lsso3_pop-100_gen-100_pc-0.5_pm-1overP_seed-0/figures/pareto_front.png}
+      \caption{Final search, seed 0. Left: held-out BA of each fold's best subset with at most $k$ features, mean over
+            the five outer folds (band: range over folds; hollow markers: sizes not found by every fold); dotted line:
+            median fold knee. Right: all 52 features on the same folds.}
+      \label{fig:final_front}
+\end{figure*}
 
-% \subsection{Comparison of methods}
-% \paragraph{Classifiers.} \TODO{LDA vs.\ SVM: held-out BA at matched $k$, front shape, run time. Expectation: with 2
-%       training subjects per fold the linear model generalises at least as well as the SVM.}
+\paragraph{Convergence.} The hypervolume rises quickly in the first 20 generations and then levels off
+(Fig.~\ref{fig:conv}); after generation 50 no seed gains more than 0.003. The longer search mostly improves the
+front on the selection subjects (hypervolume 0.772 at $G=10$ against 0.793 at $G=100$, mean over seeds) but not on
+the held-out subjects: with seed 0, the knee reaches 0.763 at $G=10$ and 0.756 at $G=100$. The extra search fits the
+selection subjects more closely without transferring to new people, so $G=10$ was a sufficient budget for the
+comparisons of Secs.~\ref{sec:grid_search_validation}--\ref{sec:outlier_results}.
 
-% \paragraph{Outlier rejection.} \TODO{Fraction of epochs flagged by each detector and their overlap (from the
-%       outlier report); effect on held-out BA.}
+\begin{figure*}[tbp]
+      \centering
+      \includegraphics[width=0.7\linewidth]{../results/nsga2/classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+3_cv-lsso5_inner-lsso3_pop-100_gen-100_pc-0.5_pm-1overP_seed-0/figures/convergence.png}
+      \caption{Normalised hypervolume per generation of the five outer-fold searches of the final search (seed 0).}
+      \label{fig:conv}
+\end{figure*}
 
-% \paragraph{Feature groups.} \TODO{Absolute vs.\ relative power vs.\ ECG baselines (from \code{baselines}).}
+\paragraph{Selected features.} The final all-subject search (LOSO fitness over the 9 subjects, $G=100$) gives the
+subset to deploy. Its knee has 7 features: absolute central $\delta$ and $\beta$, absolute temporal $\beta$,
+relative frontal $\beta$, temporal $\delta$, parietal $\gamma$ and occipital $\theta$. Its LOSO accuracy, 0.796, is a
+selection score and therefore optimistic; the held-out estimate of the procedure is the 0.738 above. Absolute
+temporal $\beta$ alone reaches 0.72 and appears in every subset of the front, followed by absolute central $\beta$
+(92\%), relative parietal $\gamma$ (77\%) and relative temporal $\delta$ (69\%); the heart-rate variability (RMSSD)
+is the only physiological feature, in 38\% (Fig.~\ref{fig:feat}). The same features dominate the outer-fold knees.
+Temporal $\beta$ and $\gamma$ are also where jaw and scalp muscle activity appears, so part of this signal may be
+muscular rather than cortical.
 
-% \subsection{Selected features and convergence}
-% \TODO{Fig.~\ref{fig:feat}: which regions and bands are selected most often across all Pareto solutions; relate to
-%       frontal theta / parietal alpha changes with practice \citep{gevins1997,klimesch1999}. Fig.~\ref{fig:conv}: hypervolume
-%       reaches a plateau after about $X$ generations.}
+\begin{figure*}[tbp]
+      \centering
+      \includegraphics[width=\linewidth]{../results/nsga2/classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+3_cv-final_pop-100_gen-100_pc-0.5_pm-1overP_seed-0/figures/feature_selection.png}
+      \caption{Final all-subject search: share of the 13 Pareto-optimal subsets that contain each feature, for absolute
+            (left) and relative (middle) band power by region and band, and the 12 most frequent features (right).}
+      \label{fig:feat}
+\end{figure*}
 
-% \begin{figure*}[tbp]
-%       \centering
-%       \figbox{4.2cm}{results/nsga2/<lda run>/figures/feature_selection.pdf}
-%       \caption{Share of all Pareto solutions (outer folds + final run) containing each feature: absolute (left) and
-%             relative (middle) power by region and band, and the 12 most frequent features (right).}
-%       \label{fig:feat}
-% \end{figure*}
+\paragraph{Baselines.} Scored with LOSO over all 9 subjects (not on the outer folds), the 25 absolute band powers
+reach 0.752, the 25 relative band powers 0.619 and the two ECG features 0.506 (chance), against 0.728 for all 52
+features. The information about the session therefore lies almost entirely in absolute power, the quantity most
+sensitive to day-to-day recording conditions (Sec.~\ref{sec:dayeffect}). Random subsets reach 0.60 with 3 features,
+0.66 with 9 and 0.74 with 36, so the NSGA-II knee (about 0.74--0.76 with 8--9 features) is about 8 points better
+than a random subset of its size.
 
-% \begin{figure*}[tbp]
-%       \centering
-%       \figbox{3.6cm}{results/nsga2/<lda run>/figures/convergence.pdf}
-%       \caption{Normalised hypervolume per generation for each outer-fold search and the final search.}
-%       \label{fig:conv}
-% \end{figure*}
+\subsection{Comparison of classifiers}\label{sec:clf_results}
+The three classifiers of Sec.~\ref{sec:classifiers} were each used as the NSGA-II fitness with the same setting
+($G=10$, seed 0) and the same outer folds (Table~\ref{tab:classifiers}). At the knee they are within 1.5 points of
+each other (LDA 0.763, SVM 0.768, MLP 0.753), which is well inside the 0.02--0.03 spread between seeds. With all 52
+features the MLP falls to 0.687: with 7 training subjects per fold, its 541 weights overfit the full feature set,
+while the knee subsets of 4--14 features suit it. The SVM chooses the largest knees (7--16 features). The linear
+LDA therefore loses nothing against the non-linear classifiers and was kept for the final searches.
+
+\begin{table*}[tbp]
+      \centering\small
+      \caption{Classifiers as NSGA-II fitness (LSSO/LSSO, $p_c=0.5$, $p_m=1/P$, $\mu=100$, $G=10$, seed 0). Top: held-out
+            BA at the per-fold knee and with all 52 features. Bottom: session-effect checks of
+            Sec.~\ref{sec:dayeffect} on the same folds, all features / outer-fold knee; margin = MATB BA minus
+            MATB$\to$PVT transfer. The MLP was not run for the session checks (cost).}
+      \label{tab:classifiers}
+      \begin{tabular}{@{}lccc@{}}
+            \toprule
+                                         & LDA           & RBF-SVM       & MLP         \\
+            \midrule
+            Held-out BA at the knee      & 0.763         & 0.768         & 0.753       \\
+            Fold knee sizes              & 9/10/10/6/8   & 16/8/11/7/10  & 14/9/7/4/10 \\
+            Held-out BA, all 52 features & 0.733         & 0.745         & 0.687       \\
+            \midrule
+            MATB S1 vs.\ S3              & 0.696 / 0.733 & 0.704 / 0.720 & ---         \\
+            PVT S1 vs.\ S3 (control)     & 0.621 / 0.628 & 0.664 / 0.658 & ---         \\
+            MATB$\to$PVT transfer        & 0.639 / 0.693 & 0.661 / 0.720 & ---         \\
+            Margin                       & 0.058 / 0.040 & 0.043 / 0.000 & ---         \\
+            \bottomrule
+      \end{tabular}
+\end{table*}
+
+\paragraph{Does a non-linear classifier reduce the session effect?} No. The session checks of
+Sec.~\ref{sec:dayeffect} were repeated with the SVM on the same folds (Table~\ref{tab:classifiers},
+Fig.~\ref{fig:clf_day}). The SVM separates the MATB sessions as well as LDA (0.70--0.72) but the PVT sessions
+better (0.66 against 0.62--0.63; with the knee subsets $p=0.04$ against chance), and its MATB classifier transfers
+more to the PVT (0.72 at the knee). At the knee the whole SVM accuracy on the MATB is matched by its transfer to the
+PVT (margin 0.00, against 0.04 for LDA). None of the paired differences between the two classifiers is significant
+with 9 subjects ($p\ge0.13$). The shared session effect is a property of the data rather than of the decision
+boundary: a more flexible classifier fits it at least as readily as LDA, and only removing it from the features,
+as the PVT detrending of Sec.~\ref{sec:dayeffect} does, reduces it.
+
+\begin{figure*}[tbp]
+      \centering
+      \includegraphics[width=\linewidth]{../results/day_confound_cross/classifier_comparison/classifier_day_effects.png}
+      \caption{Session effect by classifier (LSSO/LSSO outer folds, 9 subjects): held-out BA of MATB S1 vs.\ S3, of the
+            PVT control and of the MATB classifier tested on the PVT, with all features (left) and the outer-fold
+            knee subsets (right). Bars: mean; dots: held-out subjects.}
+      \label{fig:clf_day}
+\end{figure*}
+
+\subsection{NSGA-II versus sparse logistic regression}\label{sec:l1_results}
+On the same outer folds, the L1 path selects much smaller knees than NSGA-II (median 3 against 9 features) but
+these are no better than all 52 features (Table~\ref{tab:l1}, Fig.~\ref{fig:l1}). With LDA refitted on the L1
+features, the knee reaches 0.707, against 0.763 for the NSGA-II knee with the same classifier and 0.725 for all
+features; the L1 model itself reaches 0.719. L1 is better only for a single feature (0.711 against 0.671); from
+three features on, NSGA-II stays at 0.76 while L1 stays at 0.70--0.71. The L1 knee is also unstable: in one fold
+its inner accuracy was nearly flat along the path, and the knee rule kept 38 features. Both selectors rely on
+absolute temporal $\beta$, which is in every L1 knee and every NSGA-II knee. L1 adds features in an order fixed by a
+single penalised model, whereas NSGA-II evaluates subsets directly by their cross-subject accuracy and can combine
+features that are weak alone. With five folds and 9 subjects, however, the 5-point gap cannot be tested.
+
+\begin{table*}[tbp]
+      \centering\small
+      \caption{NSGA-II (LDA fitness, $G=10$, seed 0) against L1-regularised logistic regression on the same outer folds
+            (inner LSSO-3). Held-out BA, mean over the five folds of each fold's mean over its held-out subjects;
+            ``$k\le$'': each fold's best subset (by selection score) with at most $k$ features.}
+      \label{tab:l1}
+      \begin{tabular}{@{}lcccccc@{}}
+            \toprule
+            Selector               & Knee size (median) & BA at knee      & $k\le1$ & $k\le3$ & $k\le10$ \\
+            \midrule
+            NSGA-II (LDA)          & 9                  & $0.763\pm0.076$ & 0.671   & 0.763   & 0.764    \\
+            L1 selection + LDA     & 3                  & $0.707\pm0.060$ & 0.711   & 0.707   & 0.705    \\
+            L1 logistic regression & 3                  & $0.719\pm0.065$ & 0.711   & 0.714   & 0.704    \\
+            All 52 features (LDA)  & 52                 & 0.725           &         &         &          \\
+            \bottomrule
+      \end{tabular}
+\end{table*}
+
+\begin{figure*}[tbp]
+      \centering
+      \includegraphics[width=0.85\linewidth]{../results/sparse_lr/sparse_lr_vs_nsga2.png}
+      \caption{Held-out BA against the number of selected features for NSGA-II (LDA fitness), the L1 path with LDA
+            refitted on its features, and the L1 model itself (mean over the five outer folds). Diamonds: fold knees;
+            stars: mean knee; dashed: all 52 features.}
+      \label{fig:l1}
+\end{figure*}
 
 % =====================================================================
 
@@ -720,6 +860,42 @@ used in Sec.~\ref{sec:results}.
       \caption{Transfer of within-subject classifiers (Sec.~\ref{sec:dayeffect}): each subject's S1-vs-S3
             classifier tested on the other subjects (box) and on its own held-out data (diamond).}
       \label{fig:transfer_app}
+\end{figure*}
+
+\section{Additional outlier-detection results}\label{app:outliers}
+The detectors of Sec.~\ref{sec:outliers} were run on the MATB epochs of sessions 1 and 3 (9 subjects, 52 features),
+within each subject--session and without labels, together with a raw-signal reference that flags the 5\% of epochs
+with the largest peak amplitude. Fig.~\ref{fig:outlier_rates_app} shows how many epochs each detector flags and how
+much the detectors agree. To test whether they find artifacts at all, blink (frontal, $\sim$200\,ms), muscle
+(temporal, 20--40\,Hz, 0.8\,s) and flat-channel artifacts (channels attenuated to 1\%) were added at three
+strengths to a known random 5\% of the epochs of every subject--session, the features recomputed and the
+detectors rerun (Figs.~\ref{fig:injection_app} and~\ref{fig:injection_rp_app}).
+
+\begin{figure*}[tbp]
+      \centering
+      \includegraphics[width=0.54\linewidth]{../results/outliers/cog_bci/A_detection/flag_rates.png}\hfill
+      \includegraphics[width=0.42\linewidth]{../results/outliers/cog_bci/A_detection/agreement_jaccard.png}
+      \caption{Outlier detection on the real data. Left: share of epochs flagged per subject--session (dots) and
+            mean (bar) for each detector. Right: Jaccard agreement between detectors (shared flags divided by the
+            union).}
+      \label{fig:outlier_rates_app}
+\end{figure*}
+
+\begin{figure*}[tbp]
+      \centering
+      \includegraphics[width=\linewidth]{../results/outliers/cog_bci/B_injection/injection_detection.png}
+      \caption{F1 score of each detector on injected artifacts, per artifact type and strength. The dashed line
+            (5\%) is what a detector flagging epochs at random would score.}
+      \label{fig:injection_app}
+\end{figure*}
+
+\begin{figure*}[tbp]
+      \centering
+      \includegraphics[width=\linewidth]{../results/outliers/cog_bci/B_injection/injection_detection_recall_precision.png}
+      \caption{Recall (share of corrupted epochs found, top) and precision (share of flagged epochs that were
+            corrupted, bottom) behind Fig.~\ref{fig:injection_app}. The $k$-NN rule $O_k>1$ finds most corrupted
+            epochs only because it flags about 78\% of all epochs, so its precision stays at the injection rate.}
+      \label{fig:injection_rp_app}
 \end{figure*}
 
 \section{Session 2 as an intermediate check}\label{app:s2}

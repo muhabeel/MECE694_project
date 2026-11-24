@@ -321,6 +321,64 @@ def part_a(features, meta, amp, out):
 # --------------------------------------------------------------------------- #
 # B. Synthetic artifact injection
 # --------------------------------------------------------------------------- #
+ARTIFACT_LABELS = {"blink": "Eye blink (frontal)", "muscle": "Muscle burst (temporal)",
+                   "flat": "Flat channels"}
+
+
+def _bar_panels(axes, res, metric, detectors, show_values=True):
+    """One panel per artifact: x groups = severity, one bar per detector, metric in %."""
+    width = 0.8 / len(detectors)
+    for ax, artifact in zip(axes, ARTIFACTS):
+        sub = res[res.artifact == artifact]
+        unit = "ch" if artifact == "flat" else "SD"
+        for i, d in enumerate(detectors):
+            r = sub[sub.detector == d].set_index("severity").reindex(list(SEVERITIES))
+            x = np.arange(len(SEVERITIES)) + (i - (len(detectors) - 1) / 2) * width
+            v = (r[metric].fillna(0) * 100).to_numpy()
+            bars = ax.bar(x, v, width * 0.92, color=track_style(d)["color"], zorder=2)
+            if show_values:
+                for b, val in zip(bars, v):
+                    ax.text(b.get_x() + b.get_width() / 2, val + 1.2, f"{val:.0f}", ha="center",
+                            va="bottom", fontsize=5.5, color=INK2)
+        ax.axhline(100 * RATE, color=INK2, ls=(0, (4, 3)), lw=0.9, zorder=3)
+        ax.set_xticks(range(len(SEVERITIES)), [f"{s}\n({n} {unit})" for s, n in SEVERITIES.items()])
+        ax.set_ylim(0, 108)
+        ax.grid(axis="x", visible=False)
+        percent_axis(ax)
+        ax.set_title(ARTIFACT_LABELS.get(artifact, artifact), fontsize=8)
+
+
+def plot_injection(res, out):
+    """Bar charts of part B: F1 per artifact x severity x detector (injection_detection), and
+    recall / precision in two rows (injection_detection_recall_precision)."""
+    detectors = list(dict.fromkeys(res.detector))
+    handles = [band_handle(track_style(d)["color"], track_style(d)["label"], alpha=1.0) for d in detectors]
+    handles.append(line_handle(INK2, f"random flagging of {100 * RATE:.0f}% of epochs", ls=(0, (4, 3)), lw=0.9))
+    severity_text = ("Severity: blink / muscle (20-40 Hz) amplitude in multiples of the channel SD; flat = "
+                     "number of channels attenuated to 1%.")
+
+    fig, axes = plt.subplots(1, len(ARTIFACTS), figsize=(DOUBLE, 2.9), sharey=True)
+    _bar_panels(axes, res, "f1", detectors)
+    axes[0].set_ylabel("F1 score")
+    save_figure(finish(fig, "How well each detector finds injected artifacts (F1)",
+                       f"Artifacts added to a known random {100 * RATE:.0f}% of the epochs of every "
+                       "subject-session. F1 = 100% means the detector flags exactly the corrupted epochs; "
+                       f"about {100 * RATE:.0f}% means no better than random. " + severity_text,
+                       handles, ncol=3), out / "injection_detection")
+
+    fig, axes = plt.subplots(2, len(ARTIFACTS), figsize=(DOUBLE, 5.0), sharey=True)
+    _bar_panels(axes[0], res, "recall", detectors)
+    _bar_panels(axes[1], res, "precision", detectors)
+    axes[0, 0].set_ylabel("recall\n(share of corrupted\nepochs found)")
+    axes[1, 0].set_ylabel("precision\n(share of flagged epochs\nthat were corrupted)")
+    for ax in axes[1]:
+        ax.set_title("")
+    save_figure(finish(fig, "Recall and precision of the detectors on injected artifacts",
+                       "A detector needs both: high recall alone can mean it flags almost everything "
+                       "(precision then falls to the injection rate). " + severity_text,
+                       handles, ncol=3), out / "injection_detection_recall_precision")
+
+
 def part_b(raw, out):
     out.mkdir(parents=True, exist_ok=True)
     meta, truth = raw["meta"], raw["truth"]
@@ -339,30 +397,7 @@ def part_b(raw, out):
                          "f1": 2 * precision * recall / (precision + recall) if tp else 0.0})
     res = pd.DataFrame(rows)
     res.to_csv(out / "injection_detection.csv", index=False)
-
-    detectors = list(dict.fromkeys(res.detector))
-    fig, axes = plt.subplots(3, len(ARTIFACTS), figsize=(DOUBLE, 5.4), sharey=True, sharex=True)
-    for j, artifact in enumerate(ARTIFACTS):
-        for i, metric in enumerate(["recall", "precision", "f1"]):
-            ax = axes[i, j]
-            for d in detectors:
-                st = track_style(d)
-                r = res[(res.artifact == artifact) & (res.detector == d)].set_index("severity").loc[list(SEVERITIES)]
-                ax.plot(list(SEVERITIES), r[metric] * 100, color=st["color"], marker=st["marker"], ms=4, lw=1.4)
-            ax.set_ylim(-3, 103)
-            percent_axis(ax)
-            if i == 0:
-                ax.set_title(f"{artifact} artifact")
-            if j == 0:
-                ax.set_ylabel({"f1": "F1 score"}.get(metric, metric))
-            if i == 2:
-                ax.set_xlabel("severity")
-    handles = [line_handle(track_style(d)["color"], track_style(d)["label"], track_style(d)["marker"])
-               for d in detectors]
-    save_figure(finish(fig, "Detection of synthetic artifacts",
-                       f"Artifacts injected into a known random {100 * RATE:.0f}% of epochs per subject-session. "
-                       "Severity: blink / muscle amplitude in channel SDs, flat = number of channels.",
-                       handles, ncol=3), out / "injection_detection")
+    plot_injection(res, out)
     print("\n[B] F1 by detector, artifact and severity:\n"
           + res.pivot_table(index="detector", columns=["artifact", "severity"], values="f1").round(2).to_string())
     return res
@@ -599,9 +634,16 @@ def main():
     g.add_argument("--rel-power", action="store_true", help="relative band powers only, no frontal gamma")
     g.add_argument("--pvt-detrend", action="store_true",
                    help="project the training subjects' PVT session shift out of the MATB features")
+    ap.add_argument("--replot-b", action="store_true",
+                    help="only redraw part B's figures from <out>/B_injection/injection_detection.csv")
     args = ap.parse_args()
     if args.pm is not None and args.pm <= 0:
         args.pm = None
+    if args.replot_b:
+        b_dir = (args.out or OUT / args.dataset) / "B_injection"
+        plot_injection(pd.read_csv(b_dir / "injection_detection.csv"), b_dir)
+        print(f"redrawn -> {b_dir}")
+        return
     args.subjects = args.subjects or list(DATASET_SPECS[args.dataset]["subjects"])
     args.out = args.out or OUT / args.dataset
     parts, out, t0 = set(args.parts), args.out, time.time()

@@ -61,9 +61,9 @@ This is Deb's \textbf{crowded-comparison operator} $\prec_n$:
             \toprule
             Individual & Rank & Crowding \\
             \midrule
-            A & 1 & 0.2 \\
-            B & 2 & 5.0 \\
-            C & 1 & 0.9 \\
+            A          & 1    & 0.2      \\
+            B          & 2    & 5.0      \\
+            C          & 1    & 0.9      \\
             \bottomrule
       \end{tabular}
 \end{center}
@@ -79,12 +79,12 @@ they are the \textbf{criteria} used in \emph{both} of NSGA-II's selection stages
 \begin{center}
       \begin{tabular}{p{3.2cm}p{4.6cm}p{5.6cm}}
             \toprule
-            Stage & What it does & How rank \& crowding are used \\
+            Stage                                   & What it does                                                                           & How rank \& crowding are used \\
             \midrule
             1. Mating selection (binary tournament) & picks parents for crossover and mutation
-                  & comparison rule inside each tournament: lower rank wins, a tie goes to larger crowding \\
-            2. Survivor selection (environmental) & picks the $N$ individuals carried to the next generation
-                  & sorting rule for the combined pool of parents and offspring ($2N$) \\
+                                                    & comparison rule inside each tournament: lower rank wins, a tie goes to larger crowding                                 \\
+            2. Survivor selection (environmental)   & picks the $N$ individuals carried to the next generation
+                                                    & sorting rule for the combined pool of parents and offspring ($2N$)                                                     \\
             \bottomrule
       \end{tabular}
 \end{center}
@@ -178,10 +178,10 @@ survives each generation) and $\lambda$ is the number of \textbf{offspring} prod
 \begin{center}
       \begin{tabular}{lll}
             \toprule
-            Scheme & Survivors chosen from & Elitist? \\
+            Scheme          & Survivors chosen from                                            & Elitist?                 \\
             \midrule
             $(\mu+\lambda)$ & parents \textbf{plus} offspring ($\mu+\lambda$) $\to$ keep $\mu$ & yes, parents can survive \\
-            $(\mu,\lambda)$ & offspring \textbf{only} ($\lambda \ge \mu$) $\to$ keep $\mu$ & no, every parent dies \\
+            $(\mu,\lambda)$ & offspring \textbf{only} ($\lambda \ge \mu$) $\to$ keep $\mu$     & no, every parent dies    \\
             \bottomrule
       \end{tabular}
 \end{center}
@@ -289,12 +289,12 @@ flagged.
 \begin{center}
       \begin{tabular}{p{2.2cm}p{6.2cm}p{5cm}}
             \toprule
-            Term & What it is & Value \\
+            Term                    & What it is                                                                          & Value \\
             \midrule
             Centre $\boldsymbol\mu$ & the point distances are measured \textbf{from}: the sample mean of the
-                  $n$ feature vectors & a vector in $\mathbb R^{52}$ \\
-            Threshold $\tau$ & one number on the $d^2$ scale; an epoch is flagged if $d_i^2>\tau$
-                  & e.g.\ $\tau\approx64$ for $n=120$, the same for every epoch of the subject--session \\
+            $n$ feature vectors     & a vector in $\mathbb R^{52}$                                                                \\
+            Threshold $\tau$        & one number on the $d^2$ scale; an epoch is flagged if $d_i^2>\tau$
+                                    & e.g.\ $\tau\approx64$ for $n=120$, the same for every epoch of the subject--session         \\
             \bottomrule
       \end{tabular}
 \end{center}
@@ -329,7 +329,7 @@ $z$-scores:
       \item \textbf{``$\sim$'':} \emph{if} epoch $i$ were clean Gaussian data, $u_i$ would behave like a random
             value from this distribution.
       \item \textbf{Right side (no $i$):} the Beta depends only on $P$ and $n$, so it is \textbf{the same curve
-            for every epoch}. The $i$ only says the statement holds for each epoch.
+                  for every epoch}. The $i$ only says the statement holds for each epoch.
 \end{itemize}
 Nothing is sampled from the Beta. It is used once, to read off one number:
 \begin{enumerate}
@@ -351,7 +351,7 @@ role and $\tau$ in the role of 1.645.
 
 \subsection{The textbook \texorpdfstring{$\chi^2_P$}{chi-square} reference}
 \paragraph{What the symbol means.} $\chi^2_P$ is the \textbf{chi-square distribution with $P$ degrees of
-freedom}. It is the \textbf{standard (``textbook'') reference} for Mahalanobis outlier detection, the one found
+      freedom}. It is the \textbf{standard (``textbook'') reference} for Mahalanobis outlier detection, the one found
 in most statistics texts and software tutorials: flag a point if $d^2>\chi^2_{P,\,0.95}$, the chi-square's 95th
 percentile, about 69.8 for $P=52$.
 
@@ -414,10 +414,10 @@ $\chi^2$ rule flags \textbf{fewer} than 5\,\% of clean epochs (it is too lenient
             \toprule
             $n$ epochs & Beta threshold & $\chi^2_{52}$ threshold & clean epochs flagged by $\chi^2$ \\
             \midrule
-            120  & 64.1 & 69.8 & 0.8\,\% \\
-            200  & 66.5 & 69.8 & 2.4\,\% \\
-            450  & 68.4 & 69.8 & 3.8\,\% \\
-            1000 & 69.2 & 69.8 & 4.5\,\% \\
+            120        & 64.1           & 69.8                    & 0.8\,\%                          \\
+            200        & 66.5           & 69.8                    & 2.4\,\%                          \\
+            450        & 68.4           & 69.8                    & 3.8\,\%                          \\
+            1000       & 69.2           & 69.8                    & 4.5\,\%                          \\
             \bottomrule
       \end{tabular}
 \end{center}
@@ -439,17 +439,17 @@ All options run \textbf{per subject--session}, on the z-scored features, \textbf
 \begin{center}
       \begin{tabular}{p{3.3cm}p{7.2cm}p{3.6cm}}
             \toprule
-            Option & Rule & Used in \\
+            Option                     & Rule                                                                    & Used in \\
             \midrule
             \texttt{mahalanobis\_beta} & $d^2$ above the exact Beta 95th percentile (Sec.~\ref{sec:mahal}); the
-                  default & A, B, C \\
+            default                    & A, B, C                                                                           \\
             \texttt{mahalanobis\_chi2} & $d^2$ above the $\chi^2_{P,\,0.95}$ percentile, the textbook rule
-                  & A, B, C \\
-            \texttt{knn\_top5} & top 5\,\% of the $k$-NN outlierness $O_k$ ($k=5$), a quota & A, B, C \\
-            \texttt{knn\_gt1} & $O_k>1$, the textbook $k$-NN rule; flags about half of ordinary epochs & A, B
-                  (detection only) \\
-            \texttt{amplitude\_top5} & top 5\,\% of epochs by peak $|$amplitude$|$ of the raw EEG; a reference
-                  that uses no features & A, B \\
+                                       & A, B, C                                                                           \\
+            \texttt{knn\_top5}         & top 5\,\% of the $k$-NN outlierness $O_k$ ($k=5$), a quota              & A, B, C \\
+            \texttt{knn\_gt1}          & $O_k>1$, the textbook $k$-NN rule; flags about half of ordinary epochs  & A, B
+            (detection only)                                                                                               \\
+            \texttt{amplitude\_top5}   & top 5\,\% of epochs by peak $|$amplitude$|$ of the raw EEG; a reference
+            that uses no features      & A, B                                                                              \\
             \bottomrule
       \end{tabular}
 \end{center}
@@ -522,13 +522,13 @@ Two caveats. Part D is \textbf{within subject}, so it also measures the day effe
 \begin{center}
       \begin{tabular}{p{1cm}p{5.2cm}p{2.2cm}p{5.2cm}}
             \toprule
-            Part & Question & Ground truth? & Main output \\
+            Part & Question                                                  & Ground truth?  & Main output                           \\
             \midrule
-            A & How often, and how consistently, do the detectors flag? & no & flag rates, Jaccard, Cohen's $\kappa$ \\
-            B & Do they find real artifacts? & yes (injected) & precision, recall, F1 \\
-            C & Does removal change the search and its held-out accuracy? & --- & held-out BA at the knee, paired
-                  $\Delta$ to \texttt{none}, hypervolume \\
-            D & Is 2-D separability better with the knee subset? & --- & 2-D BA, Fisher ratio \\
+            A    & How often, and how consistently, do the detectors flag?   & no             & flag rates, Jaccard, Cohen's $\kappa$ \\
+            B    & Do they find real artifacts?                              & yes (injected) & precision, recall, F1                 \\
+            C    & Does removal change the search and its held-out accuracy? & ---            & held-out BA at the knee, paired
+            $\Delta$ to \texttt{none}, hypervolume                                                                                    \\
+            D    & Is 2-D separability better with the knee subset?          & ---            & 2-D BA, Fisher ratio                  \\
             \bottomrule
       \end{tabular}
 \end{center}
@@ -567,9 +567,9 @@ Fig.~\ref{fig:hv}) lie inside the shaded region and add no area.
       \begin{tikzpicture}[scale=1]
             % dominated region (staircase up to the reference point)
             \fill[blue!15] (1.5,6) -- (1.5,4.5) -- (2.2,4.5) -- (2.2,3.2) -- (3.5,3.2) -- (3.5,2.0)
-                  -- (5.5,2.0) -- (5.5,1.0) -- (8,1.0) -- (8,6) -- cycle;
+            -- (5.5,2.0) -- (5.5,1.0) -- (8,1.0) -- (8,6) -- cycle;
             \draw[blue!60, thick] (1.5,6) -- (1.5,4.5) -- (2.2,4.5) -- (2.2,3.2) -- (3.5,3.2) -- (3.5,2.0)
-                  -- (5.5,2.0) -- (5.5,1.0) -- (8,1.0);
+            -- (5.5,2.0) -- (5.5,1.0) -- (8,1.0);
             % axes
             \draw[->] (0,0) -- (8.6,0) node[below] {error $1-\BA$};
             \draw[->] (0,0) -- (0,6.6) node[left] {$|\bm m|$};
@@ -658,11 +658,11 @@ no unbiased accuracy, which is why the outer folds supply the estimate.
 \begin{center}
       \begin{tabular}{lll}
             \toprule
-            Mode     & Runs                & Knees                                        \\
+            Mode     & Runs               & Knees                                           \\
             \midrule
-            outer CV & one per outer fold  & one per fold $\to$ mean held-out BA, median $k$ \\
-            final    & 1 (all subjects)    & 1, the deployable subset                     \\
-            within   & one per subject     & none                                         \\
+            outer CV & one per outer fold & one per fold $\to$ mean held-out BA, median $k$ \\
+            final    & 1 (all subjects)   & 1, the deployable subset                        \\
+            within   & one per subject    & none                                            \\
             \bottomrule
       \end{tabular}
 \end{center}

@@ -8,6 +8,13 @@ PCA / KPCA / LDA (`utils/dimensionality.py`), the comparison script
 preprocessed to match MATB + 4 GSR/PPG features, within-subject half splits). Both
 experiment scripts take `--dataset neuroergonomics|smartphone_interaction`.
 
+**2026-11-24: classifier comparison under LSSO/LSSO (pc 0.5, pm 1/P, pop 100, gen 10):**
+- [ ] `run_nsga2.py --cv lsso --inner-cv lsso --inner-folds 3 --pc 0.5 --pop 100 --gen 10 --classifier lda|svm|mlp`: held-out BA at the per-fold knee per classifier.
+- [ ] `day_confound_cross.py --classifier lda|svm|mlp` (same settings, `--out results/day_confound_cross/lsso_lsso_<clf>`), then `compare_classifier_day_effects.py --runs lda=... svm=... mlp=...`. The question is whether SVM or MLP relies less on the shared session effect than LDA: lower PVT BA and MATB→PVT transfer at the same MATB BA.
+- Note: `day_confound_cross.py`'s default `--pc` is still 0.7. Pass `--pc 0.5` for the LSSO/LSSO setting.
+- **Done:** LDA vs SVM day effect (`classifier_comparison/`). The SVM does not reduce it: PVT BA 0.66 vs 0.62, MATB→PVT 0.72 vs 0.69 at the knee, margin 0 vs 0.04, nothing significant. MLP skipped (too slow).
+- **Done:** `sparse_lr_baseline.py`, NSGA-II vs L1 logistic regression (`results/sparse_lr/`). Held-out BA at the knee: NSGA-II 0.763 (median 9 features), L1 + LDA 0.707 and L1-LR 0.719 (median 3 features), all 52 features 0.725 (mean over folds). L1 knees are smaller but no better than all features; in one fold the L1 knee kept 38 features.
+
 **2026-11-19: options against the shared day effect (`--rel-power`, `--pvt-detrend`):**
 - **`--rel-power`:** 24 relative band powers, no frontal gamma, no absolute power, no ECG. Available in run_nsga2, grid_search and both day-confound scripts.
 - **`--pvt-detrend`:** per split, the PVT session-1-vs-3 **mean shift** of the training subjects is projected out of the MATB features. Available in run_nsga2, grid_search (cross-subject cv) and day_confound_cross.

@@ -23,7 +23,13 @@ C. Behaviour coupling (MATB). The fold's S1-vs-S3 classifier scores all of the h
    within each subject x session x MATB level. Skill predicts rho < 0.
 D. Cross-task. The fold's MATB S1-vs-S3 classifier is tested on the held-out subject's PVT
    S1/S3 epochs, and vice versa (knee masks: the training task's). If the MATB classifier
-   also separates the PVT days, its "proficiency" signal is a day signal.
+   also separates the PVT days, its "proficiency" signal is a day signal. Similarity of the
+   MATB and PVT classifiers of a fold: correlation of their scores on the same held-out
+   epochs (any classifier) and, for LDA, the cosine of their weight vectors.
+
+--classifier lda|svm|mlp|rbf (default lda) is used in the NSGA-II fitness and in every check;
+scores are decision_function (LDA, SVM) or the log-odds of predict_proba (MLP).
+experiments/compare_classifier_day_effects.py compares the runs of several classifiers.
 S2. Session 2 position (MATB). Share of the held-out subject's S1, S2, S3 epochs called
    proficient; skill predicts p1 < p2 < p3 and the S2 position following the subject's
    tracking improvement (positions and rho as in session2_check.py).
@@ -35,7 +41,8 @@ Outputs (results/day_confound_cross/):
   day_pairs.csv           task x feature set x pair x held-out subject: BA
   behaviour_coupling.csv  feature set x subject x session x level: Spearman rho(score, tracking error)
   cross_task.csv          feature set x subject x direction: BA (and the own-task held-out BA)
-  cross_task_cosine.csv   feature set x MATB fold x PVT fold: cosine of the LDA weights
+  cross_task_cosine.csv   feature set x MATB fold x PVT fold: cosine of the LDA weights (LDA only)
+  cross_task_score_corr.csv  feature set x MATB fold x PVT fold: correlation of the scores
   session2_per_level.csv, session2_per_subject.csv   shares, tracking errors, positions
   summary.txt
   figures/                day_pairs, behaviour_coupling, cross_task, session2_shares,
@@ -55,6 +62,7 @@ import argparse
 import multiprocessing as mp
 import sys
 import time
+import warnings
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -66,6 +74,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy.stats import wilcoxon
+from sklearn.exceptions import ConvergenceWarning
 
 from day_confound_check import (CATEGORICAL, DOUBLE, INK2, MUTED, PAIRS, SESSIONS, TASKS, _fisher_test,
                                 _wilcoxon, cosine, finish, line_handle, load_features, pair_label, pm_label, pm_value,
@@ -113,18 +122,34 @@ def day_dir(d, train_subjects):
     return _DIRS[key]
 
 
+_CLF = {"name": "lda"}        # classifier of every fit (set by run(); copied to the workers)
+
+
 def fit(d, subjects, mask):
-    """LDA on `subjects` of d; with --pvt-detrend on features projected off the day
-    direction of those subjects (kept on the classifier as _day_u, applied again at test)."""
+    """The chosen classifier (--classifier, its utils.classifiers defaults) on `subjects` of d;
+    with --pvt-detrend on features projected off the day direction of those subjects (kept on
+    the classifier as _day_u, applied again at test)."""
     rows = np.isin(d["subj"], subjects)
     u = day_dir(d, subjects)
-    clf = make_classifier("lda").fit(project_out(d["X"][rows], u)[:, mask], d["y"][rows])
+    with warnings.catch_warnings():         # MLP: max_iter is a fixed budget (as utils.classifiers.fit_predict)
+        warnings.simplefilter("ignore", ConvergenceWarning)
+        clf = make_classifier(_CLF["name"]).fit(project_out(d["X"][rows], u)[:, mask], d["y"][rows])
     clf._day_u = u
     return clf
 
 
 def transform(clf, X, mask):
     return project_out(X, getattr(clf, "_day_u", None))[:, mask]
+
+
+def score(clf, X):
+    """Continuous S1-vs-S3 score, positive = later session: decision_function where it exists
+    (LDA, SVM), else the log-odds of predict_proba (MLP)."""
+    if hasattr(clf, "decision_function"):
+        s = np.asarray(clf.decision_function(X), dtype=float)
+        return s if s.ndim == 1 else s[:, 1] - s[:, 0]          # RBF network: one output per class
+    p = np.clip(clf.predict_proba(X)[:, 1], 1e-6, 1 - 1e-6)
+    return np.log(p / (1 - p))
 
 
 def ba_on(clf, d, subjects, mask):
@@ -146,8 +171,9 @@ def inner_ba(d, selection, mask, inner_cv, inner_folds):
 _STATE = {}
 
 
-def _init(pairs, folds, nsga, inner_cv, inner_folds):
+def _init(pairs, folds, nsga, inner_cv, inner_folds, classifier="lda"):
     _STATE.update(pairs=pairs, folds=folds, nsga=nsga, inner_cv=inner_cv, inner_folds=inner_folds)
+    _CLF["name"] = classifier
 
 
 def _fold_search(job):
@@ -173,11 +199,11 @@ def fold_searches(pairs, folds, nsga, inner_cv, inner_folds, workers):
     t0, out = time.time(), []
     pool = None
     if n_procs == 1:
-        _init(pairs, folds, nsga, inner_cv, inner_folds)
+        _init(pairs, folds, nsga, inner_cv, inner_folds, _CLF["name"])
         it = map(_fold_search, jobs)
     else:
         pool = mp.get_context("spawn").Pool(n_procs, initializer=_init,
-                                            initargs=(pairs, folds, nsga, inner_cv, inner_folds))
+                                            initargs=(pairs, folds, nsga, inner_cv, inner_folds, _CLF["name"]))
         it = pool.imap_unordered(_fold_search, jobs, chunksize=1)
     try:
         for i, r in enumerate(it, 1):
@@ -225,7 +251,7 @@ def matb_scores(data, pairs, folds, knees, n):
             clf = fit(d13, selection, mask)
             rows = meta.subject.isin(held).to_numpy()
             out.append(meta.loc[rows, ["subject", "session", "condition", "tracking_error"]]
-                       .assign(feature_set=fs, fold=k, score=clf.decision_function(transform(clf, X[rows], mask))))
+                       .assign(feature_set=fs, fold=k, score=score(clf, transform(clf, X[rows], mask))))
     return pd.concat(out, ignore_index=True)
 
 
@@ -291,6 +317,29 @@ def fold_cosines(pairs, folds, knees, n):
     return pd.DataFrame(rows)
 
 
+def fold_score_corr(pairs, folds, knees, n):
+    """MATB-vs-PVT similarity for any classifier: Pearson correlation between the scores of the
+    MATB S1-vs-S3 classifier of fold a and the PVT classifier of fold b on the same epochs, the
+    S1/S3 MATB and PVT epochs of fold a's held-out subjects. Same fold (a = b) vs different folds
+    as for the LDA weight cosine; 0 = the two classifiers rank the epochs unrelatedly."""
+    pair, rows = (1, 3), []
+    for fs in FEATURE_SETS:
+        clf, mask = {}, {}
+        for t in TASKS:
+            for k, (selection, _) in enumerate(folds):
+                mask[t, k] = fold_mask(knees, t, pair, k, fs, n)
+                clf[t, k] = fit(pairs[t, pair], selection, mask[t, k])
+        for a, (_, held) in enumerate(folds):
+            X = np.vstack([pairs[t, pair]["X"][np.isin(pairs[t, pair]["subj"], held)] for t in TASKS])
+            s_m = score(clf["matb", a], transform(clf["matb", a], X, mask["matb", a]))
+            for b in range(len(folds)):
+                s_p = score(clf["pvt", b], transform(clf["pvt", b], X, mask["pvt", b]))
+                r = np.corrcoef(s_m, s_p)[0, 1] if s_m.std() > 0 and s_p.std() > 0 else np.nan
+                rows.append({"feature_set": fs, "kind": "same fold" if a == b else "different folds",
+                             "matb_fold": a, "pvt_fold": b, "score_corr": r})
+    return pd.DataFrame(rows)
+
+
 # --------------------------------------------------------------------------- #
 # Summary
 # --------------------------------------------------------------------------- #
@@ -299,7 +348,7 @@ def _vs_half(v):
     return float(wilcoxon(v - 0.5).pvalue) if len(v) >= 3 and not np.allclose(v, 0.5) else np.nan
 
 
-def summarise(pairs_df, coupling, cross, s2_level, s2_subject, fold_cos=None):
+def summarise(pairs_df, coupling, cross, s2_level, s2_subject, fold_cos=None, score_corr=None):
     lines = ["B. Held-out (cross-subject) BA per pair of sessions"]
     for (task, fs), d in pairs_df.groupby(["task", "feature_set"], sort=False):
         piv = d.pivot(index="subject", columns="pair", values="ba")
@@ -330,6 +379,11 @@ def summarise(pairs_df, coupling, cross, s2_level, s2_subject, fold_cos=None):
             same, diff = d[d.kind == "same fold"].cosine, d[d.kind == "different folds"].cosine
             lines.append(f"  {fs:24s} MATB-vs-PVT weight cosine: same fold {same.mean():.2f} "
                          f"(range {same.min():.2f} to {same.max():.2f}), different folds {diff.mean():.2f}")
+    if score_corr is not None:
+        for fs, d in score_corr.groupby("feature_set", sort=False):
+            same, diff = d[d.kind == "same fold"].score_corr, d[d.kind == "different folds"].score_corr
+            lines.append(f"  {fs:24s} MATB-vs-PVT score correlation: same fold {same.mean():.2f} "
+                         f"(range {same.min():.2f} to {same.max():.2f}), different folds {diff.mean():.2f}")
 
     lines.append("\nS2. Session 2 of the held-out subject (MATB, share of epochs called proficient)")
     for fs in FEATURE_SETS:
@@ -348,7 +402,11 @@ def summarise(pairs_df, coupling, cross, s2_level, s2_subject, fold_cos=None):
 # --------------------------------------------------------------------------- #
 # Figures
 # --------------------------------------------------------------------------- #
-def plot_cross_task(cross, fold_cos, path):
+def plot_cross_task(cross, fold_sim, path, column="score_corr", classifier="lda"):
+    """Left: cross-task BA. Right: MATB-vs-PVT similarity per fold pair, `column` of fold_sim
+    ('score_corr' for any classifier, 'cosine' for the LDA weights)."""
+    fold_cos = fold_sim.rename(columns={column: "cosine"})
+    sim_label = "cosine of LDA weights" if column == "cosine" else "correlation of classifier scores"
     fig, (ax, a2) = plt.subplots(1, 2, figsize=(DOUBLE, 2.8), gridspec_kw={"width_ratios": [1.4, 1]})
     rng = np.random.default_rng(0)
     groups = list(cross.groupby(["feature_set", "direction"], sort=False).groups)
@@ -376,14 +434,16 @@ def plot_cross_task(cross, fold_cos, path):
     a2.axhline(0, color=INK2, ls=(0, (4, 3)), lw=0.8)
     a2.set_xticks(range(len(FEATURE_SETS)), ["all features", "knee"], fontsize=7)
     a2.set_ylim(-1.05, 1.05)
-    a2.set_ylabel("cosine of LDA weights")
-    a2.set_title("MATB vs PVT classifier weights", fontsize=8)
+    a2.set_ylabel(sim_label)
+    a2.set_title("MATB vs PVT classifiers", fontsize=8)
     handles = [line_handle(CATEGORICAL[0], "held-out subject (left) / same fold (right)", "o", ls="none"),
                line_handle(MUTED, "different folds (right)", "o", ls="none"),
                line_handle(CATEGORICAL[1], "reference: classifier trained on task B itself", "_", ls="none")]
-    finish(fig, "Is the cross-subject S1-vs-S3 signal shared by MATB and the PVT?",
+    sim_text = ("cosine between the LDA weights" if column == "cosine" else
+                "correlation between the scores (on the same held-out epochs)")
+    finish(fig, f"Is the cross-subject S1-vs-S3 signal shared by MATB and the PVT? ({classifier.upper()})",
            "Left: bars = mean BA when the fold's classifier trained on task A (other subjects) is tested on the "
-           "held-out subject's task B; dots = held-out subjects. Right: cosine between the MATB and PVT "
+           f"held-out subject's task B; dots = held-out subjects. Right: {sim_text} of the MATB and PVT "
            "classifiers of the same fold. Transfer to the PVT (nothing to learn) means a day signal.",
            handles, ncol=2, legend_rows=2)
     save_figure(fig, path)
@@ -391,7 +451,8 @@ def plot_cross_task(cross, fold_cos, path):
 
 # --------------------------------------------------------------------------- #
 def run(subjects=None, workers=None, pop=100, gen=10, pc=0.7, n_folds=5, inner_cv="loso",
-        inner_folds=3, out=None, pm=None, rel_power=False, pvt_detrend=False):
+        inner_folds=3, out=None, pm=None, rel_power=False, pvt_detrend=False, classifier="lda"):
+    _CLF["name"] = classifier
     subjects = list(subjects or dl.cog_bci_subjects())
     out = Path(out or RESULTS_DIR)
     nsga = {"pop_size": pop, "n_gen": gen, "pc": pc, "pm": pm}
@@ -419,8 +480,9 @@ def run(subjects=None, workers=None, pop=100, gen=10, pc=0.7, n_folds=5, inner_c
     coupling = behaviour_coupling(scores)
     s2_level, s2_subject = session2(scores)
     cross = cross_task(pairs, folds, knees, n, pairs_df)
-    fold_cos = fold_cosines(pairs, folds, knees, n)
-    summary = summarise(pairs_df, coupling, cross, s2_level, s2_subject, fold_cos)
+    fold_cos = fold_cosines(pairs, folds, knees, n) if classifier == "lda" else None   # needs linear weights
+    score_corr = fold_score_corr(pairs, folds, knees, n)
+    summary = summarise(pairs_df, coupling, cross, s2_level, s2_subject, fold_cos, score_corr)
 
     out.mkdir(parents=True, exist_ok=True)
     knees.assign(features=knees["mask"].map(lambda m: " ".join(f for f, b in zip(names, m) if b))) \
@@ -428,11 +490,13 @@ def run(subjects=None, workers=None, pop=100, gen=10, pc=0.7, n_folds=5, inner_c
     pairs_df.to_csv(out / "day_pairs.csv", index=False)
     coupling.to_csv(out / "behaviour_coupling.csv", index=False)
     cross.to_csv(out / "cross_task.csv", index=False)
-    fold_cos.to_csv(out / "cross_task_cosine.csv", index=False)
+    if fold_cos is not None:
+        fold_cos.to_csv(out / "cross_task_cosine.csv", index=False)
+    score_corr.to_csv(out / "cross_task_score_corr.csv", index=False)
     s2_level.to_csv(out / "session2_per_level.csv", index=False)
     s2_subject.to_csv(out / "session2_per_subject.csv", index=False)
     inner = "LOSO" if inner_cv == "loso" else f"LSSO-{inner_folds}"
-    header = (f"subjects: {subjects}\nouter folds: LSSO-{n_folds} (seed 0), held out: " +
+    header = (f"classifier: {classifier}\nsubjects: {subjects}\nouter folds: LSSO-{n_folds} (seed 0), held out: " +
               "; ".join(" ".join(map(str, h)) for _, h in folds) +
               f"\nNSGA-II per fold: inner {inner}, pop {pop}, gen {gen}, pc {pc}, pm {pm_label(pm)}, seed 0, "
               f"knee tol {KNEE_TOL}\nfeatures: {'relative power only, no frontal gamma' if rel_power else 'all'} "
@@ -449,15 +513,18 @@ def run(subjects=None, workers=None, pop=100, gen=10, pc=0.7, n_folds=5, inner_c
                   subtitle="Correlation of the cross-subject S1-vs-S3 score of the held-out subject (positive = "
                            "proficient) with tracking error, within each subject x session x MATB level. "
                            "Skill predicts rho < 0.")
-    plot_cross_task(cross, fold_cos, fig_dir / "cross_task")
-    plot_shares(s2_subject, "lda", fig_dir / "session2_shares",
+    plot_cross_task(cross, score_corr, fig_dir / "cross_task", classifier=classifier)
+    if fold_cos is not None:
+        plot_cross_task(cross, fold_cos, fig_dir / "cross_task_cosine", column="cosine", classifier=classifier)
+    plot_shares(s2_subject, classifier, fig_dir / "session2_shares",
                 subtitle="Share of the held-out subject's epochs that the S1-vs-S3 classifier trained on the other "
                          "subjects calls proficient (S2 never trained on). Skill predicts S1 < S2 < S3.")
-    plot_positions(s2_subject, s2_level, "lda", fig_dir / "session2_positions")
+    plot_positions(s2_subject, s2_level, classifier, fig_dir / "session2_positions")
     print("\n" + header + summary)
     print(f"\nResults in {out} ({time.time() - t0:.0f}s)")
     return {"knees": knees, "pairs": pairs_df, "coupling": coupling, "cross_task": cross,
-            "session2_per_level": s2_level, "session2_per_subject": s2_subject, "cross_task_cosine": fold_cos}
+            "session2_per_level": s2_level, "session2_per_subject": s2_subject, "cross_task_cosine": fold_cos,
+            "cross_task_score_corr": score_corr}
 
 
 def main():
@@ -477,10 +544,13 @@ def main():
     ap.add_argument("--pvt-detrend", action="store_true",
                     help="project MATB features off the PVT session-1-vs-3 shift learned on each classifier's "
                          "training subjects")
+    ap.add_argument("--classifier", default="lda", choices=["lda", "svm", "mlp", "rbf"],
+                    help="classifier of the NSGA-II fitness and of every check (utils.classifiers defaults)")
     ap.add_argument("--out")
     args = ap.parse_args()
     run(args.subjects, args.workers, args.pop, args.gen, args.pc, args.n_folds, args.inner_cv,
-        args.inner_folds, args.out, pm=args.pm, rel_power=args.rel_power, pvt_detrend=args.pvt_detrend)
+        args.inner_folds, args.out, pm=args.pm, rel_power=args.rel_power, pvt_detrend=args.pvt_detrend,
+        classifier=args.classifier)
 
 
 if __name__ == "__main__":
