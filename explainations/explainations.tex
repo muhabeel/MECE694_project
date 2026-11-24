@@ -426,6 +426,114 @@ was not used to estimate $\boldsymbol\mu$ and $\boldsymbol\Sigma$, whose distanc
 distribution.
 
 % ============================================================================ %
+\section{Outlier-detection comparison (\texttt{compare\_outliers.py})}\label{sec:compare_outliers}
+
+\emph{Code:} \texttt{experiments/compare\_outliers.py}. The script compares outlier-detection options in four
+parts, A--D, each answering a different question. Outputs go to \texttt{results/outliers/<dataset>/<part>/}.
+Part C was ported to the cross-subject validation in commit \texttt{0a2c70d} (2026-11-23); the code of parts A, B
+and D is unchanged.
+
+\subsection{The detection options}
+All options run \textbf{per subject--session}, on the z-scored features, \textbf{without labels}
+(\texttt{OPTIONS} in the script).
+\begin{center}
+      \begin{tabular}{p{3.3cm}p{7.2cm}p{3.6cm}}
+            \toprule
+            Option & Rule & Used in \\
+            \midrule
+            \texttt{mahalanobis\_beta} & $d^2$ above the exact Beta 95th percentile (Sec.~\ref{sec:mahal}); the
+                  default & A, B, C \\
+            \texttt{mahalanobis\_chi2} & $d^2$ above the $\chi^2_{P,\,0.95}$ percentile, the textbook rule
+                  & A, B, C \\
+            \texttt{knn\_top5} & top 5\,\% of the $k$-NN outlierness $O_k$ ($k=5$), a quota & A, B, C \\
+            \texttt{knn\_gt1} & $O_k>1$, the textbook $k$-NN rule; flags about half of ordinary epochs & A, B
+                  (detection only) \\
+            \texttt{amplitude\_top5} & top 5\,\% of epochs by peak $|$amplitude$|$ of the raw EEG; a reference
+                  that uses no features & A, B \\
+            \bottomrule
+      \end{tabular}
+\end{center}
+In part C a fifth track, \texttt{none}, flags nothing and is the baseline the others are compared with.
+
+\subsection{Part A: detection statistics and agreement}
+\textbf{Question:} how many epochs does each option flag, and do the options flag the \emph{same} epochs?
+There is no ground truth here, so this part describes the detectors rather than judging them.
+\begin{itemize}
+      \item \textbf{Flag rates} overall, per condition (e.g.\ MATB easy / medium / difficult) and per
+            subject--session.
+      \item \textbf{Pairwise agreement} between options: epochs flagged by both, by only one, by neither, the
+            Jaccard index (both / either) and Cohen's $\kappa$ (agreement corrected for chance).
+      \item A scatter of $d^2$ against $O_k$, showing whether the two detectors' scores rank epochs similarly.
+\end{itemize}
+
+\subsection{Part B: synthetic artifact injection}
+\textbf{Question:} do the detectors find \emph{real} artifacts? Part B creates a ground truth by adding known
+artifacts to the raw EEG.
+\begin{itemize}
+      \item A random 5\,\% of each subject--session's epochs are chosen, the same epochs for every artifact type.
+      \item Three artifact types are added to those epochs:
+            \begin{itemize}
+                  \item \textbf{blink}: a $\sim$200\,ms Gaussian bump, largest at Fp1/Fp2 and decaying towards the
+                        back of the head;
+                  \item \textbf{muscle}: a 0.8\,s burst of 20--40\,Hz noise on the temporal channels;
+                  \item \textbf{flat}: some good channels attenuated to 1\,\% (signal loss).
+            \end{itemize}
+      \item Three severities: 2, 4 and 8 times each channel's standard deviation for blink and muscle, and 2, 4 and
+            8 channels for flat.
+      \item The features are recomputed from the modified EEG, every option is run, and its flags are compared
+            with the known injected epochs: \textbf{precision} (how many flagged epochs were injected),
+            \textbf{recall} (how many injected epochs were flagged) and F1.
+\end{itemize}
+
+\subsection{Part C: effect of outlier removal on NSGA-II}
+\textbf{Question:} does removing outliers change what the feature search finds, and how well it generalises?
+\begin{itemize}
+      \item For every track (\texttt{none}, \texttt{mahalanobis\_beta}, \texttt{mahalanobis\_chi2},
+            \texttt{knn\_top5}) and every seed, one full NSGA-II run is made with \texttt{run\_nsga2.run} and the
+            cross-subject validation (Sec.~\ref{sec:knee}): \texttt{--cv lsso} (default) or \texttt{loso} outer
+            folds with \texttt{--inner-cv loso|lsso} fitness, or \texttt{--cv final}.
+      \item Flagged epochs are removed from the \textbf{training rows only}. Held-out subjects keep every epoch, and
+            a given seed produces the same outer folds for every track. Differences between tracks are therefore
+            \textbf{paired}: same folds, same test epochs, only the training data differ.
+      \item Reported per track: held-out BA at the per-fold knee (knee chosen on the selection subjects), held-out
+            BA per subset size $k$, hypervolume (mean over folds), percentage flagged, and the paired difference to
+            \texttt{none}; mean $\pm$ SD over seeds.
+      \item Files: \texttt{runs.csv} (one row per track $\times$ seed), \texttt{knees.csv} (one row per track
+            $\times$ seed $\times$ fold), \texttt{ba\_by\_k.csv}, \texttt{summary.csv},
+            \texttt{outlier\_tracks.png}. The folder name records the settings, e.g.\
+            \texttt{C\_nsga2/lda\_cv-lsso\_inner-lsso\_pc0.5\_pm1P}.
+\end{itemize}
+
+\subsection{Part D: low-dimensional class separability}
+\textbf{Question:} do the selected features separate the classes better in a 2-D projection, and does outlier
+removal change that?
+\begin{itemize}
+      \item PCA, Kernel PCA and LDA are fitted on the cleaned \textbf{first half} of each subject's data and applied
+            to the \textbf{second half} (and vice versa).
+      \item They are fitted twice per track: on all features, and on each knee subset found in part C.
+      \item Separability is measured as the 2-D held-out balanced accuracy of a nearest-class-mean classifier and
+            as the Fisher ratio (between-class over within-class spread).
+\end{itemize}
+Two caveats. Part D is \textbf{within subject}, so it also measures the day effect
+(Sec.~\ref{sec:knee} and the session-effect analysis in the report). And since the port of part C, it receives
+\textbf{per-fold} knees but labels them only by seed, so each ``seed'' mixes the knees of all outer folds.
+
+\subsection{Summary}
+\begin{center}
+      \begin{tabular}{p{1cm}p{5.2cm}p{2.2cm}p{5.2cm}}
+            \toprule
+            Part & Question & Ground truth? & Main output \\
+            \midrule
+            A & How often, and how consistently, do the detectors flag? & no & flag rates, Jaccard, Cohen's $\kappa$ \\
+            B & Do they find real artifacts? & yes (injected) & precision, recall, F1 \\
+            C & Does removal change the search and its held-out accuracy? & --- & held-out BA at the knee, paired
+                  $\Delta$ to \texttt{none}, hypervolume \\
+            D & Is 2-D separability better with the knee subset? & --- & 2-D BA, Fisher ratio \\
+            \bottomrule
+      \end{tabular}
+\end{center}
+
+% ============================================================================ %
 \section{Hypervolume and convergence tracking}\label{sec:hv}
 
 \emph{Report sentence:} ``Convergence is tracked with the normalised hypervolume of the population with

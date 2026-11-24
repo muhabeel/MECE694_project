@@ -233,7 +233,7 @@ $\mu\in\{10,50,100\}$ were crossed ($G=10$ generations, seed 0), giving 36 setti
 \paragraph{Accuracy at the knee:} For the two nested schemes the score is the held-out balanced accuracy of the subset that would actually be kept, the knee. The knee is chosen per outer fold on the selection subjects alone, as the smallest subset within 0.01 of that fold's best inner-CV accuracy. Its accuracy on the fold's held-out
 subjects is then read once and averaged over the five folds. The held-out subjects therefore play no part in choosing the subset size, the held-out balanced accuracy at the knee for the two nested validation schemes are shown in Figure~\ref{fig:grid_heatmap}. For within-subject and final (LOSO) validation schemes without held-out subset, the balanced accuracy is computed on the test-split from the same selection set across inner-folds, the grid is therfore scored on by this accuracy averaged over all subset sizes of the fronts, this is also scored for the nested validation schems and is shown in the appendix (Figure~\ref{fig:grid_heatmap_app}) in the appendix.
 
-\subsection{Outlier detection}
+\subsection{Outlier detection}\label{sec:outliers}
 Artefact-laden epochs can distort a classifier trained on few subjects. Two detectors, the Mahalanobis distance
 and $k$-NN outlierness, are applied within each subject--session to the epochs' 52-dimensional feature vectors
 $\bx_i$, $i=1,\dots,n$, where $n$ is the number of epochs in that subject--session.\\
@@ -488,6 +488,50 @@ the S1--S3 separation \TODO{decide whether the main runs use \code{--pvt-detrend
             \bottomrule
       \end{tabular}
 \end{table*}
+
+\subsection{Effect of Outlier Detection on Performance}\label{sec:outlier_results}
+To test whether removing outlier epochs changes what NSGA-II finds, the search was repeated with each detector of
+Sec.~\ref{sec:outliers}: no removal, Mahalanobis distance with the Beta reference, Mahalanobis distance with the
+$\chi^2_P$ reference, and the top 5\% of $k$-NN outlierness. Every track used the LSSO/LSSO scheme with its
+grid-search setting ($p_c=0.5$, $p_m=1/P$, $G=10$ \TODO{confirm $\mu=100$ and 3 inner groups}), shrinkage LDA,
+MATB sessions 1 vs.\ 3 of 9 subjects (447 epochs per subject--session) and 5 seeds. Flagged epochs are removed from
+the training rows only, and for a given seed every track uses the same outer folds and the same held-out epochs,
+so the tracks are compared pairwise (Table~\ref{tab:outliers}, Fig.~\ref{fig:outliers}).
+
+\begin{table*}[tbp]
+      \centering\small
+      \caption{Outlier removal before NSGA-II (LSSO/LSSO, shrinkage LDA, 9 subjects; mean $\pm$ SD over 5 seeds).
+            Knee size and held-out BA at the per-fold knee; $\Delta$: paired difference in held-out BA to no
+            removal, with the number of seeds in which it is positive; hypervolume: mean over the outer folds.}
+      \label{tab:outliers}
+      \begin{tabular}{@{}lccccc@{}}
+            \toprule
+            Track             & Flagged (\%) & Knee size     & Held-out BA       & $\Delta$ vs.\ none & Hypervolume       \\
+            \midrule
+            None              & 0.0          & $8.0\pm1.0$   & $0.732\pm0.021$   & ---                & $0.772\pm0.009$   \\
+            Mahalanobis, Beta & 1.95         & $7.8\pm1.6$   & $0.734\pm0.023$   & $+0.002$ (2/5)     & $0.775\pm0.008$   \\
+            Mahalanobis, $\chi^2_P$ & 1.75   & $8.6\pm1.3$   & $0.737\pm0.018$   & $+0.004$ (2/5)     & $0.775\pm0.007$   \\
+            $k$-NN, top 5\%   & 5.15         & $7.4\pm1.3$   & $0.734\pm0.028$   & $+0.001$ (2/5)     & $0.773\pm0.008$   \\
+            \bottomrule
+      \end{tabular}
+\end{table*}
+
+\begin{figure*}[tbp]
+      \centering
+      \includegraphics[width=\linewidth]{../results/outliers/cog_bci/C_nsga2/lda_cv-lsso_inner-lsso_pc0.5_pm1P/outlier_tracks.png}
+      \caption{Outlier removal before NSGA-II (LSSO/LSSO, 5 seeds). Left: change in held-out BA per subset size
+            from removing outliers (track minus no removal; band: SD over seeds). Right: hypervolume (mean over the
+            outer folds) per seed (dots) and mean (bar).}
+      \label{fig:outliers}
+\end{figure*}
+
+The Mahalanobis detectors flag well below their nominal 5\% (1.95\% with the Beta reference, 1.75\% with
+$\chi^2_P$), and $\chi^2_P$ is the more lenient of the two, as expected (Sec.~\ref{sec:outliers}); $k$-NN flags about
+5\% by construction. Removing these epochs changes the held-out BA at the knee by only $+0.001$ to $+0.004$, far
+less than the SD over seeds (0.02--0.03), and each detector beats no removal in only 2 of the 5 seeds. Knee size
+and hypervolume do not change either. Outlier removal from the training data therefore neither helps nor hurts
+cross-subject accuracy here. Only the LSSO/LSSO scheme was run, and 5 seeds are too few for a significance test
+(the smallest possible Wilcoxon $p$ is 0.0625) \TODO{decide which track the main runs use; repeat for LSSO/LOSO}.
 
 % \subsection{Preliminary analysis: within-subject accuracy is a day effect}
 % Table~\ref{tab:prelim} shows the analysis that motivated the cross-subject design. Within subject, sessions 1 and
