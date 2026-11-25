@@ -16,6 +16,98 @@
 \tableofcontents
 
 % ============================================================================ %
+\section{Chromosomes, genes and initialisation}\label{sec:chromosome}
+
+\emph{Questions:} in binary-mask NSGA-II, is a chromosome the whole mask or one bit, and what is a gene? And how
+does the initialisation clause in the report differ from mutation and crossover? Code:
+\texttt{nsga2} and the operators in \texttt{utils/algorithms.py}.
+
+\subsection{The terms}
+\textbf{A chromosome is the whole binary mask}, one complete candidate solution. \textbf{A gene is one bit} of
+that mask: the switch for one feature.
+\begin{center}
+      \begin{tabular}{p{2.8cm}p{6.6cm}p{4.4cm}}
+            \toprule
+            GA term & In this feature selection & In the code \\
+            \midrule
+            Individual / chromosome & one full mask $\bm m\in\{0,1\}^P$, i.e.\ one feature subset
+                  & one \textbf{row} of \texttt{X} \\
+            Gene & one position $j$ of the mask: is feature $j$ in or out? & one entry \texttt{X[i, j]} \\
+            Locus & the gene's position $j$, i.e.\ which feature it controls & column index \texttt{j} \\
+            Allele & the value the gene takes: 1 = selected, 0 = left out & \texttt{True} / \texttt{False} \\
+            Population & $\mu$ chromosomes & \texttt{X}, shape $(\mu, P)$ \\
+            \bottomrule
+      \end{tabular}
+\end{center}
+With $P=52$ features and $\mu=100$, the population is a $100\times52$ Boolean matrix: 100 chromosomes, each made
+of 52 genes.
+
+\subsection{How the operators act on chromosomes and genes}
+\begin{itemize}
+      \item \textbf{Uniform crossover} works on \textbf{genes}: for a pair of parent chromosomes, each gene position
+            is swapped between them with probability 0.5 (\texttt{uniform\_crossover}). The children are new
+            chromosomes assembled from the parents' genes.
+      \item \textbf{Bit-flip mutation} works on \textbf{genes}: each gene independently flips its allele
+            ($0\leftrightarrow1$) with probability $p_m$, hence ``per-bit''. The default $1/P$ means about one
+            flipped gene per chromosome.
+      \item \textbf{Repair} turns on one random gene in any chromosome whose genes are all 0 (Sec.~\ref{sec:repair}).
+      \item \textbf{Selection and survival} (tournament, rank, crowding) work on \textbf{whole chromosomes},
+            because fitness belongs to a complete feature subset, not to a single bit.
+\end{itemize}
+
+\subsection{Genotype vs phenotype}
+The mask is the \textbf{genotype}: the encoding NSGA-II manipulates. The \textbf{phenotype} is what the mask
+produces: the selected feature subset and the classifier trained on it, whose fitness is
+$\mathbf f(\bm m)=\bigl(1-\mathrm{BA},\,|\bm m|\bigr)$. Fitness is evaluated on the phenotype, and the operators edit
+the genotype.
+
+\subsection{Initialisation: the report's clause}
+\emph{Report text:} ``an initial population in which each chromosome switches bits on with a probability drawn
+from $\mathcal U(0.05,0.5)$, so that all subset sizes are represented''. This is \textbf{initialisation}, done
+once in generation 0, before any crossover or mutation. It is a separate step from both:
+{\footnotesize\begin{verbatim}
+density = rng.uniform(*init_density, size=(pop_size, 1))   # one rho_i per chromosome
+X = repair_empty(rng.random((pop_size, n_bits)) < density, rng)
+\end{verbatim}}
+To build the first population from nothing, for each chromosome $i$:
+\begin{enumerate}
+      \item draw \textbf{one} probability $\rho_i\sim\mathcal U(0.05,0.5)$, that chromosome's own ``density'';
+      \item set each of its $P$ genes to 1 with probability $\rho_i$, and to 0 otherwise.
+\end{enumerate}
+Each chromosome is then expected to have about $\rho_i P$ genes on: from about 2.6 features ($\rho=0.05$) to about
+26 ($\rho=0.5$) for $P=52$. ``Switches bits on'' just means ``sets genes to 1 when creating the mask''; no existing
+mask is changed.
+
+\paragraph{Why a random density instead of a fixed 0.5.} If every gene were a fair coin ($\rho=0.5$ for all),
+every initial mask would have about $26\pm3.6$ features (binomial SD $\sqrt{52\cdot0.25}$), almost all between
+roughly 19 and 33, so there would be no small subsets at the start. The front needs one non-dominated mask for
+\textbf{every} subset size $k$, so NSGA-II would have to evolve its way down to small subsets from scratch.
+Giving each chromosome its own density spreads the initial population over sizes from about 3 to about 26,
+which is what ``so that all subset sizes are represented'' means.
+
+\subsection{Initialisation vs mutation vs crossover}
+\begin{center}
+      \begin{tabular}{p{2.2cm}p{3.7cm}p{3.7cm}p{3.7cm}}
+            \toprule
+            & Initialisation & Bit-flip mutation & Uniform crossover \\
+            \midrule
+            When & once, generation 0 & every generation, on each child & every generation, on each parent pair \\
+            Input & nothing & one existing chromosome & two parent chromosomes \\
+            Effect on genes & \textbf{sets} each gene to 1 with probability $\rho_i$, otherwise 0
+                  & \textbf{flips} each gene ($0\leftrightarrow1$) with probability $p_m$
+                  & \textbf{swaps} each gene between the parents with probability 0.5 \\
+            Probability & $\rho_i\sim\mathcal U(0.05,0.5)$, drawn per chromosome & fixed $p_m$ for all (default
+                  $1/P$) & 0.5 per gene, applied to a pair with probability $p_c$ \\
+            Purpose & spread the start over subset sizes & small random changes near a solution
+                  & combine the genes of good parents \\
+            \bottomrule
+      \end{tabular}
+\end{center}
+In the report, the clause that follows, ``binary tournament selection on (non-domination rank, crowding
+distance)'', is a separate list item: how parents are picked each generation (Sec.~\ref{sec:tournament}). The
+list reads as one breath because the items are separated by semicolons.
+
+% ============================================================================ %
 \section{Binary tournament selection on (rank, crowding distance)}\label{sec:tournament}
 
 \emph{Report sentence:} ``binary tournament selection on (non-domination rank, crowding distance)''. Code:

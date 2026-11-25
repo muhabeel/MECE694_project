@@ -148,115 +148,106 @@
 \section{Methods}\label{sec:methods}
 
 \subsection{Multi-objective feature selection with NSGA-II}\label{sec:nsga}
-NSGA-II aims to find a feature subset as a binary mask ($\bm\in\{0,1\}^{P}$)
-of the feature vector, which maximises balanced-accuracy on a train-test split $\BA(\bm;\Sigma)$,
-where $\Sigma$ is the train-test split (Sec.~\ref{sec:cv}), while minimising the mask cardinality ($|\bm|=\sum_j \mathds{1}_{m_j}$ )
-which is the number of features selected. NSGA-II combines the maximisation of the balanced-accuracy
-and the minimisation of mask cardinality into a single objective function, $\mathbf{f}(\bm)$, to be minimised
+In this work, NSGA-II aims to find a binary mask ($\bm\in\{0,1\}^{P}$) of the feature vctors--with 
+minimal mask cardinality ($|\bm|=\sum_j \mathds{1}_{m_j}$ )--which maximise balanced-accuracy 
+($\BA(\bm;\Sigma)$,  $\Sigma$ is the train-test split; see Sec.~\ref{sec:cv}). Therefore, NSGA-II 
+combines the two objectives into a single objective function, $\mathbf{f}(\bm)$, to be minimised
 \citep{deb2002}.
 \begin{equation}\label{eq:obj}
       \mathbf f(\bm)=\bigl(1-\BA(\bm;\Sigma),\;|\bm|\bigr),
 \end{equation}
-A mask $\bm$ dominates another mask $\bm'$ if it is no worse in both objectives and better in one. The
-NSGA-II implementation for this project uses: an initial population in which each chromosome switches bits
-on with a probability drawn from $\mathcal U(0.05,0.5)$, so that all subset sizes are represented; binary
-tournament selection on (non-domination rank, crowding distance); uniform crossover with probability $p_c$;
-bit-flip mutation with per-bit probability $p_m$ (both chosen per validation scheme by grid search; Secs.~\ref{sec:cv} and
-\ref{sec:grid}). Additionally, empty masks are repaired by switching on a random bit in the mask, and
-elitist $(\mu+\lambda)$ survival, with $\lambda=\mu$, on the de-duplicated union of parents and children allowing parents
-to compete with children and keeping good solutions until they are replaced with better or
-less crowded ones. Every distinct mask is evaluated once (cached) with parallel evaluations of
-masks at each step. A fixed generation budget of $G=10$ is used for all combinations of parameters
-in the grid search with the population budget ($\mu$) being part of the search space; each run produces a Pareto front,
-a non-dominated mask per subset-size/mask-cardinality $k$, and a knee is defined per-run as the
-smallest mask-cardinality with accuracy within 0.01 of the best mask on the front. Convergence is
-tracked with the normalised hypervolume \citep{zitzler1999} of the population with reference point
-$(1,P+1)$. All random steps use seed 0 \TODO{repeat with seeds 1--4 if time allows}.
+Employing binary tournament selection on no-domination rank, crowding distance: cross-over 
+probability ($p_c$), mutation probability ($p_m$) of genes; and population budhte ($\mu$) are 
+chosen per validation scheme using grid search (see Secs.~\ref{sec:cv}, \ref{sec:grid_search_validation}). Bits of 
+initial populations are switched with probability $p_i \sim U(0.05,0.5)$ so all subset sizes are 
+represented. The algorithm makes use of elitist survival ($\mu + \lambda, \lambda=\mu$) on the 
+de-deuplicated union of parents and children, while empty masks are revived by switching on a 
+random bit. A single-seed grid-search is adopted with a fixed generation budget ($G=10$) due to 
+limits on computation power. Each run prdoduces a pareto-front, a non-dominated mask per 
+mask-cardinality $k$, and a knee (smallest mask-cardinality within 1\% accuracy of the best mask 
+on pareto-front). Convergence is tracked with the normalised hypervolume\citep{zitzler1999} of the 
+population. \TODO{repeat with seeds 1--4 if time allows}.
 
 
 \subsection{Nested cross-subject validation}\label{sec:cv}
-EEG signals vary strongly across individuals under the same stimulus or task condition, and across sessions of
-the same task within an individual; as such, EEG decoding models are commonly trained per subject, using
-within-subject train-test and validation splits. However, selecting features by the accuracy of within-subject
-splits produces feature masks that are biased to specific subjects, may not generalise to other subjects, and can
-encode session-to-session variability, decoding which session the data come from rather than the variable of
-interest, the learning state. While several signal-processing techniques have been proposed to mitigate
-session-to-session variability, a common approach to mitigating bias towards specific subjects is
-leave-one-subject-out (LOSO) validation: with $S$ subjects it creates $S$ splits, each training on $S-1$ subjects
-and validating on the one left out, and averages the validation metric across the splits.
+The high cross-subject variance of EEG signals given similar behavioral response to  the same stimuli 
+or event drives the prevalence of  within-subject validation approach (attenuating wthin-subject 
+variance); this approach however potentially encodes subject-specific confounds of the event or 
+response of interest limiting generalisation of findings and comparison across subjects. While 
+several signal processing strategies have been proposed to mitigate across-subject variancce, the 
+adoption of leave-one-subject-out (LOSO) validation techniques have proved effective in deriving 
+models and features which are generalisable across subjects. 
 
-Because NSGA-II chooses feature subsets by their accuracy, the accuracy of the selected subsets is optimistic when
-it is measured on the same subjects that were used for selection (selection bias)
-\citep{ambroise2002,varma2006,cawley2010}. LOSO fitness over all subjects yields subsets that generalise across
-subjects, but every subject has then influenced which subsets were chosen, so none is left to estimate their
-accuracy without bias. We therefore nest the search inside an outer cross-validation: an inner loop in which
-NSGA-II selects feature subsets, and an outer loop in which the subsets on each Pareto front are evaluated on
-held-out subjects. After preprocessing, the subjects are split into outer folds of selection and held-out subjects,
-either leave-several-subjects-out (LSSO, five groups) or LOSO; LSSO keeps the number of NSGA-II runs small (one per
-outer fold) and tests every fold on several people.
-
-For each outer fold, one NSGA-II run selects feature subsets on
-the selection subjects only, with fitness $\BA(\bm;\Sigma^{\mathrm{in}}_k)$ averaged over the inner folds (LOSO, or
-LSSO with three groups); a new instance of the chosen classifier is trained for every inner fold. Each
-subset on the run's Pareto front is then retrained on all selection subjects and tested on the held-out subjects,
-which are never used for selection or training. The fold's knee (Sec.~\ref{sec:nsga}) is chosen on the inner score,
-and the reported accuracy is the mean held-out BA of the fold knees. The outer loop therefore estimates the
+To avoid the implicit selection-bias of the within-subject validation  approach 
+\citep{ambroise2002,varma2006,cawley2010}, LOSO validation is adopted in deriving reference  
+feature-subsets that generalizes across subjects. However, LOSO is still biased in that every 
+subject gets to influence the selection of features subset $S-2$ times (given $S$ subjects). We 
+therefore adopt a nested-validation approach with two nested loops: outer-lopp for evaluation of 
+pareto-front feature-subsets on held-out subjects, and an inner-loop for NSGA-II selection of 
+feature subsets in a selection subject set. The outer-loop employs multiple folds of 
+leave-several-subjsect-out (LSSO) validation to create the held-out and selection subject sets, 
+while inner-loop employs LSSO or LOSO decoupling the classifiers for each inner-loop run and those 
+of the outer-loop also. The knee's of outer-loop runs are chosen using their inner-loop scores, 
+reporting the mean heldout BA of the fold knees. The outer loop therefore estimates the
 performance of the whole procedure (``search, then keep $k$ features'') on unseen people, while the inner loop is
-only a selection criterion. The gap between the two quantifies the selection bias.
+only a selection criterion. So the held-out subjects therefore play no part in choosing the subset 
+size and the gap between the two quantifies the selection bias; the held-out balanced accuracy at 
+the knee for the two nested validation schemes are shown in Figure~\ref{fig:grid_heatmap}. 
 
-A final NSGA-II run uses LOSO over all subjects as fitness, without an outer loop. Its Pareto front and knee give
-the feature subset to deploy, but its accuracy is a selection score and therefore optimistic; it is the reference
-to which the outer/inner combinations of LSSO and LOSO, and within-subject validation, are compared. As baselines,
-we score all features, the 25 absolute, 25 relative and 2 physiological (ECG) features as groups, and 30 random
-subsets of every size $k$ with LOSO over all subjects; all features are also scored on the same outer folds as the
-search.
+For within-subject and final (LOSO) validation schemes without held-out subset, the balanced 
+accuracy is computed on the test-split from the same selection set across inner-folds, the grid is 
+therfore scored on by this accuracy averaged over all subset sizes of the fronts, this is also 
+scored for the nested validation schems and is shown in the appendix 
+(Figure~\ref{fig:grid_heatmap_app}) in the appendix.
 
-\paragraph{Embedded-selection baseline.} As a one-shot alternative to the search, L1-regularised logistic
-regression sets many weights to exactly zero, so sweeping its inverse regularisation strength $C$ (40 values,
-$10^{-4}$--$10$, log-spaced) yields one subset of every size at almost no cost. The path is run on the same outer
-folds and inner LSSO-3 splits as NSGA-II. Each subset is scored on the held-out subjects twice: by the L1 model
-itself, and by shrinkage LDA refitted on the selected features, which isolates the selector because it is the
-NSGA-II fitness classifier. Its knee is chosen with the same rule, on the inner accuracy of the selection
-subjects.
+Additional baselines scoring all features: the 25 absolute, 25 relative and 2 physiological 
+(ECG) features as groups, and 30 random subsets of every size $k$ with LOSO over all subjects; 
+are also scored on the same outer folds as the search during the reference LOSO run which rather 
+provides a selection score.
 
-\paragraph{Control task.} The PVT is run through the identical pipeline as a control: if PVT sessions are
-separable across subjects as well as MATB sessions, the classifier detects the day (electrode placement,
-impedance, arousal) rather than proficiency.
+\paragraph{Control task:} The PVT is run through the identical pipeline as a control to check for 
+session or day confounds being preedicted as opposed to proficiency in the MATB task: if PVT 
+sessions are separable across subjects as well as MATB sessions, the classifier detects the day 
+(electrode placement, impedance, arousal) rather than proficiency.
+
+\subsection{Embedded-selection baseline} 
+As a one-shot alternative to the search, L1-regularised logistic regression sets many weights to 
+exactly zero, so sweeping its inverse regularisation strength $C$ (40 values, $10^{-4}$--$10$, 
+log-spaced) yields one subset of every size at almost no cost. This is run with the adopted 
+nested-validaiton scheme. Each subset is scored on the held-out subjects twice: by the L1 model
+itself, and by shrinkage LDA refitted on the selected features, which isolates the selector 
+because it is the NSGA-II fitness classifier. Its knee is chosen with the same rule, on the inner 
+accuracy of the selection subjects.
 
 \subsection{Classifiers}\label{sec:classifiers}
-We evaluate three classifiers, with the NSGA-II algorithm: Shrinkage LDA \citep{blankertz2011}, RBF-Kernel SVM \citep{cortes1995}, and an MLP. The Shrinkage LDA with Ledoit-Wolf shrunk covariance \citep{ledoit2004} is used over plain LDA as the covariance stays well conditioned with 52 correlated features and a few subjects producing significant accuracy values while plain LDA with the 52 features collapsed to chance level across subjects; this is shown in Figure~\ref{}\TODO{Plot image of LDA vs Shrinkage LDA}. The RBF-Kernel SVM uses a soft margin with $C=1$ and $\gamma=1/(P\,\mathrm{Var}(X))$ default where $X$ is the training feature matrix and P is the number of selected features adapting to the feature-subset size and avoiding the need to tune $\gamma$. The MLP used has one hidden layer of $10$ neural units trained with stochastic gradient descent, a learning rate of $0.05$, batch size of $64$, momentum of $0.9$, and an $L2$ penalization factor of $\alpha = 10^{-3}$ for 300 epochs. Classifier hyper-parameters are fixed inside the search to keep the fitness cheap and the selection unbiased. The performance metric is the balanced accuracy, the mean per-class recall, which is insensitive to class
-imbalance \citep{brodersen2010} where chance level is $0.5$:
+We evaluate two classifiers with the NSGA-II algorithm and the nested validation scheme after 
+grid-search: Shrinkage LDA \citep{blankertz2011} and RBF-Kernel SVM \citep{cortes1995}. The Shrinkage 
+LDA with Ledoit-Wolf shrunk covariance \citep{ledoit2004} is used over plain LDA as the covariance 
+stays well conditioned with 52 correlated features and a few subjects producing significant 
+accuracy values while plain LDA with the 52 features collapsed to chance level across subjects; 
+this is shown in Figure~\ref{}\TODO{Plot image of LDA vs Shrinkage LDA}. The RBF-Kernel SVM uses 
+a soft margin with $C=1$ and $\gamma=1/(P\,\mathrm{Var}(X))$ default where $X$ is the training 
+feature matrix and P is the number of selected features adapting to the feature-subset size and 
+avoiding the need to tune $\gamma$. Classifier hyper-parameters are fixed inside the search to 
+keep the fitness cheap and the selection unbiased. The performance metric is the balanced accuracy, 
+the mean per-class recall, which is insensitive to class imbalance \citep{brodersen2010} where 
+chance level is $0.5$:
 \[
       \BA=\frac1C\sum_{c}M_{cc}/\sum_{c'}M_{cc'}
 \]
 where $c$ is the class index and $M$ the confusion matrix.
 
 
-\subsection{Grid search over NSGA-II parameters and validation scheme}\label{sec:grid}
-Before the main experiments, a grid search fixed the NSGA-II operators (Sec.~\ref{sec:nsga}) and the
-validation scheme used inside and around the search (Sec.~\ref{sec:cv}). Crossover probability
-$p_c\in\{0.3,0.5,0.7\}$, per-bit mutation probability $p_m\in\{1/P,0.3,0.5,0.7\}$ and population size
-$\mu\in\{10,50,100\}$ were crossed ($G=10$ generations, seed 0), giving 36 settings, each run under the four validation schemes: within-subnject, final (LOSO), LSSO/LOSO (outer/inner), LSSO/LSSO (outer/inner). The grid used shrinkage LDA, comparing settings by balanced accuracy, the final normalised hypervolume, and by run time.
-
-\paragraph{Accuracy at the knee:} For the two nested schemes the score is the held-out balanced accuracy of the subset that would actually be kept, the knee. The knee is chosen per outer fold on the selection subjects alone, as the smallest subset within 0.01 of that fold's best inner-CV accuracy. Its accuracy on the fold's held-out
-subjects is then read once and averaged over the five folds. The held-out subjects therefore play no part in choosing the subset size, the held-out balanced accuracy at the knee for the two nested validation schemes are shown in Figure~\ref{fig:grid_heatmap}. For within-subject and final (LOSO) validation schemes without held-out subset, the balanced accuracy is computed on the test-split from the same selection set across inner-folds, the grid is therfore scored on by this accuracy averaged over all subset sizes of the fronts, this is also scored for the nested validation schems and is shown in the appendix (Figure~\ref{fig:grid_heatmap_app}) in the appendix.
-
 \subsection{Outlier detection}\label{sec:outliers}
-Artefact-laden epochs can distort a classifier trained on few subjects. Two detectors, the Mahalanobis distance
-and $k$-NN outlierness, are applied within each subject--session to the epochs' 52-dimensional feature vectors
-$\bx_i$, $i=1,\dots,n$, where $n$ is the number of epochs in that subject--session.\\
+Artefact-laden epochs can distort a classifier trained on few subjects. Two unsupervised detectors are applied
+within each subject--session to the 52-dimensional feature vectors $\bx_i$, $i=1,\dots,n$ ($n$: epochs in that
+subject--session). Flagged epochs are removed from \emph{training} sets only; test sets keep every epoch.\\
 
-\noindent \textbf{Mahalanobis Distance:}\\
-Following \citet{mahalanobis1936}, each epoch's squared distance from the
-centre of the subject--session's epochs ($d^2_i$) is computed; epochs of a subject-session here
-refer to the $n$-samples of EEG/ECG features from 2s epochs of interest recorded in the same
-session (S1, S2, S3), with $\boldsymbol\mu$ and $\boldsymbol\Sigma$ the sample mean and covariance
-of the $n$ epochs. An epoch is flaggeed when $d^2_i$ exceeds a threshold $\tau$: the 95th
-percentile of the distances expected if all $n$ epochs were clean Gaussian data. Because
-$\boldsymbol\mu$ and $\boldsymbol\Sigma$ are estimated from the same $n$ epochs, every clean
-epoch's rescaled distance follows the same reference distribution \citep{wilks1963}. Each
-epoch's distance, the Beta reference distribution, and the threshold $\tau$ are defined as
-follows:
+\noindent\textbf{Mahalanobis distance:} the squared distance of each epoch from the sample mean
+$\boldsymbol\mu$, scaled by the sample covariance $\boldsymbol\Sigma$, of its subject--session
+\citep{mahalanobis1936}. Because $\boldsymbol\mu$ and $\boldsymbol\Sigma$ are estimated from the same $n$
+epochs, the rescaled distance of a clean Gaussian epoch follows a Beta distribution exactly \citep{wilks1963},
+and an epoch is flagged when $d_i^2>\tau$:
 \begin{equation}\label{eq:mahal}
       d_i^2=(\bx_i-\boldsymbol\mu)^\top\boldsymbol\Sigma^{-1}(\bx_i-\boldsymbol\mu),
 \end{equation}
@@ -266,28 +257,28 @@ follows:
 \begin{equation}\label{eq:tau}
       \tau=\frac{(n-1)^2}{n}\,q_{0.95},
 \end{equation}
-$q_{0.95}$ is the 95th percentile of the Beta distribution in Eq.~\eqref{eq:beta}. The reference
-usually used for Mahalanobis outlier detection is instead the chi-square distribution with $P$
-degrees of freedom, $\chi^2_P$; it assumes a known mean and covariance and under-flags (is
-too lenient) when $P$ is not small relative to $n$.\\
+where $q_{0.95}$ is the 95th percentile of Eq.~\eqref{eq:beta}. The usual reference, the chi-square
+distribution $\chi^2_P$, assumes a known mean and covariance and under-flags when $P$ is not small relative to
+$n$; it is kept as a comparison track.\\
 
-\noindent \textbf{$k$-NN outlierness:}\\
-With $D_k(\bx_i)$ as the mean distance from epoch $i$ to its $k=5$ nearest
-neighbours $N_k(i)$, the outlierness is computed as the local density ratio $O_k(\bx_i)$.
-Following the local-outlier-factor (LOF) approach \citep{breunig2000}; the top 5\% of epochs
-are flagged as outliers.
+\noindent\textbf{$k$-NN outlierness:} the mean distance $D_k(\bx_i)$ from an epoch to its $k=5$ nearest
+neighbours $N_k(i)$, relative to that of its neighbours, a simplified local outlier factor \citep{breunig2000}:
 \begin{equation}\label{eq:knn}
-      O_k(\bx_i)=\frac{D_k(\bx_i)}{\tfrac1k\sum_{j\in N_k(i)}D_k(\bx_j)},
+      O_k(\bx_i)=\frac{D_k(\bx_i)}{\tfrac1k\sum_{j\in N_k(i)}D_k(\bx_j)}.
 \end{equation}
+The 5\% of epochs with the largest $O_k$ are flagged.\\
 
-\noindent Optionally, both mahalanobis distance and $k$-NN outlierness can be combined in the detection
-and removal of outlers. However, we note that flagged epochs are removed from \emph{training}
-sets only; test sets keep every epoch, so the reported accuracy covers all data a deployed
-system would see.
+\noindent\textbf{Evaluation:} the detectors are tested in three steps. (i)~\emph{Real data}: the share of epochs
+each detector flags and the agreement between detectors (Jaccard index), against a raw-signal reference that
+flags the 5\% of epochs with the largest peak amplitude. (ii)~\emph{Artifact injection}: blink (frontal,
+$\sim$200\,ms), muscle (temporal, 20--40\,Hz, 0.8\,s) and flat-channel artifacts are added at three strengths
+to a known random 5\% of the epochs of every subject--session, the features recomputed, and each detector scored
+by F1 against the corrupted epochs. (iii)~\emph{Effect on selection}: NSGA-II is rerun with each detector's
+flags removed from training and compared with no removal on the same folds (Sec.~\ref{sec:outlier_results}).
 
 
 % =====================================================================
-\section{Results}\label{sec:results}
+\section{Experiments and Results}\label{sec:results}
 
 \subsection{Grid Search and Validation Schemes}\label{sec:grid_search_validation}
 \begin{figure*}[tbp]
@@ -418,7 +409,7 @@ transfer is 0.88 and the cosines 0.36 vs.\ 0.04. The classifier score does not f
 session ($\rho=-0.01$, $p=0.55$; knee $p=0.45$). The within-subject
 classifier therefore detects the recording day, through a signature that is specific to each person and shared by
 both tasks recorded that day. Within-subject accuracy can be used neither as a selection criterion nor as a result,
-which is why the within scheme was rejected (Sec.~\ref{sec:grid}).
+which is why the within scheme was rejected (Sec.~\ref{sec:grid_search_validation}).
 
 \begin{figure*}[tbp]
       \centering
