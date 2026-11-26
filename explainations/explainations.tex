@@ -412,6 +412,38 @@ feature vector x_i: 52 numbers                     <- what Mahalanobis sees
 So $\mathbf x_i$ is epoch $i$'s features, $d_i^2$ is epoch $i$'s distance from the centre, and a flag removes
 the \textbf{whole epoch} $i$ from training.
 
+\paragraph{One block per subject--session: $\boldsymbol\mu$ is shared, $i$ restarts.} The detector sees one
+block at a time, the $n\times52$ feature matrix of one subject in one session (e.g.\ subject 3, session 1,
+$n\approx447$); $d^2$ values below are illustrative:
+\begin{center}
+      \begin{tabular}{clcc}
+            \toprule
+            $i$         & epoch               & $\mathbf x_i$ (52 numbers)                       & $d_i^2$ \\
+            \midrule
+            1           & first 2-s window    & $[\theta_{Fz},\alpha_{Pz},\dots,\mathrm{HR},\mathrm{HRV}]$ & 48.1    \\
+            2           & second 2-s window   & $[\dots]$                                        & 61.7    \\
+            $\vdots$    & $\vdots$            & $\vdots$                                         & $\vdots$ \\
+            $n\approx447$ & last 2-s window   & $[\dots]$                                        & 55.0    \\
+            \bottomrule
+      \end{tabular}
+\end{center}
+\begin{itemize}
+      \item $i$ picks a \textbf{row} (an epoch); $j=1,\dots,52$ would pick a \textbf{column} (a feature). The
+            equations need no $j$ because $\mathbf x_i$ already holds all 52 features.
+      \item $\boldsymbol\mu$ is the \textbf{column-wise mean over the $n$ rows} (\texttt{X.mean(axis=0)},
+            \texttt{utils/preprocessing.py:138}): one 52-vector, the ``average epoch'' of the block.
+            $\boldsymbol\Sigma$ is the $52\times52$ covariance over the same rows. Both are computed
+            \textbf{once per block} and shared by every $i$: not per time sample, and not per epoch.
+      \item \texttt{detect\_outliers} (\texttt{utils/data\_preparation.py:46}) groups the rows by (subject,
+            session), so $i$ \textbf{restarts in every block}. Epoch $i=5$ of subject 3, session 1 and epoch
+            $i=5$ of subject 7, session 3 are different epochs, each measured against its own
+            $\boldsymbol\mu$ and $\boldsymbol\Sigma$.
+      \item A block pools that session's easy, medium and difficult epochs, so $\boldsymbol\mu$ is the session's
+            overall average, not a per-condition one (the detector never sees labels).
+      \item In code, \texttt{d2[i]} in \texttt{mahalanobis\_distance(X)} belongs to row \texttt{X[i]} (0-based
+            there, 1-based in the maths).
+\end{itemize}
+
 \paragraph{Why the Beta statement has an $i$, and why nothing is drawn.} Read
 $\tfrac{n}{(n-1)^2}d_i^2\sim\mathrm{Beta}\bigl(\tfrac P2,\tfrac{n-P-1}2\bigr)$ like ``$z_i\sim N(0,1)$'' for
 $z$-scores:

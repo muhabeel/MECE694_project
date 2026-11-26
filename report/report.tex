@@ -239,15 +239,15 @@ where $c$ is the class index and $M$ the confusion matrix.
 
 
 \subsection{Outlier detection}\label{sec:outliers}
-Artefact-laden epochs can distort a classifier trained on few subjects. Two unsupervised detectors are applied
-within each subject--session to the 52-dimensional feature vectors $\bx_i$, $i=1,\dots,n$ ($n$: epochs in that
-subject--session). Flagged epochs are removed from \emph{training} sets only; test sets keep every epoch.\\
+Artefact-laden epochs can distort a classifier trained on few subjects. We apply two unsupervised 
+detectors within each subject--session to the 52-dimensional feature vectors of each epoch 
+$\bx_i \in \mathcal{R}^{52}$, removing flagged epochs from \emph{training} sets only.\\
 
-\noindent\textbf{Mahalanobis distance:} the squared distance of each epoch from the sample mean
-$\boldsymbol\mu$, scaled by the sample covariance $\boldsymbol\Sigma$, of its subject--session
-\citep{mahalanobis1936}. Because $\boldsymbol\mu$ and $\boldsymbol\Sigma$ are estimated from the same $n$
-epochs, the rescaled distance of a clean Gaussian epoch follows a Beta distribution exactly \citep{wilks1963},
-and an epoch is flagged when $d_i^2>\tau$:
+\noindent\textbf{Mahalanobis distance:} The squared distance of each epoch is computed using the 
+sample mean $\boldsymbol\mu$, this is scaled by the sample covariance $\boldsymbol\Sigma$ of the 
+subjsect-session \citep{mahalanobis1936}. Assumed to be clearn Gaussian, the rescaled distances 
+follow a Beta distribution \citep{wilks1963} and an epoch is flagged when  $d_i^2>\tau$:
+
 \begin{equation}\label{eq:mahal}
       d_i^2=(\bx_i-\boldsymbol\mu)^\top\boldsymbol\Sigma^{-1}(\bx_i-\boldsymbol\mu),
 \end{equation}
@@ -257,12 +257,14 @@ and an epoch is flagged when $d_i^2>\tau$:
 \begin{equation}\label{eq:tau}
       \tau=\frac{(n-1)^2}{n}\,q_{0.95},
 \end{equation}
-where $q_{0.95}$ is the 95th percentile of Eq.~\eqref{eq:beta}. The usual reference, the chi-square
-distribution $\chi^2_P$, assumes a known mean and covariance and under-flags when $P$ is not small relative to
-$n$; it is kept as a comparison track.\\
+where $q_{0.95}$ is the 95th percentile of Eq.~\eqref{eq:beta}. We also test the conventional 
+chi-squared ($\chi^2_P$) distribution, comparing it to Beta; $\chi^2_P$ assumes a known mean and 
+covariance, and under-flags when the size of the feature-vecto ($P$) is small relave to the 
+number of epochs.\\
 
-\noindent\textbf{$k$-NN outlierness:} the mean distance $D_k(\bx_i)$ from an epoch to its $k=5$ nearest
-neighbours $N_k(i)$, relative to that of its neighbours, a simplified local outlier factor \citep{breunig2000}:
+\noindent\textbf{$k$-NN Outlierness:} Using the mean distance $D_k(\bx_i)$ of each epoch to its 
+$k=5$ nearest neighbours $N_k(i)$, relative to that of its neighbours, we implement a simplified 
+local outlier factor \citep{breunig2000} as follows:
 \begin{equation}\label{eq:knn}
       O_k(\bx_i)=\frac{D_k(\bx_i)}{\tfrac1k\sum_{j\in N_k(i)}D_k(\bx_j)}.
 \end{equation}
@@ -290,7 +292,19 @@ flags removed from training and compared with no removal on the same folds (Sec.
       \label{fig:grid_heatmap}
 \end{figure*}
 
-Figure~\ref{fig:grid_heatmap} shows that: larger populations were better and more stable, nested validation schemes achieve similar results under different cross-ver and mutation probabilities, and the knee accuracy slightly rewards larger subsets: within each population size, settings with $p_m\ge0.3$ have knees about twice as large (14--22 against 7--12 features on average) and score up to a few points higher, although across all 36 settings knee size and knee accuracy are barely correlated (Fig.~\ref{fig:grid_knee_size}). At $\mu=10$ the knee accuracy ranges from 66\% to 77\%, at $\mu=100$ from 73\% to 78\% demonstrating the effect of larger population size, we therefore use $\mu=100$. At $\mu=100$ the best cells cross-over and mutatation probabilities are $p_c=0.7$ and $p_m=0.5$ respectively for LSSO/LOSO (77.6\%), and $p_c=0.5$, $p_m=1/P$ respectively for LSSO/LSSO (76.3\%). The differences are small, however, for LSSO/LOSO, $p_m=1/P$ with the same $p_c$ reaches 77.2\%. With $p_m\ge0.3$ a third or more of the 52 bits flip in every child, so the search behaves almost like random sampling, its fronts stop at large subsets, and the fold knees of the chosen LSSO/LOSO setting have 19--20 features. With $p_m=1/P$ they have 4--10, at about the same accuracy, $p_m=1/P$ also gives the highest hypervolume (0.78 vs.\ 0.75) and about half the run time, because fewer distinct masks are evaluated.
+From Figure~\ref{fig:grid_heatmap}, we see that grid-search favours larger population across 
+nested-validation schemes with cross-over ($p_c$) and mutation ($p_m$) prabibilities being specific 
+to scheme, though not yielding much performance differnce at larger population sizes. 
+Figure~\ref{fig:grid_knee_size} shows that the knee accuracy favours larger feature-subset sizes, 
+though there is barely a correlation between knee-sizes and knee-accuracy. While we observe 
+slight or insignificant improvements in balanced accuracy with higher mutation probabilitites, we 
+note that $p_m \geq 0.3$ flips a third or more of the 52 bits in every child, so the search 
+behaves like random sampling, as such we preferrably select configurations with lower $p_m$ and 
+slightly less balanced accuracy than that of the best run from grid search. 
+Table~\ref{tab:grid_params} details the preferred parameter combination, resulting knee-size,  
+balanced accuracy, hypervolume and runtime cost across validation schemes. While LSSO/LOSO  
+marginally outperforms LSSO/LSSO, the LSSO/LSSO runtime advantage justifies the approach; 
+furthermore, the lower mutation rate of LSSO/LSSO further encourages its adoption.
 
 \begin{figure*}[tbp]
       \centering
@@ -302,8 +316,13 @@ Figure~\ref{fig:grid_heatmap} shows that: larger populations were better and mor
       \label{fig:grid_knee_size}
 \end{figure*}
 
-\noindent The within scheme reached 95.5--97.1\% for every setting (Fig.~\ref{fig:grid_heatmap_app}) and so gives no
-basis for tuning; as discussed in Sec.~\ref{sec:dayeffect}, this accuracy rather reflects day-to-day signal differences. Table~\ref{tab:grid_params} compares the balanced-accuracy score, the hypervolume, knee size, and run-time cost of the validation approaches from the best runs of the grid search. The table shows that the combined use of LSSO validation of the outer held-out velidation and the inner selection set; While the combination of LSSO/LOSO slightly outperforms LSSO/LSSO in the balanced-accruacy score, the lower run-time and kneescore of LSSO/LSSO justifies this approach, furthermore, the high mutation rate of LSSO/LOSO combination further encourages the adoption of LSSO/LSSO
+The within scheme validation consistently reached 95.5--97.1\% for every grid search run 
+(See Fig.~\ref{fig:grid_heatmap_app}), providing no advantage to tuning. As discussed in 
+Sec.~\ref{sec:dayeffect} later, the results from the within scheme rather reflects day-to-day 
+signal differences. However for nested schemes, the hypervolume was still rising at $G=10$, which 
+was kept as a fixed budget for every comparison between settings, schemes, outlier tracks and 
+classifiers. The final searches use LSSO/LSSO with $G=100$, by which the hypervolume has levelled 
+off (Sec.~\ref{sec:final}).
 
 \begin{table*}[tbp]
       \centering
@@ -324,9 +343,6 @@ basis for tuning; as discussed in Sec.~\ref{sec:dayeffect}, this accuracy rather
             \bottomrule
       \end{tabular}
 \end{table*}
-The hypervolume was still rising at $G=10$, which was kept as a fixed budget for every comparison between
-settings, schemes, outlier tracks and classifiers. The final searches use LSSO/LSSO with $G=100$, by which the
-hypervolume has levelled off (Sec.~\ref{sec:final}).
 
 \begin{figure*}[tbp]
       \centering
@@ -350,17 +366,19 @@ hypervolume has levelled off (Sec.~\ref{sec:final}).
 \end{figure*}
 
 \subsection{Agreement of Pareto-Fronts}\label{sec:pareto_front_agreement}
-Figures~\ref{fig:grid_agree} and~\ref{fig:grid_fronts} compare the features each scheme selects with those of the final LOSO search. Nested cross-subject validation schemes recover the same features as the final search. The median rank correlation of selection frequencies is 0.68 for LSSO/LOSO and 0.61 for LSSO/LSSO, and the median
-subset overlap beyond chance is 0.55 and 0.51 (Fig.~\ref{fig:grid_agree}, all 36 settings). With the chosen settings (Fig.~\ref{fig:grid_fronts}), absolute temporal $\beta$ is the most frequent feature of the final, LSSO/LOSO and LSSO/LSSO fronts (67\%, 70\% and 94\% of front subsets), followed by absolute central $\beta$. On the outer folds the held-out accuracy stays within about 2 points of the selection
-accuracy for $k\ge3$.
-
-The two nested schemes reach similar held-out accuracy at their knees (Fig.~\ref{fig:grid_fronts}, dashed) differing in their cross-over and mutation probabilities: about 78\% with 9 features for LSSO/LSSO ($p_m=1/P$) and 78\% with 16 or more for LSSO/LOSO ($p_m=0.5$). Below 12 features, however, the $p_m=0.5$ fronts of
-LSSO/LOSO and of the final search stay at 72--74\%, while the $p_m=1/P$ front of LSSO/LSSO reaches 77\% with 3 features. Near-random mutation finds the large subsets but not good small ones, which is the region the knee is meant to exploit.
-
-Within-subject fronts however agree poorly (correlation 0.26) and their knee subsets overlap with the final knee no more than chance (0.01). Each subject's search picks its own features, e.g.\ absolute parietal $\beta$ or heart rate. Their accuracy also sits about 18 points above the cross-subject curves, so features chosen within subject do not transfer to new people.
-
-Inner LOSO agreed slightly better with the final search than inner LSSO, as expected since it uses the same fitness, while inner LSSO-3 was about 3$\times$ faster (170--260\,s against 410--740\,s per setting at $\mu=100$). We use outer LSSO with inner LOSO for the reported results, and inner LSSO as the cheaper option when
-there are many subjects. All schemes share the initial population. That this does not drive the agreement is shown by the within scheme, which uses the same seed and agrees only at chance level. \TODO{confirm with seeds 1--4}
+Figures~\ref{fig:grid_agree} and~\ref{fig:grid_fronts} compare the pareto-front of the within and 
+nested validation schemes to the final LOSO search, obtaining measures of similarity. We 
+observe in Figure~\ref{fig:grid_agree} that nested validation schemes recover pareto-fronts 
+similar to those from the LOSO search; we observe higher selectio frequencies and subset overlap 
+beyond chance for the nested validation schemes. This is consistent with absolute $\beta$ and 
+relative $\gamma$ features of the central, temporal, and parietal lobes being the most frequent 
+features for the LOSO and nested valiaditon schemes in Figure~\ref{fig:grid_fronts}. The within 
+validation scheme on the other hand agrees poorly,  selecting subsets that do not generalise to 
+other subjects; it's knee subsets overlap with the final LOSO knee at no more than chance. We also 
+see in Figure~\ref{fig:grid_fronts} that the nested schemes do not differ in their knee 
+accuracies from each other and the final LOSO search, this further supports the runtime cost as 
+the major advantage of the LSSO/LSSO nested scheme while it is more strict towards selecting 
+subject-bias features. \TODO{confirm with seeds 1--4}
 
 \subsection{Session Effects}\label{sec:dayeffect}
 The COG-BCI database records mental and cognitive workload in three sessions, weeks apart across the same set of tasks. The MATB-II task evaluates preformance on the same motor-skill in each session where subjects demonstrate improved performance from the first session to the third. The combined NSGA-II and LDA classifier aims to select the minimal set of brain signal features that explain differences in performance levels observed between these sessions. However, the classifier may employ features which are session confounds or subject-specific in seperating the sessions, therefore the obtained set of features may not be statisitically significant in explaining the differences in motor-skill learning/performance between sessions. The employ of subnject-confounds and subject-specific features that change between sessions but do not necessarily drive changes in performance may be exacerbateed by the validation scheme of choice. To evaluate the effect of validation schemes in amplifying session-effeccts, we make use of the PVT task recorded on the same days and not invo;lving skill-learning as the control; we carry out four tests, each with all 52 features and with NSGA-II knee subsets using the grid-search results in Table~\ref{tab:grid_params}.
