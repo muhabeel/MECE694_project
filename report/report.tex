@@ -50,64 +50,59 @@
             \vspace{0.4cm}
       }]
 
-% \begin{abstract}
-%       \noindent
-%       Passive brain--computer interfaces (pBCIs) aim to monitor an operator's cognitive state from physiological
-%       signals, but practical systems need few sensors and must work on people they were not trained on. We
-%       formulate feature selection for classifying a learner's proficiency (first vs.\ third practice session of the
-%       Multi-Attribute Task Battery, MATB) as a bi-objective problem, maximising balanced accuracy while
-%       minimising the number of features, and solve it with NSGA-II over 52 candidate features (50 regional EEG
-%       band powers and 2 ECG heart-rate features) from the open COG-BCI database. A preliminary within-subject
-%       analysis classified sessions with $\approx0.97$ balanced accuracy, but a psychomotor vigilance task (PVT)
-%       recorded on the same days, which involves no skill learning, was classified just as well, showing that
-%       within-subject accuracy measures day-to-day signal differences rather than proficiency. We therefore adopt a
-%       nested cross-subject protocol: NSGA-II selects features by leave-one-subject-out accuracy on the training
-%       subjects, and every Pareto-optimal subset is tested on subjects that never took part in the selection. We
-%       compare shrinkage LDA and an RBF-kernel SVM as the fitness classifier, Mahalanobis and $k$-NN outlier
-%       rejection, random and feature-group baselines, and use the PVT as a negative control.
-%       \TODO{one sentence with the headline held-out result, e.g.\ ``The knee subset of $k$ features reaches
-%             $x$ held-out BA on MATB vs.\ $y$ on the PVT control.''}
-% \end{abstract}
+\begin{abstract}
+      \noindent
+      Passive brain--computer interfaces (pBCIs) aim to monitor an operator's cognitive state from physiological
+      signals, but practical systems need few sensors and must work on people they were not trained on. We
+      formulate feature selection for classifying a learner's proficiency (first vs.\ third practice session of the
+      Multi-Attribute Task Battery, MATB) as a bi-objective problem, maximising balanced accuracy while
+      minimising the number of features, and solve it with NSGA-II over 52 candidate features (50 regional EEG
+      band powers and 2 ECG heart-rate features) from the open COG-BCI database. A preliminary within-subject
+      analysis classified sessions with $\approx0.97$ balanced accuracy, but a psychomotor vigilance task (PVT)
+      recorded on the same days, which involves no skill learning, was classified just as well, showing that
+      within-subject accuracy measures day-to-day signal differences rather than proficiency. We therefore adopt a
+      nested cross-subject protocol: NSGA-II selects features by leave-one-subject-out accuracy on the training
+      subjects, and every Pareto-optimal subset is tested on subjects that never took part in the selection. We
+      compare shrinkage LDA and an RBF-kernel SVM as the fitness classifier, Mahalanobis and $k$-NN outlier
+      rejection, random and feature-group baselines, and use the PVT as a negative control.
+      \TODO{one sentence with the headline held-out result, e.g.\ ``The knee subset of $k$ features reaches
+            $x$ held-out BA on MATB vs.\ $y$ on the PVT control.''}
+\end{abstract}
 
 % =====================================================================
-% \section{Introduction}\label{sec:intro}
+\section{Introduction}\label{sec:intro}
 
-% Many safety-critical jobs, such as piloting or process control, have shifted from physical work to
-% supervising automation, so failures now come mostly from the operator's cognitive state: overload,
-% fatigue, or lack of proficiency \citep{borghini2014,gevins2003}. Passive BCIs estimate such states
-% continuously from physiological signals, without requiring any deliberate action from the user
-% \citep{zander2011}. Electroencephalography (EEG) is the most common signal: practice and workload change
-% frontal theta and parietal alpha power in a reproducible way \citep{gevins1997,klimesch1999}, and the
-% electrocardiogram (ECG) adds heart rate and heart-rate variability \citep{taskforce1996}.
+Many safety-critical jobs, such as piloting or process control, have shifted from physical work to
+supervising automation, so failures now come mostly from the operator's cognitive state: overload,
+fatigue, or lack of proficiency \citep{borghini2014,gevins2003}. Passive BCIs estimate such states
+continuously from physiological signals, without requiring any deliberate action from the user
+\citep{zander2011}. Electroencephalography (EEG) is the most common signal: practice and workload change
+frontal theta and parietal alpha power in a reproducible way \citep{gevins1997,klimesch1999}, and the
+electrocardiogram (ECG) adds heart rate and heart-rate variability \citep{taskforce1996}.
 
-% Two obstacles separate laboratory results from a deployable system. First, each additional electrode or
-% sensor costs set-up time and comfort, so a monitor should use as few signals as possible; this is a
-% trade-off between accuracy and the number of features, which a single-objective search hides.
-% Evolutionary multi-objective optimisation suits this problem because it returns the whole accuracy--size
-% trade-off (the Pareto front) in one run \citep{deb2002,xue2016}. Second, most pBCI studies validate
-% within subject, often within session, whereas a deployed monitor must work on new users and new days.
-% Cross-session and cross-subject transfer is a recognised open problem \citep{lotte2018,hinss2023}, and
-% validation that does not mimic the use case can strongly overestimate performance \citep{saeb2017}.
+Two obstacles separate laboratory results from a deployable system. First, each additional electrode or
+sensor costs set-up time and comfort, so a monitor should use as few signals as possible; this is a
+trade-off between accuracy and the number of features, which a single-objective search hides.
+Evolutionary multi-objective optimisation suits this problem because it returns the whole accuracy--size
+trade-off (the Pareto front) in one run \citep{deb2002,xue2016}. Second, most pBCI studies validate
+within subject, often within session, whereas a deployed monitor must work on new users and new days.
+Cross-session and cross-subject transfer is a recognised open problem \citep{lotte2018,hinss2023}, and
+validation that does not mimic the use case can strongly overestimate performance \citep{saeb2017}.
 
-% \paragraph{Related work.} \citet{hinss2023} released the COG-BCI database used here and validated it with a
-% within-session workload pipeline. \citet{lotte2018} review EEG classifiers and recommend shrinkage LDA as a
-% robust default for small samples \citep{blankertz2011}. \citet{xue2016} survey evolutionary feature selection,
-% including NSGA-II-based wrappers that minimise error and subset size. A known pitfall of wrapper selection is
-% \emph{selection bias}: the accuracy used to choose features is optimistic, and an unbiased estimate needs
-% an outer validation loop that the selection never sees \citep{ambroise2002,varma2006,cawley2010}. Studies
-% of EEG feature selection rarely combine a multi-objective search with subject-level nested validation and
-% a task-matched negative control; this project fills that gap for the COG-BCI MATB data.
+\paragraph{Related work:} \citet{hinss2023} released the COG-BCI database used here and validated it with a within-session analysis of band-powers from lobes and task difficulty-level. However, a within-session validation approach will not suffice for building a model predictive of task difficulty or cognitive load as difficulty increased with sessions in the MATB task of interest.
 
-% \paragraph{Objectives.} The project answers three questions:
-% \begin{enumerate}
-%       \item[Q1] Can EEG/ECG features distinguish a novice (session 1) from a practised (session 3) MATB
-%             operator in subjects the model was never trained on?
-%       \item[Q2] How few features are needed, and which ones (region, band, absolute vs.\ relative power, ECG)?
-%       \item[Q3] Is the result specific to learning the MATB, or does a control task without skill learning
-%             (PVT) give the same accuracy, which would point to day effects rather than proficiency?
-% \end{enumerate}
-% Secondary comparisons cover the classifier inside the search (LDA vs.\ SVM) and outlier rejection
-% (none, Mahalanobis, $k$-NN, both).
+Shringkage LDA is commonly used adopted as the baseline classifier of choice in EEG decoding of motor-activity using a withiin-subject validation approach where sample sizes may be small \citep{lotte2018, blankertz2011}; however, LDA uses the full feature set and  does not implement feature-selection. While wrapper selection methods such as evolutionary feature selection (including NSGA-II-based wrappers) have been recommended to minimise both error and the feature vector length \citet{xue2016}, they are prone to selection bias when combined with the within-subject validation approach; an unbiased estimate needs an outer validation loop that the selection never sees \citep{ambroise2002,varma2006,cawley2010}. Studies of EEG feature selection rarely combine a multi-objective search with subject-level nested validation and a task-matched negative control; this project fills that gap for the COG-BCI MATB data.
+
+\paragraph{Objectives.} The project answers three questions:
+\begin{enumerate}
+      \item[Q1] Can EEG/ECG features distinguish a novice (session 1) from a practised (session 3) MATB
+            operator in subjects the model was never trained on?
+      \item[Q2] How few features are needed, and which ones (region, band, absolute vs.\ relative power, ECG)?
+      \item[Q3] Is the result specific to learning the MATB, or does a control task without skill learning
+            (PVT) give the same accuracy, which would point to day effects rather than proficiency?
+\end{enumerate}
+Secondary comparisons cover the classifier inside the search (LDA vs.\ SVM) and outlier rejection
+(none, Mahalanobis, $k$-NN, both).
 
 % =====================================================================
 % \section{Problem formulation and dataset}\label{sec:data}
@@ -148,89 +143,89 @@
 \section{Methods}\label{sec:methods}
 
 \subsection{Multi-objective feature selection with NSGA-II}\label{sec:nsga}
-In this work, NSGA-II aims to find a binary mask ($\bm\in\{0,1\}^{P}$) of the feature vctors--with 
-minimal mask cardinality ($|\bm|=\sum_j \mathds{1}_{m_j}$ )--which maximise balanced-accuracy 
-($\BA(\bm;\Sigma)$,  $\Sigma$ is the train-test split; see Sec.~\ref{sec:cv}). Therefore, NSGA-II 
+In this work, NSGA-II aims to find a binary mask ($\bm\in\{0,1\}^{P}$) of the feature vctors--with
+minimal mask cardinality ($|\bm|=\sum_j \mathds{1}_{m_j}$ )--which maximise balanced-accuracy
+($\BA(\bm;\Sigma)$,  $\Sigma$ is the train-test split; see Sec.~\ref{sec:cv}). Therefore, NSGA-II
 combines the two objectives into a single objective function, $\mathbf{f}(\bm)$, to be minimised
 \citep{deb2002}.
 \begin{equation}\label{eq:obj}
       \mathbf f(\bm)=\bigl(1-\BA(\bm;\Sigma),\;|\bm|\bigr),
 \end{equation}
-Employing binary tournament selection on no-domination rank, crowding distance: cross-over 
-probability ($p_c$), mutation probability ($p_m$) of genes; and population budhte ($\mu$) are 
-chosen per validation scheme using grid search (see Secs.~\ref{sec:cv}, \ref{sec:grid_search_validation}). Bits of 
-initial populations are switched with probability $p_i \sim U(0.05,0.5)$ so all subset sizes are 
-represented. The algorithm makes use of elitist survival ($\mu + \lambda, \lambda=\mu$) on the 
-de-deuplicated union of parents and children, while empty masks are revived by switching on a 
-random bit. A single-seed grid-search is adopted with a fixed generation budget ($G=10$) due to 
-limits on computation power. Each run prdoduces a pareto-front, a non-dominated mask per 
-mask-cardinality $k$, and a knee (smallest mask-cardinality within 1\% accuracy of the best mask 
-on pareto-front). Convergence is tracked with the normalised hypervolume\citep{zitzler1999} of the 
+Employing binary tournament selection on no-domination rank, crowding distance: cross-over
+probability ($p_c$), mutation probability ($p_m$) of genes; and population budhte ($\mu$) are
+chosen per validation scheme using grid search (see Secs.~\ref{sec:cv}, \ref{sec:grid_search_validation}). Bits of
+initial populations are switched with probability $p_i \sim U(0.05,0.5)$ so all subset sizes are
+represented. The algorithm makes use of elitist survival ($\mu + \lambda, \lambda=\mu$) on the
+de-deuplicated union of parents and children, while empty masks are revived by switching on a
+random bit. A single-seed grid-search is adopted with a fixed generation budget ($G=10$) due to
+limits on computation power. Each run prdoduces a pareto-front, a non-dominated mask per
+mask-cardinality $k$, and a knee (smallest mask-cardinality within 1\% accuracy of the best mask
+on pareto-front). Convergence is tracked with the normalised hypervolume\citep{zitzler1999} of the
 population. \TODO{repeat with seeds 1--4 if time allows}.
 
 
 \subsection{Nested cross-subject validation}\label{sec:cv}
-The high cross-subject variance of EEG signals given similar behavioral response to  the same stimuli 
-or event drives the prevalence of  within-subject validation approach (attenuating wthin-subject 
-variance); this approach however potentially encodes subject-specific confounds of the event or 
-response of interest limiting generalisation of findings and comparison across subjects. While 
-several signal processing strategies have been proposed to mitigate across-subject variancce, the 
-adoption of leave-one-subject-out (LOSO) validation techniques have proved effective in deriving 
-models and features which are generalisable across subjects. 
+The high cross-subject variance of EEG signals given similar behavioral response to  the same stimuli
+or event drives the prevalence of  within-subject validation approach (attenuating wthin-subject
+variance); this approach however potentially encodes subject-specific confounds of the event or
+response of interest limiting generalisation of findings and comparison across subjects. While
+several signal processing strategies have been proposed to mitigate across-subject variancce, the
+adoption of leave-one-subject-out (LOSO) validation techniques have proved effective in deriving
+models and features which are generalisable across subjects.
 
-To avoid the implicit selection-bias of the within-subject validation  approach 
-\citep{ambroise2002,varma2006,cawley2010}, LOSO validation is adopted in deriving reference  
-feature-subsets that generalizes across subjects. However, LOSO is still biased in that every 
-subject gets to influence the selection of features subset $S-2$ times (given $S$ subjects). We 
-therefore adopt a nested-validation approach with two nested loops: outer-lopp for evaluation of 
-pareto-front feature-subsets on held-out subjects, and an inner-loop for NSGA-II selection of 
-feature subsets in a selection subject set. The outer-loop employs multiple folds of 
-leave-several-subjsect-out (LSSO) validation to create the held-out and selection subject sets, 
-while inner-loop employs LSSO or LOSO decoupling the classifiers for each inner-loop run and those 
-of the outer-loop also. The knee's of outer-loop runs are chosen using their inner-loop scores, 
+To avoid the implicit selection-bias of the within-subject validation  approach
+\citep{ambroise2002,varma2006,cawley2010}, LOSO validation is adopted in deriving reference
+feature-subsets that generalizes across subjects. However, LOSO is still biased in that every
+subject gets to influence the selection of features subset $S-2$ times (given $S$ subjects). We
+therefore adopt a nested-validation approach with two nested loops: outer-lopp for evaluation of
+pareto-front feature-subsets on held-out subjects, and an inner-loop for NSGA-II selection of
+feature subsets in a selection subject set. The outer-loop employs multiple folds of
+leave-several-subjsect-out (LSSO) validation to create the held-out and selection subject sets,
+while inner-loop employs LSSO or LOSO decoupling the classifiers for each inner-loop run and those
+of the outer-loop also. The knee's of outer-loop runs are chosen using their inner-loop scores,
 reporting the mean heldout BA of the fold knees. The outer loop therefore estimates the
 performance of the whole procedure (``search, then keep $k$ features'') on unseen people, while the inner loop is
-only a selection criterion. So the held-out subjects therefore play no part in choosing the subset 
-size and the gap between the two quantifies the selection bias; the held-out balanced accuracy at 
-the knee for the two nested validation schemes are shown in Figure~\ref{fig:grid_heatmap}. 
+only a selection criterion. So the held-out subjects therefore play no part in choosing the subset
+size and the gap between the two quantifies the selection bias; the held-out balanced accuracy at
+the knee for the two nested validation schemes are shown in Figure~\ref{fig:grid_heatmap}.
 
-For within-subject and final (LOSO) validation schemes without held-out subset, the balanced 
-accuracy is computed on the test-split from the same selection set across inner-folds, the grid is 
-therfore scored on by this accuracy averaged over all subset sizes of the fronts, this is also 
-scored for the nested validation schems and is shown in the appendix 
+For within-subject and final (LOSO) validation schemes without held-out subset, the balanced
+accuracy is computed on the test-split from the same selection set across inner-folds, the grid is
+therfore scored on by this accuracy averaged over all subset sizes of the fronts, this is also
+scored for the nested validation schems and is shown in the appendix
 (Figure~\ref{fig:grid_heatmap_app}) in the appendix.
 
-Additional baselines scoring all features: the 25 absolute, 25 relative and 2 physiological 
-(ECG) features as groups, and 30 random subsets of every size $k$ with LOSO over all subjects; 
-are also scored on the same outer folds as the search during the reference LOSO run which rather 
+Additional baselines scoring all features: the 25 absolute, 25 relative and 2 physiological
+(ECG) features as groups, and 30 random subsets of every size $k$ with LOSO over all subjects;
+are also scored on the same outer folds as the search during the reference LOSO run which rather
 provides a selection score.
 
-\paragraph{Control task:} The PVT is run through the identical pipeline as a control to check for 
-session or day confounds being preedicted as opposed to proficiency in the MATB task: if PVT 
-sessions are separable across subjects as well as MATB sessions, the classifier detects the day 
+\paragraph{Control task:} The PVT is run through the identical pipeline as a control to check for
+session or day confounds being preedicted as opposed to proficiency in the MATB task: if PVT
+sessions are separable across subjects as well as MATB sessions, the classifier detects the day
 (electrode placement, impedance, arousal) rather than proficiency.
 
-\subsection{Embedded-selection baseline} 
-As a one-shot alternative to the search, L1-regularised logistic regression sets many weights to 
-exactly zero, so sweeping its inverse regularisation strength $C$ (40 values, $10^{-4}$--$10$, 
-log-spaced) yields one subset of every size at almost no cost. This is run with the adopted 
+\subsection{Embedded-selection baseline}
+As a one-shot alternative to the search, L1-regularised logistic regression sets many weights to
+exactly zero, so sweeping its inverse regularisation strength $C$ (40 values, $10^{-4}$--$10$,
+log-spaced) yields one subset of every size at almost no cost. This is run with the adopted
 nested-validaiton scheme. Each subset is scored on the held-out subjects twice: by the L1 model
-itself, and by shrinkage LDA refitted on the selected features, which isolates the selector 
-because it is the NSGA-II fitness classifier. Its knee is chosen with the same rule, on the inner 
+itself, and by shrinkage LDA refitted on the selected features, which isolates the selector
+because it is the NSGA-II fitness classifier. Its knee is chosen with the same rule, on the inner
 accuracy of the selection subjects.
 
 \subsection{Classifiers}\label{sec:classifiers}
-We evaluate two classifiers with the NSGA-II algorithm and the nested validation scheme after 
-grid-search: Shrinkage LDA \citep{blankertz2011} and RBF-Kernel SVM \citep{cortes1995}. The Shrinkage 
-LDA with Ledoit-Wolf shrunk covariance \citep{ledoit2004} is used over plain LDA as the covariance 
-stays well conditioned with 52 correlated features and a few subjects producing significant 
-accuracy values while plain LDA with the 52 features collapsed to chance level across subjects; 
-this is shown in Figure~\ref{}\TODO{Plot image of LDA vs Shrinkage LDA}. The RBF-Kernel SVM uses 
-a soft margin with $C=1$ and $\gamma=1/(P\,\mathrm{Var}(X))$ default where $X$ is the training 
-feature matrix and P is the number of selected features adapting to the feature-subset size and 
-avoiding the need to tune $\gamma$. Classifier hyper-parameters are fixed inside the search to 
-keep the fitness cheap and the selection unbiased. The performance metric is the balanced accuracy, 
-the mean per-class recall, which is insensitive to class imbalance \citep{brodersen2010} where 
+We evaluate two classifiers with the NSGA-II algorithm and the nested validation scheme after
+grid-search: Shrinkage LDA \citep{blankertz2011} and RBF-Kernel SVM \citep{cortes1995}. The Shrinkage
+LDA with Ledoit-Wolf shrunk covariance \citep{ledoit2004} is used over plain LDA as the covariance
+stays well conditioned with 52 correlated features and a few subjects producing significant
+accuracy values while plain LDA with the 52 features collapsed to chance level across subjects;
+this is shown in Figure~\ref{}\TODO{Plot image of LDA vs Shrinkage LDA}. The RBF-Kernel SVM uses
+a soft margin with $C=1$ and $\gamma=1/(P\,\mathrm{Var}(X))$ default where $X$ is the training
+feature matrix and P is the number of selected features adapting to the feature-subset size and
+avoiding the need to tune $\gamma$. Classifier hyper-parameters are fixed inside the search to
+keep the fitness cheap and the selection unbiased. The performance metric is the balanced accuracy,
+the mean per-class recall, which is insensitive to class imbalance \citep{brodersen2010} where
 chance level is $0.5$:
 \[
       \BA=\frac1C\sum_{c}M_{cc}/\sum_{c'}M_{cc'}
@@ -239,13 +234,13 @@ where $c$ is the class index and $M$ the confusion matrix.
 
 
 \subsection{Outlier detection}\label{sec:outliers}
-Artefact-laden epochs can distort a classifier trained on few subjects. We apply two unsupervised 
-detectors within each subject--session to the 52-dimensional feature vectors of each epoch 
+Artefact-laden epochs can distort a classifier trained on few subjects. We apply two unsupervised
+detectors within each subject--session to the 52-dimensional feature vectors of each epoch
 $\bx_i \in \mathcal{R}^{52}$, removing flagged epochs from \emph{training} sets only.\\
 
-\noindent\textbf{Mahalanobis distance:} The squared distance of each epoch is computed using the 
-sample mean $\boldsymbol\mu$, this is scaled by the sample covariance $\boldsymbol\Sigma$ of the 
-subjsect-session \citep{mahalanobis1936}. Assumed to be clearn Gaussian, the rescaled distances 
+\noindent\textbf{Mahalanobis distance:} The squared distance of each epoch is computed using the
+sample mean $\boldsymbol\mu$, this is scaled by the sample covariance $\boldsymbol\Sigma$ of the
+subjsect-session \citep{mahalanobis1936}. Assumed to be clearn Gaussian, the rescaled distances
 follow a Beta distribution \citep{wilks1963} and an epoch is flagged when  $d_i^2>\tau$:
 
 \begin{equation}\label{eq:mahal}
@@ -257,13 +252,13 @@ follow a Beta distribution \citep{wilks1963} and an epoch is flagged when  $d_i^
 \begin{equation}\label{eq:tau}
       \tau=\frac{(n-1)^2}{n}\,q_{0.95},
 \end{equation}
-where $q_{0.95}$ is the 95th percentile of Eq.~\eqref{eq:beta}. We also test the conventional 
-chi-squared ($\chi^2_P$) distribution, comparing it to Beta; $\chi^2_P$ assumes a known mean and 
-covariance, and under-flags when the size of the feature-vecto ($P$) is small relave to the 
+where $q_{0.95}$ is the 95th percentile of Eq.~\eqref{eq:beta}. We also test the conventional
+chi-squared ($\chi^2_P$) distribution, comparing it to Beta; $\chi^2_P$ assumes a known mean and
+covariance, and under-flags when the size of the feature-vecto ($P$) is small relave to the
 number of epochs.\\
 
-\noindent\textbf{$k$-NN Outlierness:} Using the mean distance $D_k(\bx_i)$ of each epoch to its 
-$k=5$ nearest neighbours $N_k(i)$, relative to that of its neighbours, we implement a simplified 
+\noindent\textbf{$k$-NN Outlierness:} Using the mean distance $D_k(\bx_i)$ of each epoch to its
+$k=5$ nearest neighbours $N_k(i)$, relative to that of its neighbours, we implement a simplified
 local outlier factor \citep{breunig2000} as follows:
 \begin{equation}\label{eq:knn}
       O_k(\bx_i)=\frac{D_k(\bx_i)}{\tfrac1k\sum_{j\in N_k(i)}D_k(\bx_j)}.
@@ -292,18 +287,18 @@ flags removed from training and compared with no removal on the same folds (Sec.
       \label{fig:grid_heatmap}
 \end{figure*}
 
-From Figure~\ref{fig:grid_heatmap}, we see that grid-search favours larger population across 
-nested-validation schemes with cross-over ($p_c$) and mutation ($p_m$) prabibilities being specific 
-to scheme, though not yielding much performance differnce at larger population sizes. 
-Figure~\ref{fig:grid_knee_size} shows that the knee accuracy favours larger feature-subset sizes, 
-though there is barely a correlation between knee-sizes and knee-accuracy. While we observe 
-slight or insignificant improvements in balanced accuracy with higher mutation probabilitites, we 
-note that $p_m \geq 0.3$ flips a third or more of the 52 bits in every child, so the search 
-behaves like random sampling, as such we preferrably select configurations with lower $p_m$ and 
-slightly less balanced accuracy than that of the best run from grid search. 
-Table~\ref{tab:grid_params} details the preferred parameter combination, resulting knee-size,  
-balanced accuracy, hypervolume and runtime cost across validation schemes. While LSSO/LOSO  
-marginally outperforms LSSO/LSSO, the LSSO/LSSO runtime advantage justifies the approach; 
+From Figure~\ref{fig:grid_heatmap}, we see that grid-search favours larger population across
+nested-validation schemes with cross-over ($p_c$) and mutation ($p_m$) prabibilities being specific
+to scheme, though not yielding much performance differnce at larger population sizes.
+Figure~\ref{fig:grid_knee_size} shows that the knee accuracy favours larger feature-subset sizes,
+though there is barely a correlation between knee-sizes and knee-accuracy. While we observe
+slight or insignificant improvements in balanced accuracy with higher mutation probabilitites, we
+note that $p_m \geq 0.3$ flips a third or more of the 52 bits in every child, so the search
+behaves like random sampling, as such we preferrably select configurations with lower $p_m$ and
+slightly less balanced accuracy than that of the best run from grid search.
+Table~\ref{tab:grid_params} details the preferred parameter combination, resulting knee-size,
+balanced accuracy, hypervolume and runtime cost across validation schemes. While LSSO/LOSO
+marginally outperforms LSSO/LSSO, the LSSO/LSSO runtime advantage justifies the approach;
 furthermore, the lower mutation rate of LSSO/LSSO further encourages its adoption.
 
 \begin{figure*}[tbp]
@@ -316,12 +311,12 @@ furthermore, the lower mutation rate of LSSO/LSSO further encourages its adoptio
       \label{fig:grid_knee_size}
 \end{figure*}
 
-The within scheme validation consistently reached 95.5--97.1\% for every grid search run 
-(See Fig.~\ref{fig:grid_heatmap_app}), providing no advantage to tuning. As discussed in 
-Sec.~\ref{sec:dayeffect} later, the results from the within scheme rather reflects day-to-day 
-signal differences. However for nested schemes, the hypervolume was still rising at $G=10$, which 
-was kept as a fixed budget for every comparison between settings, schemes, outlier tracks and 
-classifiers. The final searches use LSSO/LSSO with $G=100$, by which the hypervolume has levelled 
+The within scheme validation consistently reached 95.5--97.1\% for every grid search run
+(See Fig.~\ref{fig:grid_heatmap_app}), providing no advantage to tuning. As discussed in
+Sec.~\ref{sec:dayeffect} later, the results from the within scheme rather reflects day-to-day
+signal differences. However for nested schemes, the hypervolume was still rising at $G=10$, which
+was kept as a fixed budget for every comparison between settings, schemes, outlier tracks and
+classifiers. The final searches use LSSO/LSSO with $G=100$, by which the hypervolume has levelled
 off (Sec.~\ref{sec:final}).
 
 \begin{table*}[tbp]
@@ -366,43 +361,43 @@ off (Sec.~\ref{sec:final}).
 \end{figure*}
 
 \subsection{Agreement of Pareto-Fronts}\label{sec:pareto_front_agreement}
-Figures~\ref{fig:grid_agree} and~\ref{fig:grid_fronts} compare the pareto-front of the within and 
-nested validation schemes to the final LOSO search, obtaining measures of similarity. We 
-observe in Figure~\ref{fig:grid_agree} that nested validation schemes recover pareto-fronts 
-similar to those from the LOSO search; we observe higher selectio frequencies and subset overlap 
-beyond chance for the nested validation schemes. This is consistent with absolute $\beta$ and 
-relative $\gamma$ features of the central, temporal, and parietal lobes being the most frequent 
-features for the LOSO and nested valiaditon schemes in Figure~\ref{fig:grid_fronts}. The within 
-validation scheme on the other hand agrees poorly,  selecting subsets that do not generalise to 
-other subjects; it's knee subsets overlap with the final LOSO knee at no more than chance. We also 
-see in Figure~\ref{fig:grid_fronts} that the nested schemes do not differ in their knee 
-accuracies from each other and the final LOSO search, this further supports the runtime cost as 
-the major advantage of the LSSO/LSSO nested scheme while it is more strict towards selecting 
+Figures~\ref{fig:grid_agree} and~\ref{fig:grid_fronts} compare the pareto-front of the within and
+nested validation schemes to the final LOSO search, obtaining measures of similarity. We
+observe in Figure~\ref{fig:grid_agree} that nested validation schemes recover pareto-fronts
+similar to those from the LOSO search; we observe higher selectio frequencies and subset overlap
+beyond chance for the nested validation schemes. This is consistent with absolute $\beta$ and
+relative $\gamma$ features of the central, temporal, and parietal lobes being the most frequent
+features for the LOSO and nested valiaditon schemes in Figure~\ref{fig:grid_fronts}. The within
+validation scheme on the other hand agrees poorly,  selecting subsets that do not generalise to
+other subjects; it's knee subsets overlap with the final LOSO knee at no more than chance. We also
+see in Figure~\ref{fig:grid_fronts} that the nested schemes do not differ in their knee
+accuracies from each other and the final LOSO search, this further supports the runtime cost as
+the major advantage of the LSSO/LSSO nested scheme while it is more strict towards selecting
 subject-bias features. \TODO{confirm with seeds 1--4}
 
 \subsection{Session Effects}\label{sec:dayeffect}
-The COG-BCI database records mental and cognitive workload using mnltiple tasks in three sessions 
-which are weeks apart. While we use the MATB-II task in predicting task proficiency from brain and 
-physiological signal, participants generally improve their performance from the first session (S1) 
-of novice trial epochs to the third session (S3) of more proficient trial epochs. Some feature 
-subset may reflect changes between sessions rather than explain the differences in motor-skill 
-learning and performance between sessions; such confound can be further amplifiedby the adopted 
-validation scheme and may not generalise across subjects. To evaluate 
-the effect of session changes differences in the selection of features subset, we make use of the 
-PVT task which does not involve motor-skill learning and is recorded on the same days as a control 
-task. We carry out four tests, each with all 52 features and with NSGA-II knee subsets using the 
+The COG-BCI database records mental and cognitive workload using mnltiple tasks in three sessions
+which are weeks apart. While we use the MATB-II task in predicting task proficiency from brain and
+physiological signal, participants generally improve their performance from the first session (S1)
+of novice trial epochs to the third session (S3) of more proficient trial epochs. Some feature
+subset may reflect changes between sessions rather than explain the differences in motor-skill
+learning and performance between sessions; such confound can be further amplifiedby the adopted
+validation scheme and may not generalise across subjects. To evaluate
+the effect of session changes differences in the selection of features subset, we make use of the
+PVT task which does not involve motor-skill learning and is recorded on the same days as a control
+task. We carry out four tests, each with all 52 features and with NSGA-II knee subsets using the
 grid-search results in Table~\ref{tab:grid_params}.
 
-While the first test compare LDA weights across subjects (using the within validation scheme) via cosine 
-similarity testing subjects' transfer; the second test evaluates the balanced accuracy of S1-S2, 
-S2-S3 and S1-S3 classification on MATB and PVT tasks assunming session-confounds would drive 
-similar levels of balanced accuracy across both tasks and session pairs. The third test 
-evaluates the correlation of the tracking-error and classifier predictions within the same 
-session; seletion of feature-subsets relevant to motor-skill learning and performance would 
-result ion epochs of larger tracking error being assigned lower scores by the classifer within 
-the same session. The fourth test evaluates the tyransfer of MATB trained classifers to PVT task 
-and vice-versa using S1-S3 classification, it also compares the weight-vectors assuming the 
-selection of features reflecting session-effects rather result in similar weights and high 
+While the first test compare LDA weights across subjects (using the within validation scheme) via cosine
+similarity testing subjects' transfer; the second test evaluates the balanced accuracy of S1-S2,
+S2-S3 and S1-S3 classification on MATB and PVT tasks assunming session-confounds would drive
+similar levels of balanced accuracy across both tasks and session pairs. The third test
+evaluates the correlation of the tracking-error and classifier predictions within the same
+session; seletion of feature-subsets relevant to motor-skill learning and performance would
+result ion epochs of larger tracking error being assigned lower scores by the classifer within
+the same session. The fourth test evaluates the tyransfer of MATB trained classifers to PVT task
+and vice-versa using S1-S3 classification, it also compares the weight-vectors assuming the
+selection of features reflecting session-effects rather result in similar weights and high
 cross-task transfer. Table~\ref{tab:dayeffect} summarises the results.
 
 
@@ -430,25 +425,25 @@ cross-task transfer. Table~\ref{tab:dayeffect} summarises the results.
       \end{tabular}
 \end{table*}
 
-\subsubsection{Within-Subject Validation Learns Subject-Specific Session Signature} 
-Figure~\ref{fig:day_within}a-b shows the results of the second and first test respectively; 
-while we observe similar 
-levels of accuracy across tasks and session-pairs using the within-subject validation scheme 
-(Fig.~\ref{fig:day_within}a), we also observe lower levels of similarty of LDA derived weights 
-across subjects when models are trained with the within-subject validation scheme 
-(Fig.~\ref{fig:day_within}b). The PVT task does not involve motor-skill learning, yet feature 
-subsets from MTAB NSGA-II within subject runs accruately seperate PVT sessions, thus the selected 
-features are rather driven by session-confounds. Figure~\ref{fig:day_within}b (comparing the 
-similarity of per-subject LDA model derived weights within the same subject and across subjects) 
-shows lower median cosine similarity for between subjects comparison, this supports earlier 
-discussion in Section~\ref{sec:grid_search_validation} that the within-subject validation schemes 
-produces subject-specific subsets that emncode session-confnounds. A proficiency signature common 
-to all learners would give clearly positive between subjects cosine similarity. 
+\subsubsection{Within-Subject Validation Learns Subject-Specific Session Signature}
+Figure~\ref{fig:day_within}a-b shows the results of the second and first test respectively;
+while we observe similar
+levels of accuracy across tasks and session-pairs using the within-subject validation scheme
+(Fig.~\ref{fig:day_within}a), we also observe lower levels of similarty of LDA derived weights
+across subjects when models are trained with the within-subject validation scheme
+(Fig.~\ref{fig:day_within}b). The PVT task does not involve motor-skill learning, yet feature
+subsets from MTAB NSGA-II within subject runs accruately seperate PVT sessions, thus the selected
+features are rather driven by session-confounds. Figure~\ref{fig:day_within}b (comparing the
+similarity of per-subject LDA model derived weights within the same subject and across subjects)
+shows lower median cosine similarity for between subjects comparison, this supports earlier
+discussion in Section~\ref{sec:grid_search_validation} that the within-subject validation schemes
+produces subject-specific subsets that emncode session-confnounds. A proficiency signature common
+to all learners would give clearly positive between subjects cosine similarity.
 
-Additionally, Figure~\ref{fig:day_within}c shows the results of the fourth test using the within-subject 
-validation scheme. We observe high levels of cross-task transfer, higher levels of cross-task 
-weights similarity within the same subject, while cross-task weights are less similar across 
-subjectsl; this further supports the notion on within-subject validation scheme rather encoding 
+Additionally, Figure~\ref{fig:day_within}c shows the results of the fourth test using the within-subject
+validation scheme. We observe high levels of cross-task transfer, higher levels of cross-task
+weights similarity within the same subject, while cross-task weights are less similar across
+subjectsl; this further supports the notion on within-subject validation scheme rather encoding
 subject and session confounds rather than isignaltures of motor-skill learning.
 
 
@@ -478,40 +473,40 @@ subject and session confounds rather than isignaltures of motor-skill learning.
       \label{fig:day_cross}
 \end{figure*}
 
-\subsubsection{Cross-subject evaluation removes most, but not all, of the session effect} 
-Applying the second test to the nested schemes, we observe higher seperability of S1-S3 sessions 
-compared to adjacent sessions (Fig.~\ref{fig:day_cross}a); while S1-S3 sessions result in balanced accuracy levels above 
-chance, balanced accuracy of adjacent sessions are closer to chance. However,  the fourth test 
-(Fig.~\ref{fig:day_cross}b) shows that the MATB and PVT tasks demonstrate significant transfer 
-above chance level in both directions, and the tasks have slightly similar weights pointing in the 
-same direction across subjects. The balanced accuracy of adjacent sessions in 
-Figure~\ref{fig:day_cross}a are slightly above or below chance level. This shows that the nested 
-schemes, while attenuating session effects that are subject-sepcific, still encodes 
-session-effects that are common across subjects. 
+\subsubsection{Cross-subject evaluation removes most, but not all, of the session effect}
+Applying the second test to the nested schemes, we observe higher seperability of S1-S3 sessions
+compared to adjacent sessions (Fig.~\ref{fig:day_cross}a); while S1-S3 sessions result in balanced accuracy levels above
+chance, balanced accuracy of adjacent sessions are closer to chance. However,  the fourth test
+(Fig.~\ref{fig:day_cross}b) shows that the MATB and PVT tasks demonstrate significant transfer
+above chance level in both directions, and the tasks have slightly similar weights pointing in the
+same direction across subjects. The balanced accuracy of adjacent sessions in
+Figure~\ref{fig:day_cross}a are slightly above or below chance level. This shows that the nested
+schemes, while attenuating session effects that are subject-sepcific, still encodes
+session-effects that are common across subjects.
 
-While the nested scheme attenuatest subject-specific confounds, the link of classifier 
-predictions with behaviour is weak. Using the third test, we observe that classifier scores do 
-not follow tracking error over all sessions. However, the second session (S2) of held-out subjects 
-lie between S1 and S3 on average in four to six of nine subjects depnding on the specific nested 
-scheme. The held-out MATB accuracy of the nested schemes serve as upper bounds on the proficiency 
-information in the features. The results of the link with behaviour and the thord test are shown 
-in the appendix (Appendix~\ref{app:s2}), while Table~\ref{tab:dayeffect} summarise session-effects 
+While the nested scheme attenuatest subject-specific confounds, the link of classifier
+predictions with behaviour is weak. Using the third test, we observe that classifier scores do
+not follow tracking error over all sessions. However, the second session (S2) of held-out subjects
+lie between S1 and S3 on average in four to six of nine subjects depnding on the specific nested
+scheme. The held-out MATB accuracy of the nested schemes serve as upper bounds on the proficiency
+information in the features. The results of the link with behaviour and the thord test are shown
+in the appendix (Appendix~\ref{app:s2}), while Table~\ref{tab:dayeffect} summarise session-effects
 of the within and cross-subject validation schemes.
 
 
-\subsubsection{Removing the shared session effect} 
-We further evaluated two approaches in removing the residual session-effect common across subjects: 
-control-task (PVT) detrending, and the use of relative power features only. Detrending projects 
-the S1-S3 PVT shift out of the MATB features on the training (selection) subset alone, while the 
-latter employs 24 relative band powers alone (without the $\gamma$ band of the frontal lobe), 
-dropping absolute power and heart rate which are more sensitive to day-to-day changes in 
-recording conditions. Detrendign reduces MATB-PVT transfer to chance level, reducing cross-task 
-weights similarity to near zero, though S1-S3 balanced-accuracy reduces it still beats those of 
-adjacent pairs which are maintained at chance level. Using relative power only does not remove 
-the shared effect and rather reduces MATB performance further than PVT detrending does, so the 
-MATB-sepcific motor-skill information lies mainly in absolute power, and PVT detrending provides 
-a cleaner control for shared session-effects. Table~\ref{tab:dayrobust} summarises the result of 
-PVT detrending and the use of relative power alone in rreducing shared session-effects. 
+\subsubsection{Removing the shared session effect}
+We further evaluated two approaches in removing the residual session-effect common across subjects:
+control-task (PVT) detrending, and the use of relative power features only. Detrending projects
+the S1-S3 PVT shift out of the MATB features on the training (selection) subset alone, while the
+latter employs 24 relative band powers alone (without the $\gamma$ band of the frontal lobe),
+dropping absolute power and heart rate which are more sensitive to day-to-day changes in
+recording conditions. Detrendign reduces MATB-PVT transfer to chance level, reducing cross-task
+weights similarity to near zero, though S1-S3 balanced-accuracy reduces it still beats those of
+adjacent pairs which are maintained at chance level. Using relative power only does not remove
+the shared effect and rather reduces MATB performance further than PVT detrending does, so the
+MATB-sepcific motor-skill information lies mainly in absolute power, and PVT detrending provides
+a cleaner control for shared session-effects. Table~\ref{tab:dayrobust} summarises the result of
+PVT detrending and the use of relative power alone in rreducing shared session-effects.
 \TODO{decide whether the main runs use \code{--pvt-detrend}; confirm with more subjects}.
 
 \begin{table*}[tbp]
@@ -534,12 +529,12 @@ PVT detrending and the use of relative power alone in rreducing shared session-e
 \end{table*}
 
 \subsection{Effect of Outlier Detection on Performance}\label{sec:outlier_results}
-We test the effect of removing outloer epochs on changing what NSGA-II finds and the 
-performance using the LSSO/LSSO validation scheme (Tab.~\ref{tab:outliers}, 
-Fig.~\ref{fig:outliers}). We see that the MAhalnaobis detector variants 
-falg less thatn 2\% of epochs as outliers the the $k$-NN flgas about 5\% by design. Epochs are 
+We test the effect of removing outloer epochs on changing what NSGA-II finds and the
+performance using the LSSO/LSSO validation scheme (Tab.~\ref{tab:outliers},
+Fig.~\ref{fig:outliers}). We see that the MAhalnaobis detector variants
+falg less thatn 2\% of epochs as outliers the the $k$-NN flgas about 5\% by design. Epochs are
 only flagged and removed in the training set, and this did not significantly change the balanced
-accuracy of the held-out subsets, the knee-size or hypervolume. Outlier detection does not help 
+accuracy of the held-out subsets, the knee-size or hypervolume. Outlier detection does not help
 cross-subject perfromance.
 
 \begin{table*}[tbp]
@@ -569,16 +564,16 @@ cross-subject perfromance.
       \label{fig:outliers}
 \end{figure*}
 
-We further analysed what epochs the outlier methods flag, and perform a noise injection test to 
-evaluate the effectiveness of the methods in flagggin outliers. We see that the Mahalanobis 
-flags epochs at the far tail of $d^2$ whereas $k$-NN flags epochs at moderate $d^2$ that lie in 
-sparse regions of the feature space (Fig.~\ref{fig:d2_ok}). Injecting flat channel noise, muscle 
-artifacts and eye-blink artifacts, Mahalanobis effectively flagged flat-channels and the use of 
-peak-amplitude reference flagged strong muscle bursts effectively. Blinks were barely found by 
-any detector, probably beacuse ther recordings already contain real blinks without ICA cleanng. 
-$k$-NN however became worst at flagging outliers as muscle and flat-channel artifacts became 
-stronger: corrupted epochs become each other's nearest neighbors with increasing artifacts, they 
-no longer look isolated. The null effect of removal is therefore not a failure of the detectors: 
+We further analysed what epochs the outlier methods flag, and perform a noise injection test to
+evaluate the effectiveness of the methods in flagggin outliers. We see that the Mahalanobis
+flags epochs at the far tail of $d^2$ whereas $k$-NN flags epochs at moderate $d^2$ that lie in
+sparse regions of the feature space (Fig.~\ref{fig:d2_ok}). Injecting flat channel noise, muscle
+artifacts and eye-blink artifacts, Mahalanobis effectively flagged flat-channels and the use of
+peak-amplitude reference flagged strong muscle bursts effectively. Blinks were barely found by
+any detector, probably beacuse ther recordings already contain real blinks without ICA cleanng.
+$k$-NN however became worst at flagging outliers as muscle and flat-channel artifacts became
+stronger: corrupted epochs become each other's nearest neighbors with increasing artifacts, they
+no longer look isolated. The null effect of removal is therefore not a failure of the detectors:
 outliers in these data are rare and unrelated to the session.
 
 \begin{figure*}[tbp]
@@ -592,11 +587,11 @@ outliers in these data are rare and unrelated to the session.
 
 
 \subsection{Comparison of classifiers}\label{sec:clf_results}
-We also compare the classifiers discussed in Section~\ref{sec:classifiers} fo NSGA-II fitness 
-under the same setting and outer-folds (Table~\ref{tab:classifiers}). We see that their performance 
-are very similar at the knee, while the use of all  features with the MLP results in overfitting 
-(0.687 gekd-out balanced accuracy). LDA on average across outer-folds has the smallest knees, 
-while SVM has the largest knees, as such LDA does not loose anything against the non-linear 
+We also compare the classifiers discussed in Section~\ref{sec:classifiers} fo NSGA-II fitness
+under the same setting and outer-folds (Table~\ref{tab:classifiers}). We see that their performance
+are very similar at the knee, while the use of all  features with the MLP results in overfitting
+(0.687 gekd-out balanced accuracy). LDA on average across outer-folds has the smallest knees,
+while SVM has the largest knees, as such LDA does not loose anything against the non-linear
 classifiers and was kept for the final searches.
 
 \begin{table*}[tbp]
@@ -622,13 +617,13 @@ classifiers and was kept for the final searches.
       \end{tabular}
 \end{table*}
 
-\subsubsection{Does a non-linear classifier reduce the session effect?} 
-We further repeat the session checks in Secttion~\ref{sec:dayeffect} with the SVAM classifier, 
-and we see in Table~\ref{tab:classifiers} and Figure~\ref{fig:clf_day} that the SVM seperates 
-PVT as well as (or slightly better than) MATB. We also see higher levels of cross-task transfer 
-at the knee showing that the shared session effect could be a property of the data rather than 
-the the decision boundary: a more flexible classifier fits it at least as readily as LDA, and 
-only removing it from the features, as the PVT detrending of Sec.~\ref{sec:dayeffect} does, 
+\subsubsection{Does a non-linear classifier reduce the session effect?}
+We further repeat the session checks in Secttion~\ref{sec:dayeffect} with the SVAM classifier,
+and we see in Table~\ref{tab:classifiers} and Figure~\ref{fig:clf_day} that the SVM seperates
+PVT as well as (or slightly better than) MATB. We also see higher levels of cross-task transfer
+at the knee showing that the shared session effect could be a property of the data rather than
+the the decision boundary: a more flexible classifier fits it at least as readily as LDA, and
+only removing it from the features, as the PVT detrending of Sec.~\ref{sec:dayeffect} does,
 reduces it.
 
 \begin{figure*}[tbp]
@@ -641,11 +636,11 @@ reduces it.
 \end{figure*}
 
 \subsection{NSGA-II versus sparse logistic regression}\label{sec:l1_results}
-We evaluate the effect of using L1 (sparse) ligistic regression for feature seelection 
-(Table~\ref{tab:l1}, Fig.~\ref{fig:l1}). We see that the feature subsets selected by L1 is no 
-better than the use of all 52 features, and LDA fitted on the L1 selected features have lower 
-balanced-accuracy than LDA with NSGA-II for feature susbet selection. While L1 adds features in 
-an order fixed byb a single penalised model, NSGA-II evaluates subsets directly by their 
+We evaluate the effect of using L1 (sparse) ligistic regression for feature seelection
+(Table~\ref{tab:l1}, Fig.~\ref{fig:l1}). We see that the feature subsets selected by L1 is no
+better than the use of all 52 features, and LDA fitted on the L1 selected features have lower
+balanced-accuracy than LDA with NSGA-II for feature susbet selection. While L1 adds features in
+an order fixed byb a single penalised model, NSGA-II evaluates subsets directly by their
 cross-subjects accuracy and can combine features that are weak alone.
 
 \begin{table*}[tbp]
@@ -676,12 +671,12 @@ cross-subjects accuracy and can combine features that are weak alone.
 \end{figure*}
 
 \subsection{Final search: held-out accuracy, convergence and selected features}\label{sec:final}
-The final searches use shrinkage LDA with the LSSO/LSSO setting of the grid search 
-($p_c=0.5$, $p_m=1/P$,$\mu=100$), run for $G=100$ generations with five seeds 
-(Table~\ref{tab:final}). The held-out balanced accuracy at the per-fold knee is $0.738\pm0.014$ 
-with a median of 8 features (5--11 per fold), against $0.725$ for all 52 features on the same folds. The knee is better than 
-all features by $+0.014$ on average: a small subset loses nothing and gains 
-a little. The spread between folds is much larger than between seeds (0.52--0.89 per fold), 
+The final searches use shrinkage LDA with the LSSO/LSSO setting of the grid search
+($p_c=0.5$, $p_m=1/P$,$\mu=100$), run for $G=100$ generations with five seeds
+(Table~\ref{tab:final}). The held-out balanced accuracy at the per-fold knee is $0.738\pm0.014$
+with a median of 8 features (5--11 per fold), against $0.725$ for all 52 features on the same folds. The knee is better than
+all features by $+0.014$ on average: a small subset loses nothing and gains
+a little. The spread between folds is much larger than between seeds (0.52--0.89 per fold),
 because each fold holds out only one or two people due to considerations of computing cost.
 
 \begin{table*}[tbp]
@@ -715,12 +710,12 @@ because each fold holds out only one or two people due to considerations of comp
       \label{fig:final_front}
 \end{figure*}
 
-\subsubsection{Convergence} 
-We see in Figure~\ref{fig:conv} that the hypervolume rises quickly and then levels off after 50 
-generations with gains on the order of $10^{-3}$ after levelling off. While longer search 
-improves (hypervolume 0.772 at $G=10$ against 0.793 at $G=100$) the pareto-front on the selection 
-subjects, the gains on held-out subjects is insignificant (0.763 at $G=10$ and 0.756 at $G=100$). 
-Therefore, lower budgets of $G=10, 20 ... 50$ is sufficient for the comparisons of 
+\subsubsection{Convergence}
+We see in Figure~\ref{fig:conv} that the hypervolume rises quickly and then levels off after 50
+generations with gains on the order of $10^{-3}$ after levelling off. While longer search
+improves (hypervolume 0.772 at $G=10$ against 0.793 at $G=100$) the pareto-front on the selection
+subjects, the gains on held-out subjects is insignificant (0.763 at $G=10$ and 0.756 at $G=100$).
+Therefore, lower budgets of $G=10, 20 ... 50$ is sufficient for the comparisons of
 Sections~\ref{sec:grid_search_validation}--\ref{sec:outlier_results}.
 
 \begin{figure*}[tbp]
@@ -730,14 +725,14 @@ Sections~\ref{sec:grid_search_validation}--\ref{sec:outlier_results}.
       \label{fig:conv}
 \end{figure*}
 
-\subsubsection{Selected features} 
+\subsubsection{Selected features}
 The final all-subject search (LOSO fitness over the 9 subjects, $G=100$) gives the
-final feature subsets we compare against. We adopt the paret-fronts from LOSO runs as the 
-reference because its accuracy is an optimistic selection score which still selects feature 
-subsets that are less prone to per-subject bias. Its knee has 7 features: absolute central 
-$\delta$ and $\beta$, absolute temporal $\beta$, relative frontal $\beta$, temporal $\delta$, 
-parietal $\gamma$ and occipital $\theta$; Figures~\ref{fig:feat}a-c shows that these features are 
-frequently selected across pareto-fronts, and we observe the prevalence of $\beta$ , $\gamma$ 
+final feature subsets we compare against. We adopt the paret-fronts from LOSO runs as the
+reference because its accuracy is an optimistic selection score which still selects feature
+subsets that are less prone to per-subject bias. Its knee has 7 features: absolute central
+$\delta$ and $\beta$, absolute temporal $\beta$, relative frontal $\beta$, temporal $\delta$,
+parietal $\gamma$ and occipital $\theta$; Figures~\ref{fig:feat}a-c shows that these features are
+frequently selected across pareto-fronts, and we observe the prevalence of $\beta$ , $\gamma$
 band powers, and the heart-ratevariability (RMSSD) though to a lesser extent.
 
 \begin{figure*}[tbp]
@@ -748,13 +743,13 @@ band powers, and the heart-ratevariability (RMSSD) though to a lesser extent.
       \label{fig:feat}
 \end{figure*}
 
-\subsubsection{Baselines} 
-LOSO was applied over all 9 subjects (providing selection score), comparing performance with: the 
-25 absolute band powers (0.752), the 25 relative band powers (0.619), the two ECG features (0.506, 
-chance level), and all 52 featurest (0.728). This further supports the notion that information 
-relevant to the MATB-task is mostly embedded in the absolute power (Sec.~\ref{sec:dayeffect}). 
-We also evaluate random feature subsets of varius size requiring subsets of size 36 to reaches 
-a slection score of 0.74; NSGA-II knee reaches th same level with just 8-9 features. 
+\subsubsection{Baselines}
+LOSO was applied over all 9 subjects (providing selection score), comparing performance with: the
+25 absolute band powers (0.752), the 25 relative band powers (0.619), the two ECG features (0.506,
+chance level), and all 52 featurest (0.728). This further supports the notion that information
+relevant to the MATB-task is mostly embedded in the absolute power (Sec.~\ref{sec:dayeffect}).
+We also evaluate random feature subsets of varius size requiring subsets of size 36 to reaches
+a slection score of 0.74; NSGA-II knee reaches th same level with just 8-9 features.
 
 % =====================================================================
 
