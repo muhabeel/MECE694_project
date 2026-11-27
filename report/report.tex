@@ -590,6 +590,91 @@ outliers in these data are rare and unrelated to the session.
       \label{fig:d2_ok}
 \end{figure*}
 
+
+\subsection{Comparison of classifiers}\label{sec:clf_results}
+We also compare the classifiers discussed in Section~\ref{sec:classifiers} fo NSGA-II fitness 
+under the same setting and outer-folds (Table~\ref{tab:classifiers}). We see that their performance 
+are very similar at the knee, while the use of all  features with the MLP results in overfitting 
+(0.687 gekd-out balanced accuracy). LDA on average across outer-folds has the smallest knees, 
+while SVM has the largest knees, as such LDA does not loose anything against the non-linear 
+classifiers and was kept for the final searches.
+
+\begin{table*}[tbp]
+      \centering\small
+      \caption{Classifiers as NSGA-II fitness (LSSO/LSSO, $p_c=0.5$, $p_m=1/P$, $\mu=100$, $G=10$, seed 0). Top: held-out
+            BA at the per-fold knee and with all 52 features. Bottom: session-effect checks of
+            Sec.~\ref{sec:dayeffect} on the same folds, all features / outer-fold knee; margin = MATB BA minus
+            MATB$\to$PVT transfer. The MLP was not run for the session checks (cost).}
+      \label{tab:classifiers}
+      \begin{tabular}{@{}lccc@{}}
+            \toprule
+                                         & LDA           & RBF-SVM       & MLP         \\
+            \midrule
+            Held-out BA at the knee      & 0.763         & 0.768         & 0.753       \\
+            Fold knee sizes              & 9/10/10/6/8   & 16/8/11/7/10  & 14/9/7/4/10 \\
+            Held-out BA, all 52 features & 0.733         & 0.745         & 0.687       \\
+            \midrule
+            MATB S1 vs.\ S3              & 0.696 / 0.733 & 0.704 / 0.720 & ---         \\
+            PVT S1 vs.\ S3 (control)     & 0.621 / 0.628 & 0.664 / 0.658 & ---         \\
+            MATB$\to$PVT transfer        & 0.639 / 0.693 & 0.661 / 0.720 & ---         \\
+            Margin                       & 0.058 / 0.040 & 0.043 / 0.000 & ---         \\
+            \bottomrule
+      \end{tabular}
+\end{table*}
+
+\subsubsection{Does a non-linear classifier reduce the session effect?} 
+We further repeat the session checks in Secttion~\ref{sec:dayeffect} with the SVAM classifier, 
+and we see in Table~\ref{tab:classifiers} and Figure~\ref{fig:clf_day} that the SVM seperates 
+PVT as well as (or slightly better than) MATB. We also see higher levels of cross-task transfer 
+at the knee showing that the shared session effect could be a property of the data rather than 
+the the decision boundary: a more flexible classifier fits it at least as readily as LDA, and 
+only removing it from the features, as the PVT detrending of Sec.~\ref{sec:dayeffect} does, 
+reduces it.
+
+\begin{figure*}[tbp]
+      \centering
+      \includegraphics[width=\linewidth]{../results/day_confound_cross/classifier_comparison/classifier_day_effects.png}
+      \caption{Session effect by classifier (LSSO/LSSO outer folds, 9 subjects): held-out BA of MATB S1 vs.\ S3, of the
+            PVT control and of the MATB classifier tested on the PVT, with all features (left) and the outer-fold
+            knee subsets (right). Bars: mean; dots: held-out subjects.}
+      \label{fig:clf_day}
+\end{figure*}
+
+\subsection{NSGA-II versus sparse logistic regression}\label{sec:l1_results}
+We evaluate the effect of using L1 (sparse) ligistic regression for feature seelection 
+(Table~\ref{tab:l1}, Fig.~\ref{fig:l1}). We see that the feature subsets selected by L1 is no 
+better than the use of all 52 features, and LDA fitted on the L1 selected features have lower 
+balanced-accuracy than LDA with NSGA-II for feature susbet selection. While L1 adds features in 
+an order fixed byb a single penalised model, NSGA-II evaluates subsets directly by their 
+cross-subjects accuracy and can combine features that are weak alone.
+
+\begin{table*}[tbp]
+      \centering\small
+      \caption{NSGA-II (LDA fitness, $G=10$, seed 0) against L1-regularised logistic regression on the same outer folds
+            (inner LSSO-3). Held-out BA, mean over the five folds of each fold's mean over its held-out subjects;
+            ``$k\le$'': each fold's best subset (by selection score) with at most $k$ features.}
+      \label{tab:l1}
+      \begin{tabular}{@{}lcccccc@{}}
+            \toprule
+            Selector               & Knee size (median) & BA at knee      & $k\le1$ & $k\le3$ & $k\le10$ \\
+            \midrule
+            NSGA-II (LDA)          & 9                  & $0.763\pm0.076$ & 0.671   & 0.763   & 0.764    \\
+            L1 selection + LDA     & 3                  & $0.707\pm0.060$ & 0.711   & 0.707   & 0.705    \\
+            L1 logistic regression & 3                  & $0.719\pm0.065$ & 0.711   & 0.714   & 0.704    \\
+            All 52 features (LDA)  & 52                 & 0.725           &         &         &          \\
+            \bottomrule
+      \end{tabular}
+\end{table*}
+
+\begin{figure*}[tbp]
+      \centering
+      \includegraphics[width=0.85\linewidth]{../results/sparse_lr/sparse_lr_vs_nsga2.png}
+      \caption{Held-out BA against the number of selected features for NSGA-II (LDA fitness), the L1 path with LDA
+            refitted on its features, and the L1 model itself (mean over the five outer folds). Diamonds: fold knees;
+            stars: mean knee; dashed: all 52 features.}
+      \label{fig:l1}
+\end{figure*}
+
 \subsection{Final search: held-out accuracy, convergence and selected features}\label{sec:final}
 The final searches use shrinkage LDA with the LSSO/LSSO setting of the grid search 
 ($p_c=0.5$, $p_m=1/P$,$\mu=100$), run for $G=100$ generations with five seeds 
@@ -632,10 +717,10 @@ because each fold holds out only one or two people due to considerations of comp
 
 \subsubsection{Convergence} 
 We see in Figure~\ref{fig:conv} that the hypervolume rises quickly and then levels off after 50 
-generations with gains on the order of $10^{-3}$ after levelling off. While the longer search 
+generations with gains on the order of $10^{-3}$ after levelling off. While longer search 
 improves (hypervolume 0.772 at $G=10$ against 0.793 at $G=100$) the pareto-front on the selection 
 subjects, the gains on held-out subjects is insignificant (0.763 at $G=10$ and 0.756 at $G=100$). 
-Therefore, lower budgets of $G=10, 20 ... 50$ is sifficient for the comparisons of 
+Therefore, lower budgets of $G=10, 20 ... 50$ is sufficient for the comparisons of 
 Sections~\ref{sec:grid_search_validation}--\ref{sec:outlier_results}.
 
 \begin{figure*}[tbp]
@@ -647,13 +732,13 @@ Sections~\ref{sec:grid_search_validation}--\ref{sec:outlier_results}.
 
 \subsubsection{Selected features} 
 The final all-subject search (LOSO fitness over the 9 subjects, $G=100$) gives the
-subset of features to compare to or deploy. Its knee has 7 features: absolute central $\delta$ and 
-$\beta$, absolute temporal $\beta$, relative frontal $\beta$, temporal $\delta$, 
-parietal $\gamma$ and occipital $\theta$. Its accuracy, is however a selection score and 
-therefore optimistic. Figure~\ref{fig:feat} shos the frequently selected features across 
-pareto-fronts using the LOSO only validation. We observe that $\beta$ and $\gamma$ band features 
-are consistently selected across the pareto-optimals and the heart-rate variability (RMSSD) is 
-also selected frquently.
+final feature subsets we compare against. We adopt the paret-fronts from LOSO runs as the 
+reference because its accuracy is an optimistic selection score which still selects feature 
+subsets that are less prone to per-subject bias. Its knee has 7 features: absolute central 
+$\delta$ and $\beta$, absolute temporal $\beta$, relative frontal $\beta$, temporal $\delta$, 
+parietal $\gamma$ and occipital $\theta$; Figures~\ref{fig:feat}a-c shows that these features are 
+frequently selected across pareto-fronts, and we observe the prevalence of $\beta$ , $\gamma$ 
+band powers, and the heart-ratevariability (RMSSD) though to a lesser extent.
 
 \begin{figure*}[tbp]
       \centering
@@ -664,100 +749,12 @@ also selected frquently.
 \end{figure*}
 
 \subsubsection{Baselines} 
-Scored with LOSO over all 9 subjects (not on the outer folds), the 25 absolute band powers
-reach 0.752, the 25 relative band powers 0.619 and the two ECG features 0.506 (chance), against 0.728 for all 52
-features. The information about the session therefore lies almost entirely in absolute power, the quantity most
-sensitive to day-to-day recording conditions (Sec.~\ref{sec:dayeffect}). Random subsets reach 0.60 with 3 features,
-0.66 with 9 and 0.74 with 36, so the NSGA-II knee (about 0.74--0.76 with 8--9 features) is about 8 points better
-than a random subset of its size.
-
-\subsection{Comparison of classifiers}\label{sec:clf_results}
-The three classifiers of Sec.~\ref{sec:classifiers} were each used as the NSGA-II fitness with the same setting
-($G=10$, seed 0) and the same outer folds (Table~\ref{tab:classifiers}). At the knee they are within 1.5 points of
-each other (LDA 0.763, SVM 0.768, MLP 0.753), which is well inside the 0.02--0.03 spread between seeds. With all 52
-features the MLP falls to 0.687: with 7 training subjects per fold, its 541 weights overfit the full feature set,
-while the knee subsets of 4--14 features suit it. The SVM chooses the largest knees (7--16 features). The linear
-LDA therefore loses nothing against the non-linear classifiers and was kept for the final searches.
-
-\begin{table*}[tbp]
-      \centering\small
-      \caption{Classifiers as NSGA-II fitness (LSSO/LSSO, $p_c=0.5$, $p_m=1/P$, $\mu=100$, $G=10$, seed 0). Top: held-out
-            BA at the per-fold knee and with all 52 features. Bottom: session-effect checks of
-            Sec.~\ref{sec:dayeffect} on the same folds, all features / outer-fold knee; margin = MATB BA minus
-            MATB$\to$PVT transfer. The MLP was not run for the session checks (cost).}
-      \label{tab:classifiers}
-      \begin{tabular}{@{}lccc@{}}
-            \toprule
-                                         & LDA           & RBF-SVM       & MLP         \\
-            \midrule
-            Held-out BA at the knee      & 0.763         & 0.768         & 0.753       \\
-            Fold knee sizes              & 9/10/10/6/8   & 16/8/11/7/10  & 14/9/7/4/10 \\
-            Held-out BA, all 52 features & 0.733         & 0.745         & 0.687       \\
-            \midrule
-            MATB S1 vs.\ S3              & 0.696 / 0.733 & 0.704 / 0.720 & ---         \\
-            PVT S1 vs.\ S3 (control)     & 0.621 / 0.628 & 0.664 / 0.658 & ---         \\
-            MATB$\to$PVT transfer        & 0.639 / 0.693 & 0.661 / 0.720 & ---         \\
-            Margin                       & 0.058 / 0.040 & 0.043 / 0.000 & ---         \\
-            \bottomrule
-      \end{tabular}
-\end{table*}
-
-\paragraph{Does a non-linear classifier reduce the session effect?} No. The session checks of
-Sec.~\ref{sec:dayeffect} were repeated with the SVM on the same folds (Table~\ref{tab:classifiers},
-Fig.~\ref{fig:clf_day}). The SVM separates the MATB sessions as well as LDA (0.70--0.72) but the PVT sessions
-better (0.66 against 0.62--0.63; with the knee subsets $p=0.04$ against chance), and its MATB classifier transfers
-more to the PVT (0.72 at the knee). At the knee the whole SVM accuracy on the MATB is matched by its transfer to the
-PVT (margin 0.00, against 0.04 for LDA). None of the paired differences between the two classifiers is significant
-with 9 subjects ($p\ge0.13$). The shared session effect is a property of the data rather than of the decision
-boundary: a more flexible classifier fits it at least as readily as LDA, and only removing it from the features,
-as the PVT detrending of Sec.~\ref{sec:dayeffect} does, reduces it.
-
-\begin{figure*}[tbp]
-      \centering
-      \includegraphics[width=\linewidth]{../results/day_confound_cross/classifier_comparison/classifier_day_effects.png}
-      \caption{Session effect by classifier (LSSO/LSSO outer folds, 9 subjects): held-out BA of MATB S1 vs.\ S3, of the
-            PVT control and of the MATB classifier tested on the PVT, with all features (left) and the outer-fold
-            knee subsets (right). Bars: mean; dots: held-out subjects.}
-      \label{fig:clf_day}
-\end{figure*}
-
-\subsection{NSGA-II versus sparse logistic regression}\label{sec:l1_results}
-On the same outer folds, the L1 path selects much smaller knees than NSGA-II (median 3 against 9 features) but
-these are no better than all 52 features (Table~\ref{tab:l1}, Fig.~\ref{fig:l1}). With LDA refitted on the L1
-features, the knee reaches 0.707, against 0.763 for the NSGA-II knee with the same classifier and 0.725 for all
-features; the L1 model itself reaches 0.719. L1 is better only for a single feature (0.711 against 0.671); from
-three features on, NSGA-II stays at 0.76 while L1 stays at 0.70--0.71. The L1 knee is also unstable: in one fold
-its inner accuracy was nearly flat along the path, and the knee rule kept 38 features. Both selectors rely on
-absolute temporal $\beta$, which is in every L1 knee and every NSGA-II knee. L1 adds features in an order fixed by a
-single penalised model, whereas NSGA-II evaluates subsets directly by their cross-subject accuracy and can combine
-features that are weak alone. With five folds and 9 subjects, however, the 5-point gap cannot be tested.
-
-\begin{table*}[tbp]
-      \centering\small
-      \caption{NSGA-II (LDA fitness, $G=10$, seed 0) against L1-regularised logistic regression on the same outer folds
-            (inner LSSO-3). Held-out BA, mean over the five folds of each fold's mean over its held-out subjects;
-            ``$k\le$'': each fold's best subset (by selection score) with at most $k$ features.}
-      \label{tab:l1}
-      \begin{tabular}{@{}lcccccc@{}}
-            \toprule
-            Selector               & Knee size (median) & BA at knee      & $k\le1$ & $k\le3$ & $k\le10$ \\
-            \midrule
-            NSGA-II (LDA)          & 9                  & $0.763\pm0.076$ & 0.671   & 0.763   & 0.764    \\
-            L1 selection + LDA     & 3                  & $0.707\pm0.060$ & 0.711   & 0.707   & 0.705    \\
-            L1 logistic regression & 3                  & $0.719\pm0.065$ & 0.711   & 0.714   & 0.704    \\
-            All 52 features (LDA)  & 52                 & 0.725           &         &         &          \\
-            \bottomrule
-      \end{tabular}
-\end{table*}
-
-\begin{figure*}[tbp]
-      \centering
-      \includegraphics[width=0.85\linewidth]{../results/sparse_lr/sparse_lr_vs_nsga2.png}
-      \caption{Held-out BA against the number of selected features for NSGA-II (LDA fitness), the L1 path with LDA
-            refitted on its features, and the L1 model itself (mean over the five outer folds). Diamonds: fold knees;
-            stars: mean knee; dashed: all 52 features.}
-      \label{fig:l1}
-\end{figure*}
+LOSO was applied over all 9 subjects (providing selection score), comparing performance with: the 
+25 absolute band powers (0.752), the 25 relative band powers (0.619), the two ECG features (0.506, 
+chance level), and all 52 featurest (0.728). This further supports the notion that information 
+relevant to the MATB-task is mostly embedded in the absolute power (Sec.~\ref{sec:dayeffect}). 
+We also evaluate random feature subsets of varius size requiring subsets of size 36 to reaches 
+a slection score of 0.74; NSGA-II knee reaches th same level with just 8-9 features. 
 
 % =====================================================================
 
