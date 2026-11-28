@@ -403,20 +403,48 @@ def prepare_smartphone_interaction(subjects=SMARTPHONE_SUBJECTS, outliers=None, 
     return prepare("smartphone_interaction", subjects, outliers, detector_kwargs)
 
 
-def prepare_cog_bci(subjects=None, outliers=None, detector_kwargs=None, task="matb",
-                    conditions=None, sessions=(1, 3), stimulus_epochs_only=True, verbose=False):
-    """cog_bci session classification, within subject: 50 region x band EEG features + 2
-    ECG features, z-scored per subject; grouping column 'half' (first / second half of
-    each run). Subjects default to those on disk.
+TARGETS = ("session", "difficulty")
+# MATB levels in difficulty order (values of meta["condition"] for task='matb')
+COGBCI_LEVEL_ORDER = ("easy", "medium", "difficult")
 
+
+def prepare_cog_bci(subjects=None, outliers=None, detector_kwargs=None, task="matb",
+                    conditions=None, sessions=(1, 3), stimulus_epochs_only=True, verbose=False,
+                    target="session"):
+    """cog_bci classification: 50 region x band EEG features + 2 ECG features, z-scored per
+    subject; grouping column 'half' (first / second half of each run). Subjects default to
+    those on disk.
+
+    target : what the label is.
+        'session'    (default) each session (= week) is a class, in time order (label 0 =
+                     earliest); at least two sessions. Default (1, 3): novice (S1) vs
+                     proficient (S3).
+        'difficulty' task='matb' only: the MATB level of the epoch's run, in difficulty order
+                     among the chosen conditions (easy 0, medium 1, difficult 2 with all three;
+                     at least two levels). Every chosen session contributes every level, so the
+                     day is balanced across the classes; one session is allowed.
     task : 'matb' (default) or 'pvt' (the control: a task without a learning component).
     conditions : task='matb' only, MATB levels to use, e.g. 'diff' or ['easy', 'diff']
         (default all three).
-    sessions : the sessions (= weeks) to classify, at least two; each is a class, in time
-        order (label 0 = earliest). Default (1, 3): novice (S1) vs proficient (S3).
+    sessions : the sessions to use.
     stimulus_epochs_only : task='pvt' only, keep only the epochs with a PVT stimulus.
     """
+    if target not in TARGETS:
+        raise ValueError(f"target must be one of {TARGETS}, got {target!r}")
     sessions = sorted(set(sessions))
+    if target == "difficulty":
+        if task != "matb":
+            raise ValueError("target='difficulty' needs task='matb' (the PVT has no difficulty levels)")
+        levels = [dl.COGBCI_LEVELS[c] for c in dl._cog_bci_conditions(conditions)]
+        if len(levels) < 2:
+            raise ValueError(f"target='difficulty' needs at least two MATB levels, got {levels}")
+        epoch_kwargs = {"task": task, "conditions": conditions, "sessions": tuple(sessions),
+                        "labels": {s: 0 for s in sessions}, "stimulus_epochs_only": stimulus_epochs_only}
+        data = prepare("cog_bci", subjects, outliers, detector_kwargs, verbose=verbose,
+                       epoch_kwargs=epoch_kwargs, class_names={i: lv for i, lv in enumerate(levels)})
+        order = {lv: i for i, lv in enumerate(levels)}
+        data["meta"]["label"] = data["meta"]["condition"].map(order).astype(int)
+        return data
     if len(sessions) < 2:
         raise ValueError(f"need at least two sessions to classify, got {sessions}")
     labels = {s: i for i, s in enumerate(sessions)}

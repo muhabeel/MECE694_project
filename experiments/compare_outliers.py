@@ -630,7 +630,10 @@ def main():
     g = ap.add_argument_group("part C, cog_bci only")
     g.add_argument("--task", choices=["matb", "pvt"], default="matb")
     g.add_argument("--conditions", nargs="+", default=None, help="MATB levels (default: all three)")
-    g.add_argument("--sessions", nargs="+", type=int, default=[1, 3])
+    g.add_argument("--sessions", nargs="+", type=int, default=None,
+                   help="default: 1 3 (--target session) or 1 2 3 (--target difficulty)")
+    g.add_argument("--target", choices=["session", "difficulty"], default="session",
+                   help="label: sessions (S1 vs S3) or the MATB difficulty level of each run")
     g.add_argument("--rel-power", action="store_true", help="relative band powers only, no frontal gamma")
     g.add_argument("--pvt-detrend", action="store_true",
                    help="project the training subjects' PVT session shift out of the MATB features")
@@ -639,6 +642,9 @@ def main():
     args = ap.parse_args()
     if args.pm is not None and args.pm <= 0:
         args.pm = None
+    args.sessions = args.sessions or ([1, 2, 3] if args.target == "difficulty" else [1, 3])
+    if args.target == "difficulty" and "D" in args.parts:
+        ap.error("part D uses session labels (within subject); run --target difficulty with --parts A B C")
     if args.replot_b:
         b_dir = (args.out or OUT / args.dataset) / "B_injection"
         plot_injection(pd.read_csv(b_dir / "injection_detection.csv"), b_dir)
@@ -667,6 +673,7 @@ def main():
     name += f"_pc{args.pc}_pm{'1P' if args.pm is None else args.pm}"
     name += "_rel" if args.rel_power else ""
     name += "_detrend" if args.pvt_detrend else ""
+    name += "_difficulty" if args.target == "difficulty" else ""
     knees = None
     if "C" in parts:
         run_kwargs = {"classifier": args.classifier, "cv": args.cv, "n_folds": args.n_folds,
@@ -677,15 +684,16 @@ def main():
             conditions = (None if args.conditions is None else
                           [_LEVEL_SHORT[c] for c in dl._cog_bci_conditions(args.conditions)])
             data = prepare_cog_bci(args.subjects, None, None, task=args.task, conditions=conditions,
-                                   sessions=args.sessions)
+                                   sessions=args.sessions, target=args.target)
             run_kwargs |= {"task": args.task, "conditions": args.conditions, "sessions": args.sessions,
-                           "rel_power": args.rel_power, "pvt_detrend": args.pvt_detrend}
+                           "rel_power": args.rel_power, "pvt_detrend": args.pvt_detrend,
+                           "target": args.target}
             if args.pvt_detrend:
                 run_kwargs["pvt_data"] = prepare_cog_bci(data["subjects"], None, None, task="pvt",
                                                          sessions=args.sessions, stimulus_epochs_only=True)
         else:
-            if args.rel_power or args.pvt_detrend:
-                sys.exit("--rel-power / --pvt-detrend only apply to --dataset cog_bci")
+            if args.rel_power or args.pvt_detrend or args.target != "session":
+                sys.exit("--rel-power / --pvt-detrend / --target difficulty only apply to --dataset cog_bci")
             data = prepare(args.dataset, args.subjects)
         print(f"[C] data for NSGA-II: {len(data['meta'])} epochs, {len(data['feature_names'])} features, "
               f"{len(data['subjects'])} subjects ({time.time() - t1:.0f}s)")

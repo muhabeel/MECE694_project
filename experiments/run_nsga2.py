@@ -69,7 +69,7 @@ import pandas as pd
 from utils import dataloader as dl
 from utils.algorithms import nsga2, pareto_front
 from utils.classifiers import CLASSIFIERS, get_spec
-from utils.data_preparation import (DATASETS, DETECTORS, prepare, prepare_cog_bci, restrict_data,
+from utils.data_preparation import (DATASETS, DETECTORS, TARGETS, prepare, prepare_cog_bci, restrict_data,
                                     select_features)
 from utils.data_splits import (loso_folds, loso_splits, lsso_folds, lsso_splits, subject_splits,
                                within_splits)
@@ -152,6 +152,8 @@ def run_name(config):
         if config["task"] == "matb":
             parts.append(("conditions", _join(config["conditions"]) if config["conditions"] else "all"))
         parts.append(("sessions", _join(config["sessions"])))
+        if config.get("target", "session") != "session":       # absent / session: old names unchanged
+            parts.append(("target", config["target"]))
         if config["task"] == "pvt" and not config["stimulus_epochs_only"]:
             parts.append(("epochs", "all"))
     cv = config["cv"] + (str(config["n_folds"]) if config["cv"] == "lsso" else "")
@@ -199,7 +201,7 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
         task=None, conditions=None, sessions=None, stimulus_epochs_only=True,
         pop=None, gen=None, pc=0.9, pm=None, seed=0, workers=None, subjects=None, data=None,
         out_dir=None, save=True, figures=True, verbose=True, baseline_reps=30,
-        rel_power=False, pvt_detrend=False, pvt_data=None):
+        rel_power=False, pvt_detrend=False, pvt_data=None, target="session"):
     """Run one mode (see the module docstring) and return the results.
 
     dataset            : key of DATASETS.
@@ -225,6 +227,10 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
     figures            : also draw the three figures when saving.
     rel_power          : cog_bci; use only the relative band powers, without frontal gamma
                          (data_preparation.select_features): no absolute power, no ECG.
+    target             : cog_bci, what the label is: 'session' (default; the sessions, S1 vs S3)
+                         or 'difficulty' (MATB only: the MATB level of the epoch's run, easy /
+                         medium / difficult among --conditions; sessions default to 1 2 3 so
+                         every session contributes every level). See prepare_cog_bci.
     pvt_detrend        : cog_bci MATB, cross-subject modes; for every split, learn the PVT
                          session-1-vs-3 shift (mean over the split's training subjects of each
                          subject's PVT session-mean difference, utils.evaluation.day_direction)
@@ -253,9 +259,17 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
     if not is_cogbci and (task or conditions or sessions or not stimulus_epochs_only):
         raise ValueError(f"task / conditions / sessions / all-epochs only apply to "
                          f"{sorted(COGBCI_DATASETS)}, not {dataset!r}")
+    if target not in TARGETS:
+        raise ValueError(f"target must be one of {TARGETS}, got {target!r}")
+    if target != "session" and not is_cogbci:
+        raise ValueError("--target difficulty only applies to cog_bci")
     if is_cogbci:
         task = task or COGBCI_DATASETS[dataset]
-        sessions = tuple(sorted(sessions or (1, 3)))
+        if target == "difficulty" and task != "matb":
+            raise ValueError("--target difficulty needs task matb (the PVT has no difficulty levels)")
+        if target == "difficulty" and pvt_detrend:
+            raise ValueError("--pvt-detrend removes the session shift; it only applies to --target session")
+        sessions = tuple(sorted(sessions or ((1, 2, 3) if target == "difficulty" else (1, 3))))
         if task == "pvt" and conditions:
             raise ValueError("--conditions only applies to task matb")
         conditions = (None if conditions is None else
@@ -270,7 +284,8 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
     if data is None:
         if is_cogbci:
             data = prepare_cog_bci(subjects, outliers, detector_kwargs, task=task, conditions=conditions,
-                                   sessions=sessions, stimulus_epochs_only=stimulus_epochs_only)
+                                   sessions=sessions, stimulus_epochs_only=stimulus_epochs_only,
+                                   target=target)
         else:
             data = prepare(dataset, subjects, outliers, detector_kwargs)
     if (rel_power or pvt_detrend) and not is_cogbci:
@@ -349,6 +364,7 @@ def run(dataset="cog_bci", classifier="lda", classifier_params=None, outliers=No
               "inner_cv": inner_cv, "inner_folds": inner_folds if inner_cv == "lsso" else None,
               "task": task, "conditions": conditions if is_cogbci else None,
               "sessions": list(sessions) if is_cogbci else None,
+              "target": target if is_cogbci else None,
               "stimulus_epochs_only": stimulus_epochs_only,
               "rel_power": bool(rel_power), "pvt_detrend": bool(pvt_detrend),
               "pop": pop, "gen": gen, "pc": pc, "pm": "1/P" if pm is None else pm,
@@ -735,6 +751,9 @@ def add_common_arguments(ap):
                    help="sessions (= classes, in time order); default 1 3")
     g.add_argument("--all-epochs", action="store_true",
                    help="PVT: keep the epochs without a stimulus (default: stimulus epochs only)")
+    g.add_argument("--target", choices=list(TARGETS), default="session",
+                   help="label: session (S1 vs S3, default) or difficulty (MATB level of the run: easy / "
+                        "medium / difficult among --conditions; sessions default to 1 2 3)")
     g.add_argument("--rel-power", action="store_true",
                    help="use only the relative band powers, without frontal gamma (no absolute "
                         "power, no ECG): 24 features, less sensitive to day-to-day amplitude changes")
@@ -785,7 +804,7 @@ def main():
         cv=args.cv, n_folds=args.n_folds, inner_cv=args.inner_cv, inner_folds=args.inner_folds,
         task=args.task, conditions=args.conditions, sessions=args.sessions,
         stimulus_epochs_only=not args.all_epochs, pop=args.pop, gen=args.gen, pc=args.pc, pm=args.pm,
-        seed=args.seed, rel_power=args.rel_power, pvt_detrend=args.pvt_detrend,
+        seed=args.seed, rel_power=args.rel_power, pvt_detrend=args.pvt_detrend, target=args.target,
         workers=args.workers, subjects=args.subjects, out_dir=args.out, save=not args.no_save,
         baseline_reps=args.baseline_reps)
 

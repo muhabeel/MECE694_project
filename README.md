@@ -171,6 +171,18 @@ improvement. Results go to `results/workload_by_session/<classifier>/`.
 uv run python experiments/workload_by_session.py [--classifier lda] [--levels easy difficult]
 ```
 
+**Label: session or difficulty (`--target`).** `run_nsga2.py`, `grid_search.py`, `compare_outliers.py` (part C) and `sparse_lr_baseline.py` take `--target session|difficulty` (cog_bci MATB only).
+- **`session`** (default) keeps S1 vs S3; existing commands and folders are unchanged.
+- **`difficulty`** labels each epoch with the MATB level of its run: easy 0, medium 1, difficult 2 (chance 1/3), or easy vs difficult with `--conditions easy diff`. Sessions default to 1 2 3, so every subject-session contributes every level and the day is balanced across the classes.
+- Features, z-scoring, outlier detection, splits, NSGA-II and the knee are unchanged. Folder names gain `target-difficulty` (`_difficulty` for `compare_outliers`, `results/sparse_lr/difficulty/` for the L1 baseline).
+- `--pvt-detrend` and the day-confound scripts stay session-only.
+- The MATB level order within a session is randomised (`datasets/cog_bci/notebook.mat`: no link between level and position, ρ ≈ 0), so run order is not a confound across subjects. Within subject, each level is a single run, so a within-subject split can still learn run identity; use the cross-subject schemes.
+
+```bash
+uv run python experiments/run_nsga2.py --target difficulty --cv lsso --inner-cv lsso --inner-folds 3 --pc 0.5 --pop 100 --gen 10
+uv run python experiments/run_nsga2.py --target difficulty --conditions easy diff --cv lsso --inner-cv lsso --inner-folds 3 --pc 0.5 --pop 100 --gen 10
+```
+
 **Day-confound checks** (`cog_bci` only). Do S1-vs-S3 classifiers detect proficiency or the
 recording day? Both scripts use MATB and the PVT control (sessions 1–3), each with all 52
 features and NSGA-II knee subsets (pop 100, gen 10, pc 0.7, pm 1/P by default, the grid-search setting).

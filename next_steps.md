@@ -8,6 +8,84 @@ PCA / KPCA / LDA (`utils/dimensionality.py`), the comparison script
 preprocessed to match MATB + 4 GSR/PPG features, within-subject half splits). Both
 experiment scripts take `--dataset neuroergonomics|smartphone_interaction`.
 
+## 2026-11-27: main target changed to MATB difficulty (`--target difficulty`)
+
+### What the labels are
+- **S1, S2, S3** are the three **sessions**, one week apart (`datasets/cog_bci/sub-XX/ses-S1..S3`).
+- **easy, medium, difficult** are three separate 5-minute **MATB runs recorded in every session** (`MATBeasy.set`, `MATBmed.set`, `MATBdiff.set`).
+- Until now every result used `COGBCI_LABELS = {1: 0, 3: 1}`: label = session (S1 "novice" vs S3 "proficient"), with all three levels pooled into each class. Difficulty was never the label.
+
+### Why the reframing
+- **S1 vs S3 cannot answer "does the EEG detect proficiency?"** Every subject learns over the same weeks, so session is perfectly confounded with the recording day: electrode placement, impedance, novelty, anxiety and habituation all change with it. No analysis of this design can separate learning from the day.
+- **The PVT control is one-sided.** It shows that part of the S1-vs-S3 signal is not learning (within subject almost all of it; across subjects MATB→PVT transfer is 0.64). It cannot show that the rest *is* learning.
+- **The about 0.67 left after `--pvt-detrend` is not evidence of proficiency either.** Detrending removes only the shift shared with the PVT. MATB-specific session changes survive it: familiarity with the interface, strategy, or a different noise level in that task.
+- **COG-BCI was designed for workload:** difficulty varies *within* every session, so both classes come from the same day and the day can't create the effect. This is the identifiable question.
+- **The S1-vs-S3 work is not wasted.** It becomes the session-confound analysis: within-subject accuracy is a day signature, and even cross-subject accuracy is partly a shared session effect.
+
+### The option
+- **`--target session|difficulty`** (default `session`: old commands and folder names are unchanged).
+- **`difficulty`:** label = MATB level of the epoch's run.
+  - Default: all three levels, easy 0, medium 1, difficult 2 (3 classes, chance 1/3, which plots show as 33%). `--conditions easy diff` gives easy vs difficult (chance 0.5).
+  - Sessions default to 1 2 3, so every subject-session contributes every level (298 epochs per level per session): the day is balanced across classes.
+  - Implemented in `prepare_cog_bci(..., target=)` (`utils/data_preparation.py`). Features, per-subject z-scoring and outlier detection (all label-free), subject folds, NSGA-II, the knee and the classifiers are unchanged.
+  - Folder names gain `target-difficulty` (`run_nsga2`, `grid_search`), `_difficulty` (`compare_outliers` C), or `results/sparse_lr/difficulty/` (L1 baseline).
+  - **Errors on purpose:** `--pvt-detrend` (it removes the *session* shift) and `compare_outliers.py` part D (within subject, session labels).
+
+### Which scripts support it
+| Script | `--target difficulty` |
+|---|---|
+| `run_nsga2.py` | yes, every `--cv` (but see the `within` caveat below) |
+| `grid_search.py` | yes (tested); use `--pm 1/P`, not `none`, for 1/P |
+| `compare_outliers.py` | parts A, B (label-free; "per condition" flag rates are now per class), C (tested). D: error |
+| `sparse_lr_baseline.py` | yes (tested); 3 classes use multinomial L1 (`saga`) |
+| `day_confound_check.py`, `day_confound_cross.py`, `session2_check.py`, `compare_classifier_day_effects.py` | no, session-only by design (their tests are about sessions and the PVT) |
+| `workload_by_session.py` | older separate script: easy vs difficult *within* each session, within subject (run-identity issue below applies) |
+| `benchmark_classifiers.py`, `make_figures.py` | broken for any target (old result layout) |
+| `notebooks/analysis.ipynb` | grid functions read `GRID_ROOT = ../results/grid_search`; for a difficulty grid pass `root=` its folder. Check plots for a hard-coded 50% chance line (should be 33% with 3 classes) |
+
+### Caveat: `--cv within` runs but is biased upward for difficulty
+- Within a session each level is **one run**, and the within-subject split trains on the first half and tests on the second half **of the same run**.
+- The test epochs therefore share the run's signature with the training epochs: same moment in the session, same electrode state, fatigue and preceding task.
+- Since each run is one class, recognising the run gives the label without learning workload. It is the same mechanism as within-subject S1 vs S3, where the classifier recognised the day.
+- Cross-subject schemes (`lsso`, `loso`, `final`) avoid it: held-out people's runs are never seen, and the randomised level order (below) prevents a time→level shortcut.
+- Use `within` only to *show* the inflation, never as the difficulty result.
+
+### Checks done
+- **Run order** (`datasets/cog_bci/notebook.mat`, `notebook.SBJ_i.SESS_s.Order`; codes from `COG-BCI_info.pdf`: 1 PVT, 2 Flanker, 3–5 2/1/0-back, 6 MATB easy, 7 medium, 8 difficult). The file doesn't say whether `Order` lists tasks in time order or gives each task's position, so both readings were tested:
+  - all 6 orders of the three levels occur, about equally often (87 subject-sessions);
+  - level vs position ρ = −0.00 / −0.06 (9 subjects) and +0.09 / +0.03 (29 subjects), all p ≥ 0.13;
+  - first MATB run easy/medium/difficult = 9/11/7 or 9/8/10 in our 27 subject-sessions.
+
+  **Conclusion:** run order is not a confound across subjects.
+- **Interrupted sessions** (`interrupted = 1`): subject 2 S1, 5 S2, 8 S1, 9 S1. The notebook doesn't say which task was interrupted.
+- **"Difficult" differs in more than workload.** It adds the communication subtask (auditory radio messages) and a harder tracking task, so the classes also differ in sensory input. This is inherent to MATB: say so in the report; it can't be removed.
+
+### Runs to do (in order)
+Use the LSSO/LSSO setting (pc 0.5, pm 1/P, μ 100). Leaving out `--pm` gives 1/P in `run_nsga2`. For each step, do the 3-class version first, then `--conditions easy diff`.
+- [ ] Classifiers at G 10 (seed 0): `uv run python experiments/run_nsga2.py --target difficulty --cv lsso --inner-cv lsso --inner-folds 3 --pc 0.5 --pop 100 --gen 10 --classifier lda` (then `svm`, `mlp`; MLP is slow).
+- [ ] Final runs: the same with `--gen 100 --seed 0` … `--seed 4`, plus `--cv final --gen 100` (the subset to deploy; its accuracy is optimistic).
+- [ ] Baselines: `--cv baselines` (feature groups and random subsets, LOSO).
+- [ ] Outliers: `uv run python experiments/compare_outliers.py --dataset cog_bci --parts A B C --target difficulty --inner-cv lsso --inner-folds 3 --pc 0.5 --pm 0 --gen 10`. Its defaults are pc 0.7 / pm 0.5; `--pm 0` means 1/P.
+- [ ] Sparse LR: `uv run python experiments/sparse_lr_baseline.py --target difficulty`, after the LDA G 10 run, which it compares against by default.
+- [ ] Optional grid: `grid_search.py --target difficulty ... --pm 1/P 0.3 0.5 0.7`, or reuse pc 0.5 / pm 1/P (chosen for the session target; say so in the report).
+
+### Report
+- [ ] Rewrite Introduction, Objectives and Results around difficulty (workload) decoding across subjects.
+- [ ] Keep S1 vs S3 + PVT as the **session-confound analysis**: the motivation for cross-subject validation and a methodological result.
+- [ ] Don't claim the post-detrending 0.67 is proficiency.
+- [ ] Don't claim tracking error falls from S1 to S3 unless it is checked.
+- [ ] Mention the run-order check, the `within` inflation and the auditory subtask.
+
+### Session target (S1 vs S3): status of finished results
+- **Final LDA runs** (LSSO/LSSO, G 100, 5 seeds): held-out BA at the knee 0.738 ± 0.014 (median 8 features) vs 0.725 all features. Hypervolume levels off after about generation 50. Final all-subject knee: 7 features, abs temporal β in every front subset. In the report: `sec:final`.
+- **Classifiers** (G 10, seed 0): knee BA LDA 0.763, SVM 0.768, MLP 0.753; all 52 features 0.733 / 0.745 / 0.687. The SVM does not reduce the session effect (`results/day_confound_cross/classifier_comparison/`).
+- **Sparse LR:** NSGA-II 0.763 vs L1 0.707–0.719 at the knee (`results/sparse_lr/`).
+- **Outliers** (LSSO/LSSO, 5 seeds): removal changes knee BA by ≤ 0.004; Mahalanobis flags about 2%, equal in S1 and S3 (`results/outliers/cog_bci/`).
+
+---
+
+## Earlier entries (session target)
+
 **2026-11-24: classifier comparison under LSSO/LSSO (pc 0.5, pm 1/P, pop 100, gen 10):**
 - [ ] `run_nsga2.py --cv lsso --inner-cv lsso --inner-folds 3 --pc 0.5 --pop 100 --gen 10 --classifier lda|svm|mlp`: held-out BA at the per-fold knee per classifier.
 - [ ] `day_confound_cross.py --classifier lda|svm|mlp` (same settings, `--out results/day_confound_cross/lsso_lsso_<clf>`), then `compare_classifier_day_effects.py --runs lda=... svm=... mlp=...`. The question is whether SVM or MLP relies less on the shared session effect than LDA: lower PVT BA and MATB→PVT transfer at the same MATB BA.

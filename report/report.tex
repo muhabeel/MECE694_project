@@ -89,13 +89,13 @@ within subject, often within session, whereas a deployed monitor must work on ne
 Cross-session and cross-subject transfer is a recognised open problem \citep{lotte2018,hinss2023}, and
 validation that does not mimic the use case can strongly overestimate performance \citep{saeb2017}.
 
-\paragraph{Related work:} \citet{hinss2023} released the COG-BCI database used here and validated it with a within-session analysis of band-powers from lobes and task difficulty-level. However, a within-session validation approach will not suffice for building a model predictive of task difficulty or cognitive load as difficulty increased with sessions in the MATB task of interest.
+\paragraph{Related work:} \citet{hinss2023} released the COG-BCI database used here and validated it with a within-session analysis of the relationship between band-power from lobes and task difficulty-level. However, a within-session validation approach will not suffice for building a model predictive of task difficulty or cognitive load as difficulty increased with sessions in the MATB task of interest.
 
 Shringkage LDA is commonly used adopted as the baseline classifier of choice in EEG decoding of motor-activity using a withiin-subject validation approach where sample sizes may be small \citep{lotte2018, blankertz2011}; however, LDA uses the full feature set and  does not implement feature-selection. While wrapper selection methods such as evolutionary feature selection (including NSGA-II-based wrappers) have been recommended to minimise both error and the feature vector length \citet{xue2016}, they are prone to selection bias when combined with the within-subject validation approach; an unbiased estimate needs an outer validation loop that the selection never sees \citep{ambroise2002,varma2006,cawley2010}. Studies of EEG feature selection rarely combine a multi-objective search with subject-level nested validation and a task-matched negative control; this project fills that gap for the COG-BCI MATB data.
 
 \paragraph{Objectives.} The project answers three questions:
 \begin{enumerate}
-      \item[Q1] Can EEG/ECG features distinguish a novice (session 1) from a practised (session 3) MATB
+      \item[Q1] Can EEG/ECG features distinguish a  (session 1) from a practised (session 3) MATB
             operator in subjects the model was never trained on?
       \item[Q2] How few features are needed, and which ones (region, band, absolute vs.\ relative power, ECG)?
       \item[Q3] Is the result specific to learning the MATB, or does a control task without skill learning

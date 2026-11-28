@@ -109,7 +109,7 @@ def _name_config(args, subjects_requested, pop, gen, pc, pm):
                   [_LEVEL_SHORT[c] for c in dl._cog_bci_conditions(args.conditions)])
     return {"classifier": args.classifier, "outliers": args.outliers, "dataset": "cog_bci",
             "task": task, "conditions": conditions,
-            "sessions": sorted(args.sessions or (1, 3)),
+            "sessions": sorted(args.sessions or _default_sessions(args)), "target": args.target,
             "stimulus_epochs_only": not args.all_epochs,
             "cv": args.cv, "n_folds": args.n_folds,
             "inner_cv": None if args.cv in ("final", "within") else args.inner_cv,
@@ -119,6 +119,10 @@ def _name_config(args, subjects_requested, pop, gen, pc, pm):
             "classifier_params_given": args.classifier_params or {},
             "detector_kwargs": args.detector_params or {},
             "rel_power": args.rel_power, "pvt_detrend": args.pvt_detrend}
+
+
+def _default_sessions(args):
+    return (1, 2, 3) if args.target == "difficulty" else (1, 3)
 
 
 def grid_name(args, subjects_requested):
@@ -235,10 +239,12 @@ def main():
     task = args.task or "matb"
     if task == "pvt" and args.conditions:
         ap.error("--conditions only applies to --task matb")
+    if args.target == "difficulty" and (task != "matb" or args.pvt_detrend):
+        ap.error("--target difficulty needs --task matb and no --pvt-detrend")
     data = prepare_cog_bci(args.subjects, None if args.outliers == "none" else args.outliers,
                            args.detector_params, task=task, conditions=args.conditions,
-                           sessions=tuple(sorted(args.sessions or (1, 3))),
-                           stimulus_epochs_only=not args.all_epochs)
+                           sessions=tuple(sorted(args.sessions or _default_sessions(args))),
+                           stimulus_epochs_only=not args.all_epochs, target=args.target)
     pvt_data = None
     if args.pvt_detrend:
         if task != "matb" or args.cv == "within":
@@ -278,7 +284,7 @@ def main():
                       inner_folds=args.inner_folds, task=task, conditions=args.conditions,
                       sessions=args.sessions, stimulus_epochs_only=not args.all_epochs,
                       seed=args.seed, subjects=args.subjects, rel_power=args.rel_power,
-                      pvt_detrend=args.pvt_detrend)
+                      pvt_detrend=args.pvt_detrend, target=args.target)
 
     def record(row, i):
         new = pd.DataFrame([row])

@@ -46,11 +46,18 @@ OUT = PROJECT_ROOT / "results" / "sparse_lr"
 NSGA2_RUN = (PROJECT_ROOT / "results" / "nsga2" /
              "classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+3_cv-lsso5_"
              "inner-lsso3_pop-100_gen-10_pc-0.5_pm-1overP_seed-0")
+NSGA2_RUN_DIFFICULTY = (PROJECT_ROOT / "results" / "nsga2" /
+                        "classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+2+3_"
+                        "target-difficulty_cv-lsso5_inner-lsso3_pop-100_gen-10_pc-0.5_pm-1overP_seed-0")
 C_GRID = np.logspace(-4, 1, 40)
+N_CLASSES = {"n": 2}          # set in main() from the data (3 for difficulty with all MATB levels)
 
 
 def l1_lr(C):
-    return LogisticRegression(l1_ratio=1.0, solver="liblinear", C=C, max_iter=2000)   # pure L1 penalty
+    """Pure-L1 logistic regression: liblinear for two classes, multinomial saga for more."""
+    if N_CLASSES["n"] == 2:
+        return LogisticRegression(l1_ratio=1.0, solver="liblinear", C=C, max_iter=2000)
+    return LogisticRegression(l1_ratio=1.0, solver="saga", C=C, max_iter=2000, tol=1e-3)
 
 
 def fit(model, X, y):
@@ -60,7 +67,7 @@ def fit(model, X, y):
 
 
 def ba(y, pred):
-    return balanced_accuracy(y, pred, n_classes=2)
+    return balanced_accuracy(y, pred, n_classes=N_CLASSES["n"])
 
 
 def held_out_ba(model, X, y, subj, held, cols=None):
@@ -76,7 +83,7 @@ def run_path(X, y, subj, names, folds, inner_folds=3):
         inner = lsso_folds(selection, min(inner_folds, len(selection)), seed=0)
         for C in C_GRID:
             lr = fit(l1_lr(C), X[tr], y[tr])
-            cols = np.flatnonzero(lr.coef_[0] != 0)
+            cols = np.flatnonzero(np.any(lr.coef_ != 0, axis=0))       # non-zero for any class
             if len(cols) == 0:
                 continue
             lda = fit(make_classifier("lda"), X[tr][:, cols], y[tr])
@@ -112,7 +119,7 @@ def step_curve(df, ba_col, sel_col, k_max):
     return pd.DataFrame(rows).groupby("k").ba.agg(["mean", "count"])
 
 
-def plot(curves, knee_points, all_ba, path, n_folds):
+def plot(curves, knee_points, all_ba, path, n_folds, target="session"):
     fig, ax = plt.subplots(figsize=(DOUBLE * 0.75, 3.2))
     for i, (label, c) in enumerate(curves.items()):
         c = c[c["count"] == n_folds]
@@ -122,16 +129,18 @@ def plot(curves, knee_points, all_ba, path, n_folds):
         ax.scatter([kp.k.median()], [100 * kp.ba.mean()], color=CATEGORICAL[i], s=110, marker="*",
                    edgecolor=INK2, lw=0.6, zorder=5)
     ax.axhline(100 * all_ba, color=INK2, ls=(0, (4, 3)), lw=0.9)
-    ax.axhline(50, color=INK2, lw=0.6, alpha=0.5)
+    chance = 100 / N_CLASSES["n"]
+    ax.axhline(chance, color=INK2, lw=0.6, alpha=0.5)
     ax.set_xlabel("number of selected features (k)")
     ax.set_ylabel("held-out balanced accuracy")
-    ax.set_ylim(45, 90)
+    ax.set_ylim(chance - 5, 90)
     percent_axis(ax)
     handles = [line_handle(CATEGORICAL[i], label) for i, label in enumerate(curves)]
     handles += [line_handle(INK2, "fold knee", "D", ls="none"), line_handle(INK2, "mean knee", "*", ls="none"),
                 line_handle(INK2, f"all 52 features (LDA, {100 * all_ba:.1f}%)", ls=(0, (4, 3)), lw=0.9)]
     save_figure(finish(fig, "NSGA-II vs sparse logistic regression as feature selector",
-                       "MATB S1 vs S3, LSSO-5 outer folds (inner LSSO-3), 9 subjects. Curves: mean over folds of "
+                       ("MATB S1 vs S3" if target == "session" else
+                        f"MATB difficulty ({N_CLASSES['n']} levels)") + ", LSSO-5 outer folds (inner LSSO-3), 9 subjects. Curves: mean over folds of "
                        "each fold's best subset with at most k features (selection score), scored on held-out "
                        "subjects. Knees chosen on the selection subjects only.", handles, ncol=3), path)
 
@@ -141,11 +150,21 @@ def main():
     ap.add_argument("--subjects", type=int, nargs="+", default=None)
     ap.add_argument("--n-folds", type=int, default=5)
     ap.add_argument("--inner-folds", type=int, default=3)
-    ap.add_argument("--nsga2-run", type=Path, default=NSGA2_RUN)
-    ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--target", choices=["session", "difficulty"], default="session",
+                    help="label: sessions S1 vs S3, or the MATB difficulty level (sessions 1 2 3)")
+    ap.add_argument("--conditions", nargs="+", default=None, help="MATB levels (default: all three)")
+    ap.add_argument("--nsga2-run", type=Path, default=None,
+                    help="NSGA-II run to compare with (default: the LSSO/LSSO LDA run of the target)")
+    ap.add_argument("--out", type=Path, default=None,
+                    help="default: results/sparse_lr (session) or results/sparse_lr/difficulty")
     args = ap.parse_args()
+    difficulty = args.target == "difficulty"
+    args.nsga2_run = args.nsga2_run or (NSGA2_RUN_DIFFICULTY if difficulty else NSGA2_RUN)
+    args.out = args.out or (OUT / "difficulty" if difficulty else OUT)
 
-    data = prepare_cog_bci(args.subjects, task="matb", sessions=(1, 3))
+    data = prepare_cog_bci(args.subjects, task="matb", conditions=args.conditions,
+                           sessions=(1, 2, 3) if difficulty else (1, 3), target=args.target)
+    N_CLASSES["n"] = data["n_classes"]
     X, names = data["features"].to_numpy(), list(data["feature_names"])
     y, subj = data["meta"]["label"].to_numpy(), data["meta"]["subject"].to_numpy()
     subjects = sorted(data["subjects"])
@@ -163,7 +182,8 @@ def main():
     knee_points = {"L1 selection + LDA": kn.rename(columns={"holdout_ba_lda": "ba"})[["fold", "k", "ba"]],
                    "L1 logistic regression": kn.rename(columns={"holdout_ba_lr": "ba"})[["fold", "k", "ba"]]}
 
-    lines = [f"subjects {subjects}; outer LSSO-{args.n_folds} (seed 0), inner LSSO-{args.inner_folds}; "
+    lines = [f"target {args.target} ({data['n_classes']} classes: {data['class_names']}); "
+             f"subjects {subjects}; outer LSSO-{args.n_folds} (seed 0), inner LSSO-{args.inner_folds}; "
              f"C grid {C_GRID[0]:g}..{C_GRID[-1]:g} ({len(C_GRID)} values); knee tol {KNEE_TOL}",
              f"all 52 features, LDA: held-out BA {all_ba:.3f}",
              "(all BAs here: mean over the 5 outer folds of each fold's mean over its held-out subjects, as the\n"
@@ -194,7 +214,7 @@ def main():
     kn.to_csv(args.out / "knees.csv", index=False)
     pd.concat({label: c for label, c in curves.items()}, names=["method"]).to_csv(args.out / "curve.csv")
     (args.out / "summary.txt").write_text(summary + "\n", encoding="utf-8")
-    plot(curves, knee_points, all_ba, args.out / "sparse_lr_vs_nsga2", args.n_folds)
+    plot(curves, knee_points, all_ba, args.out / "sparse_lr_vs_nsga2", args.n_folds, args.target)
     print("\n" + summary + f"\n\n-> {args.out}")
 
 
