@@ -1,0 +1,6 @@
+fold,k,selection_ba,holdout_ba,features
+0,5,0.5841826166210954,0.5734526472781507,abs_parietal_theta abs_occipital_theta abs_occipital_beta rel_temporal_gamma ecg_hr
+1,11,0.6201425138785318,0.47800149142431025,abs_frontal_delta abs_central_delta abs_central_beta abs_temporal_delta abs_temporal_alpha abs_parietal_beta abs_parietal_gamma abs_occipital_gamma rel_occipital_theta rel_occipital_gamma ecg_hr
+2,6,0.5802469135802469,0.5891126025354214,abs_frontal_gamma abs_parietal_gamma abs_occipital_theta rel_parietal_theta rel_occipital_alpha ecg_hr
+3,4,0.6077554064131245,0.49291573452647286,abs_temporal_delta abs_parietal_theta abs_parietal_gamma abs_occipital_beta
+4,3,0.5782997762863534,0.5950782997762863,abs_parietal_theta abs_occipital_beta rel_temporal_gamma

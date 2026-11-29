@@ -1,0 +1,228 @@
+{
+  "config": {
+    "dataset": "cog_bci",
+    "classifier": "lda",
+    "classifier_params": {},
+    "classifier_params_given": {},
+    "outliers": "none",
+    "detector_kwargs": {},
+    "cv": "lsso",
+    "n_folds": 5,
+    "inner_cv": "lsso",
+    "inner_folds": 3,
+    "task": "matb",
+    "conditions": null,
+    "sessions": [
+      1,
+      3
+    ],
+    "target": "session",
+    "stimulus_epochs_only": true,
+    "rel_power": false,
+    "pvt_detrend": false,
+    "pop": 50,
+    "gen": 25,
+    "pc": 0.5,
+    "pm": 0.3,
+    "seed": 0,
+    "workers": 1,
+    "baseline_reps": null,
+    "subjects": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "subjects_requested": null,
+    "excluded_subjects": {},
+    "outer_folds": [
+      {
+        "selection": [
+          1,
+          2,
+          3,
+          4,
+          7,
+          8,
+          9
+        ],
+        "held_out": [
+          5,
+          6
+        ]
+      },
+      {
+        "selection": [
+          1,
+          2,
+          4,
+          5,
+          6,
+          8,
+          9
+        ],
+        "held_out": [
+          3,
+          7
+        ]
+      },
+      {
+        "selection": [
+          1,
+          2,
+          3,
+          5,
+          6,
+          7,
+          8
+        ],
+        "held_out": [
+          4,
+          9
+        ]
+      },
+      {
+        "selection": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          9
+        ],
+        "held_out": [
+          1,
+          8
+        ]
+      },
+      {
+        "selection": [
+          1,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9
+        ],
+        "held_out": [
+          2
+        ]
+      }
+    ],
+    "n_classes": 2,
+    "class_names": {
+      "0": "novice (S1)",
+      "1": "proficient (S3)"
+    },
+    "outer_folds_held_out": [
+      [
+        5,
+        6
+      ],
+      [
+        3,
+        7
+      ],
+      [
+        4,
+        9
+      ],
+      [
+        1,
+        8
+      ],
+      [
+        2
+      ]
+    ]
+  },
+  "feature_names": [
+    "abs_frontal_delta",
+    "abs_frontal_theta",
+    "abs_frontal_alpha",
+    "abs_frontal_beta",
+    "abs_frontal_gamma",
+    "abs_central_delta",
+    "abs_central_theta",
+    "abs_central_alpha",
+    "abs_central_beta",
+    "abs_central_gamma",
+    "abs_temporal_delta",
+    "abs_temporal_theta",
+    "abs_temporal_alpha",
+    "abs_temporal_beta",
+    "abs_temporal_gamma",
+    "abs_parietal_delta",
+    "abs_parietal_theta",
+    "abs_parietal_alpha",
+    "abs_parietal_beta",
+    "abs_parietal_gamma",
+    "abs_occipital_delta",
+    "abs_occipital_theta",
+    "abs_occipital_alpha",
+    "abs_occipital_beta",
+    "abs_occipital_gamma",
+    "rel_frontal_delta",
+    "rel_frontal_theta",
+    "rel_frontal_alpha",
+    "rel_frontal_beta",
+    "rel_frontal_gamma",
+    "rel_central_delta",
+    "rel_central_theta",
+    "rel_central_alpha",
+    "rel_central_beta",
+    "rel_central_gamma",
+    "rel_temporal_delta",
+    "rel_temporal_theta",
+    "rel_temporal_alpha",
+    "rel_temporal_beta",
+    "rel_temporal_gamma",
+    "rel_parietal_delta",
+    "rel_parietal_theta",
+    "rel_parietal_alpha",
+    "rel_parietal_beta",
+    "rel_parietal_gamma",
+    "rel_occipital_delta",
+    "rel_occipital_theta",
+    "rel_occipital_alpha",
+    "rel_occipital_beta",
+    "rel_occipital_gamma",
+    "ecg_hr",
+    "ecg_rmssd"
+  ],
+  "knee_k": 13,
+  "knee_features": null,
+  "knee_holdout_ba": 0.7545861297539149,
+  "knee_k_folds": [
+    12,
+    13,
+    15,
+    12,
+    14
+  ],
+  "pareto_subsets": {},
+  "within_ba": null,
+  "within_best_by_subject": null,
+  "baselines_ba": {
+    "held-out 52": 0.7334079045488441
+  },
+  "baselines": {
+    "held-out 52": [
+      52,
+      0.7334079045488441
+    ]
+  },
+  "n_classes": 2,
+  "class_names": {
+    "0": "novice (S1)",
+    "1": "proficient (S3)"
+  }
+}

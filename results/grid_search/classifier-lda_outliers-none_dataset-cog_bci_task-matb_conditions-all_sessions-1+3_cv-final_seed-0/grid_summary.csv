@@ -1,0 +1,13 @@
+pc,pm,pop,gen,seed,run_name,runtime_s,knee_k,final_best_ba,outer_cv_ba_knee,knee_k_folds,cv_holdout_mean,within_best_mean,n_front_final,hv_final,hv_folds_mean,held_out_all
+0.3,1/P,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+3_cv-final_pop-50_gen-25_pc-0.3_pm-1overP_seed-0,57.6,6,0.7944320159085261,,,,,11,0.7754374610142625,,
+0.7,1/P,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+3_cv-final_pop-50_gen-25_pc-0.7_pm-1overP_seed-0,62.0,7,0.7987820034799901,,,,,10,0.7800383643108728,,
+0.5,1/P,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+3_cv-final_pop-50_gen-25_pc-0.5_pm-1overP_seed-0,62.4,8,0.7989062888391748,,,,,9,0.779703028341752,,
+0.7,0.3,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+3_cv-final_pop-50_gen-25_pc-0.7_pm-0.3_seed-0,101.4,21,0.7930648769574944,,,,,11,0.7513495514002037,,
+0.5,0.3,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+3_cv-final_pop-50_gen-25_pc-0.5_pm-0.3_seed-0,104.6,19,0.7916977380064628,,,,,10,0.7499237872797453,,
+0.3,0.3,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+3_cv-final_pop-50_gen-25_pc-0.3_pm-0.3_seed-0,106.4,18,0.7916977380064628,,,,,9,0.7516051571389041,,
+0.5,0.5,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+3_cv-final_pop-50_gen-25_pc-0.5_pm-0.5_seed-0,123.6,14,0.7808849117573949,,,,,9,0.7420328394749061,,
+0.7,0.5,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+3_cv-final_pop-50_gen-25_pc-0.7_pm-0.5_seed-0,124.0,13,0.7791449167288094,,,,,9,0.7412378821774795,,
+0.3,0.5,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+3_cv-final_pop-50_gen-25_pc-0.3_pm-0.5_seed-0,124.0,13,0.7791449167288094,,,,,9,0.7413316824485623,,
+0.5,0.7,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+3_cv-final_pop-50_gen-25_pc-0.5_pm-0.7_seed-0,136.3,13,0.7759134973900075,,,,,7,0.7393759467964862,,
+0.7,0.7,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+3_cv-final_pop-50_gen-25_pc-0.7_pm-0.7_seed-0,140.5,13,0.7759134973900075,,,,,7,0.7393759467964862,,
+0.3,0.7,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+3_cv-final_pop-50_gen-25_pc-0.3_pm-0.7_seed-0,142.2,13,0.7782749192145164,,,,,8,0.7404452698868299,,

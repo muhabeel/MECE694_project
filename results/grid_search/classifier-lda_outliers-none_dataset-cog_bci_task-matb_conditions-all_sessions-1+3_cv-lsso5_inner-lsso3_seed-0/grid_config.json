@@ -1,0 +1,44 @@
+{
+  "subjects": null,
+  "task": "matb",
+  "conditions": null,
+  "sessions": [
+    1,
+    3
+  ],
+  "all_epochs": false,
+  "target": "session",
+  "rel_power": false,
+  "pvt_detrend": false,
+  "classifier": "lda",
+  "classifier_params": null,
+  "outliers": "none",
+  "detector_params": null,
+  "cv": "lsso",
+  "n_folds": 5,
+  "inner_cv": "lsso",
+  "inner_folds": 3,
+  "seed": 0,
+  "workers": 24,
+  "pc": [
+    "0.3",
+    "0.5",
+    "0.7"
+  ],
+  "pm": [
+    "1/P",
+    "0.3",
+    "0.5",
+    "0.7"
+  ],
+  "pop": [
+    50
+  ],
+  "gen": [
+    25
+  ],
+  "parallel": "combos",
+  "out": "/content/MECE694_project/results/grid_search",
+  "resummarise": null,
+  "excluded_subjects": {}
+}

@@ -1,0 +1,51 @@
+{
+  "dataset": "cog_bci",
+  "classifier": "lda",
+  "classifier_params": {},
+  "classifier_params_given": {},
+  "outliers": "none",
+  "detector_kwargs": {},
+  "cv": "within",
+  "n_folds": null,
+  "inner_cv": null,
+  "inner_folds": null,
+  "task": "matb",
+  "conditions": null,
+  "sessions": [
+    1,
+    2,
+    3
+  ],
+  "target": "difficulty",
+  "stimulus_epochs_only": true,
+  "rel_power": false,
+  "pvt_detrend": false,
+  "pop": 50,
+  "gen": 25,
+  "pc": 0.5,
+  "pm": "1/P",
+  "seed": 0,
+  "workers": 1,
+  "baseline_reps": null,
+  "subjects": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "subjects_requested": null,
+  "excluded_subjects": {},
+  "outer_folds": [],
+  "n_classes": 3,
+  "class_names": {
+    "0": "easy",
+    "1": "medium",
+    "2": "difficult"
+  },
+  "run_name": "classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+2+3_target-difficulty_cv-within_pop-50_gen-25_pc-0.5_pm-1overP_seed-0"
+}

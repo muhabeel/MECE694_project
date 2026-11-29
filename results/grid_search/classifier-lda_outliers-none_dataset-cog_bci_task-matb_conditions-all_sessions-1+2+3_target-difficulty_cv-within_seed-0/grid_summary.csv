@@ -1,0 +1,13 @@
+pc,pm,pop,gen,seed,run_name,runtime_s,knee_k,final_best_ba,outer_cv_ba_knee,knee_k_folds,cv_holdout_mean,within_best_mean,n_front_final,hv_final,hv_folds_mean,held_out_all
+0.3,1/P,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+2+3_target-difficulty_cv-within_pop-50_gen-25_pc-0.3_pm-1overP_seed-0,60.0,,,,,,0.7225514403292181,,,0.6972579078029812,
+0.5,1/P,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+2+3_target-difficulty_cv-within_pop-50_gen-25_pc-0.5_pm-1overP_seed-0,66.9,,,,,,0.7255533311088866,,,0.7008203381578644,
+0.7,1/P,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+2+3_target-difficulty_cv-within_pop-50_gen-25_pc-0.7_pm-1overP_seed-0,71.8,,,,,,0.7237559782004226,,,0.6996208157843378,
+0.5,0.3,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+2+3_target-difficulty_cv-within_pop-50_gen-25_pc-0.5_pm-0.3_seed-0,88.6,,,,,,0.717955733511289,,,0.6724206596533641,
+0.3,0.3,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+2+3_target-difficulty_cv-within_pop-50_gen-25_pc-0.3_pm-0.3_seed-0,89.5,,,,,,0.7167467467467467,,,0.6709051609261253,
+0.7,0.3,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+2+3_target-difficulty_cv-within_pop-50_gen-25_pc-0.7_pm-0.3_seed-0,89.5,,,,,,0.7164798131464799,,,0.6712139183208365,
+0.3,0.5,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+2+3_target-difficulty_cv-within_pop-50_gen-25_pc-0.3_pm-0.5_seed-0,91.0,,,,,,0.7169313758202647,,,0.6673938928446266,
+0.5,0.5,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+2+3_target-difficulty_cv-within_pop-50_gen-25_pc-0.5_pm-0.5_seed-0,91.7,,,,,,0.7150528306083861,,,0.6665772271223004,
+0.3,0.7,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+2+3_target-difficulty_cv-within_pop-50_gen-25_pc-0.3_pm-0.7_seed-0,93.8,,,,,,0.7152986319652986,,,0.6648855564159547,
+0.7,0.7,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+2+3_target-difficulty_cv-within_pop-50_gen-25_pc-0.7_pm-0.7_seed-0,94.8,,,,,,0.7157857857857858,,,0.6656686245994422,
+0.5,0.7,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+2+3_target-difficulty_cv-within_pop-50_gen-25_pc-0.5_pm-0.7_seed-0,95.1,,,,,,0.7143977310643979,,,0.6649758563595042,
+0.7,0.5,50,25,0,classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+2+3_target-difficulty_cv-within_pop-50_gen-25_pc-0.7_pm-0.5_seed-0,96.6,,,,,,0.7150405961517072,,,0.6666201001840415,

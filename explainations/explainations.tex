@@ -791,4 +791,65 @@ no unbiased accuracy, which is why the outer folds supply the estimate.
       \end{tabular}
 \end{center}
 
+\section{\texttt{run\_metrics}: the outer-CV columns of \texttt{grid\_summary.csv}}\label{sec:run_metrics}
+Each grid combination writes one row of \texttt{grid\_summary.csv} (\texttt{summarise},
+\texttt{experiments/grid\_search.py:134}). The four columns below come from the \textbf{outer cross-subject folds}
+(\texttt{--cv lsso} or \texttt{loso}); they are NaN for \texttt{within} and \texttt{final}. They differ in
+\emph{which subset} is scored and \emph{on which subjects}.
+
+\subsection{\texttt{outer\_cv\_ba\_knee}: the number to report}
+\begin{itemize}
+      \item In each outer fold, the knee is chosen on the \textbf{selection subjects} only: the smallest subset whose
+            inner-CV BA is within 0.01 of that fold's best (Sec.~\ref{sec:knee}).
+      \item That one subset is scored \textbf{once} on the fold's \textbf{held-out subjects}; the column is the mean
+            of these held-out BAs over the folds.
+      \item No choice uses held-out data, so it is an unbiased estimate of ``NSGA-II + knee rule''. Code:
+            \texttt{knee\_holdout\_ba} from \texttt{outer\_knee\_summary} (\texttt{experiments/run\_nsga2.py:434}).
+\end{itemize}
+
+\subsection{\texttt{cv\_holdout\_mean}: held-out BA averaged over every subset size}
+\begin{itemize}
+      \item For each $k=1,\dots,$ largest front size, take each fold's front member with \textbf{at most $k$}
+            features and its held-out BA; average over folds. This is the per-$k$ curve (the \texttt{cv} table).
+      \item The column averages that curve over all $k$.
+      \item It summarises the quality of the \textbf{whole front}; it is not a subset anyone would deploy. Small,
+            weak subsets pull it down, so it is usually below \texttt{outer\_cv\_ba\_knee}, and it rewards a search
+            that optimises the small-$k$ end of the front well.
+\end{itemize}
+
+\subsection{\texttt{hv\_folds\_mean}: search quality, no held-out data}
+\begin{itemize}
+      \item Each outer fold's final-generation normalised hypervolume (Sec.~\ref{sec:hv}), averaged over the folds.
+      \item The hypervolume is computed on that fold's \textbf{inner} fitness $(1-\text{selection BA},\,k)$, i.e.\ on
+            the selection subjects only.
+      \item It measures how good and well spread the front is \emph{on the data NSGA-II optimised}, so it compares
+            NSGA-II settings on optimisation, not generalisation.
+\end{itemize}
+
+\subsection{\texttt{held\_out\_all}: the all-features baseline}
+\begin{itemize}
+      \item In each outer fold, all 52 features are trained on the selection subjects and tested on the held-out
+            subjects, with no selection (the \texttt{"held-out 52"} baseline in \texttt{\_run\_outer},
+            \texttt{run\_nsga2.py:494}).
+      \item Per-subject scores are pooled, so folds with two held-out subjects weigh slightly more than folds with one.
+      \item \texttt{outer\_cv\_ba\_knee} above it: selection beats using everything; about equal: the gain is a much
+            smaller subset at no cost in accuracy.
+\end{itemize}
+
+\subsection{Summary}
+\begin{center}
+      \begin{tabular}{@{}p{3.2cm}p{3.3cm}p{3.6cm}p{4.4cm}@{}}
+            \toprule
+            Column                          & Subset(s)                 & Scored on                        & Use it for                                 \\
+            \midrule
+            \texttt{outer\_cv\_ba\_knee}    & each fold's knee          & held-out subjects                & the reported accuracy                      \\
+            \texttt{cv\_holdout\_mean}      & all front sizes, averaged & held-out subjects                & front quality across $k$                   \\
+            \texttt{hv\_folds\_mean}        & the whole front           & selection subjects (inner CV)    & how well NSGA-II optimised                 \\
+            \texttt{held\_out\_all}         & all 52 features           & held-out subjects                & the no-selection baseline                  \\
+            \bottomrule
+      \end{tabular}
+\end{center}
+For the other modes the comparable columns are \texttt{within\_best\_mean} (within) and \texttt{final\_best\_ba}
+(final, optimistic) with \texttt{hv\_final}.
+
 \end{document}
