@@ -1,0 +1,181 @@
+task,feature_set,kind,subject_a,subject_b,cosine
+matb,all features,within subject (half 1 vs 2),1,1,0.9522811555091422
+matb,all features,within subject (half 1 vs 2),2,2,0.8642618855600269
+matb,all features,within subject (half 1 vs 2),3,3,0.8241219603111285
+matb,all features,within subject (half 1 vs 2),4,4,0.8058043152366663
+matb,all features,within subject (half 1 vs 2),5,5,0.9593475041509741
+matb,all features,within subject (half 1 vs 2),6,6,0.8158237205197841
+matb,all features,within subject (half 1 vs 2),7,7,0.7817179749775045
+matb,all features,within subject (half 1 vs 2),8,8,0.8646038366515644
+matb,all features,within subject (half 1 vs 2),9,9,0.8564591538462164
+matb,all features,between subjects,1,2,0.2622977302986133
+matb,all features,between subjects,1,3,-0.011507639410606452
+matb,all features,between subjects,1,4,0.05668953834390515
+matb,all features,between subjects,1,5,0.09042456263632596
+matb,all features,between subjects,1,6,-0.16688960002830108
+matb,all features,between subjects,1,7,0.18548667252231854
+matb,all features,between subjects,1,8,-0.24139096801910628
+matb,all features,between subjects,1,9,-0.17923278895333403
+matb,all features,between subjects,2,3,0.565388042131388
+matb,all features,between subjects,2,4,-0.28866444825672877
+matb,all features,between subjects,2,5,0.0005266683130436256
+matb,all features,between subjects,2,6,-0.20421175268034888
+matb,all features,between subjects,2,7,-0.15699117507518445
+matb,all features,between subjects,2,8,-0.3507112889863071
+matb,all features,between subjects,2,9,-0.07716955858002386
+matb,all features,between subjects,3,4,-0.27127339568531156
+matb,all features,between subjects,3,5,0.2412854906639375
+matb,all features,between subjects,3,6,-0.03353055576553757
+matb,all features,between subjects,3,7,0.21793913690371242
+matb,all features,between subjects,3,8,-0.22626694415245416
+matb,all features,between subjects,3,9,0.3292098797777055
+matb,all features,between subjects,4,5,-0.10186798588689464
+matb,all features,between subjects,4,6,0.038023038831280914
+matb,all features,between subjects,4,7,-0.07516619429509568
+matb,all features,between subjects,4,8,0.07367473323108154
+matb,all features,between subjects,4,9,-0.1114851987670707
+matb,all features,between subjects,5,6,0.35265413267163764
+matb,all features,between subjects,5,7,0.6476145230838679
+matb,all features,between subjects,5,8,0.4158804847956935
+matb,all features,between subjects,5,9,0.6322777655955316
+matb,all features,between subjects,6,7,0.15155443476281813
+matb,all features,between subjects,6,8,0.41023797697863834
+matb,all features,between subjects,6,9,0.14520398991432937
+matb,all features,between subjects,7,8,0.33141239774054543
+matb,all features,between subjects,7,9,0.7063395222853553
+matb,all features,between subjects,8,9,0.5467961483798863
+matb,NSGA-II within knee,within subject (half 1 vs 2),1,1,0.9988398781737088
+matb,NSGA-II within knee,within subject (half 1 vs 2),2,2,0.9792863362263152
+matb,NSGA-II within knee,within subject (half 1 vs 2),3,3,0.9492461646276473
+matb,NSGA-II within knee,within subject (half 1 vs 2),4,4,0.9925892733935628
+matb,NSGA-II within knee,within subject (half 1 vs 2),5,5,0.9790423615561786
+matb,NSGA-II within knee,within subject (half 1 vs 2),6,6,0.9327316939514616
+matb,NSGA-II within knee,within subject (half 1 vs 2),7,7,0.9885051568951805
+matb,NSGA-II within knee,within subject (half 1 vs 2),8,8,0.9684261291421103
+matb,NSGA-II within knee,within subject (half 1 vs 2),9,9,0.9888659242622065
+matb,NSGA-II within knee,between subjects,1,2,0.0
+matb,NSGA-II within knee,between subjects,1,3,0.0
+matb,NSGA-II within knee,between subjects,1,4,0.0
+matb,NSGA-II within knee,between subjects,1,5,0.0
+matb,NSGA-II within knee,between subjects,1,6,-0.03477254432186794
+matb,NSGA-II within knee,between subjects,1,7,0.0
+matb,NSGA-II within knee,between subjects,1,8,0.0
+matb,NSGA-II within knee,between subjects,1,9,-0.22460827655708054
+matb,NSGA-II within knee,between subjects,2,3,0.4449306199733469
+matb,NSGA-II within knee,between subjects,2,4,-0.09721351152539537
+matb,NSGA-II within knee,between subjects,2,5,0.0
+matb,NSGA-II within knee,between subjects,2,6,-0.17153912544434977
+matb,NSGA-II within knee,between subjects,2,7,0.0
+matb,NSGA-II within knee,between subjects,2,8,-0.18452862722154673
+matb,NSGA-II within knee,between subjects,2,9,-0.19186317139249684
+matb,NSGA-II within knee,between subjects,3,4,0.0
+matb,NSGA-II within knee,between subjects,3,5,-0.3519253075110772
+matb,NSGA-II within knee,between subjects,3,6,-0.10152220496776952
+matb,NSGA-II within knee,between subjects,3,7,0.19913066537488464
+matb,NSGA-II within knee,between subjects,3,8,-0.16705649303553635
+matb,NSGA-II within knee,between subjects,3,9,0.31893305771339997
+matb,NSGA-II within knee,between subjects,4,5,0.0
+matb,NSGA-II within knee,between subjects,4,6,0.0
+matb,NSGA-II within knee,between subjects,4,7,0.0
+matb,NSGA-II within knee,between subjects,4,8,0.0
+matb,NSGA-II within knee,between subjects,4,9,0.0
+matb,NSGA-II within knee,between subjects,5,6,0.3803858089505615
+matb,NSGA-II within knee,between subjects,5,7,0.0
+matb,NSGA-II within knee,between subjects,5,8,0.33328102188304337
+matb,NSGA-II within knee,between subjects,5,9,0.14989357136452428
+matb,NSGA-II within knee,between subjects,6,7,-0.13123802908668658
+matb,NSGA-II within knee,between subjects,6,8,0.10135996222617695
+matb,NSGA-II within knee,between subjects,6,9,0.16350210024699802
+matb,NSGA-II within knee,between subjects,7,8,-0.03746979683364203
+matb,NSGA-II within knee,between subjects,7,9,0.3851876690537062
+matb,NSGA-II within knee,between subjects,8,9,0.3985194308945938
+pvt,all features,within subject (half 1 vs 2),1,1,0.9408556349203959
+pvt,all features,within subject (half 1 vs 2),2,2,0.3903221795315516
+pvt,all features,within subject (half 1 vs 2),3,3,0.8083812485728432
+pvt,all features,within subject (half 1 vs 2),4,4,0.9526968742560448
+pvt,all features,within subject (half 1 vs 2),5,5,0.6181153518174277
+pvt,all features,within subject (half 1 vs 2),6,6,0.7217008145299874
+pvt,all features,within subject (half 1 vs 2),7,7,0.6242907180062751
+pvt,all features,within subject (half 1 vs 2),8,8,0.8243645272436412
+pvt,all features,within subject (half 1 vs 2),9,9,0.8527118467583205
+pvt,all features,between subjects,1,2,0.3373371420430788
+pvt,all features,between subjects,1,3,-0.04126939186156311
+pvt,all features,between subjects,1,4,0.8700976277276715
+pvt,all features,between subjects,1,5,0.43844440932851436
+pvt,all features,between subjects,1,6,-0.39057109486788644
+pvt,all features,between subjects,1,7,-0.5485707322784109
+pvt,all features,between subjects,1,8,0.2237436439464362
+pvt,all features,between subjects,1,9,-0.07946958730138742
+pvt,all features,between subjects,2,3,-0.12032236204209805
+pvt,all features,between subjects,2,4,0.22917768677189657
+pvt,all features,between subjects,2,5,0.1667128202226947
+pvt,all features,between subjects,2,6,0.1833512186828474
+pvt,all features,between subjects,2,7,-0.5743635291427226
+pvt,all features,between subjects,2,8,-0.12439234348328347
+pvt,all features,between subjects,2,9,-0.1998048802660925
+pvt,all features,between subjects,3,4,-0.286324166739512
+pvt,all features,between subjects,3,5,0.03498715930036926
+pvt,all features,between subjects,3,6,0.042988939819457554
+pvt,all features,between subjects,3,7,0.30822620659325956
+pvt,all features,between subjects,3,8,0.2423291164633209
+pvt,all features,between subjects,3,9,0.15160876715268773
+pvt,all features,between subjects,4,5,0.4038727448852661
+pvt,all features,between subjects,4,6,-0.384153559662739
+pvt,all features,between subjects,4,7,-0.47375868547583755
+pvt,all features,between subjects,4,8,0.16304752241680773
+pvt,all features,between subjects,4,9,0.04194803850022249
+pvt,all features,between subjects,5,6,0.016744500847346206
+pvt,all features,between subjects,5,7,0.1673528039884288
+pvt,all features,between subjects,5,8,0.5335111814534359
+pvt,all features,between subjects,5,9,0.453890690699832
+pvt,all features,between subjects,6,7,-0.0320762262370445
+pvt,all features,between subjects,6,8,0.09326349209949963
+pvt,all features,between subjects,6,9,-0.19703636606133695
+pvt,all features,between subjects,7,8,0.27979472728012306
+pvt,all features,between subjects,7,9,0.6458951690279561
+pvt,all features,between subjects,8,9,0.12253097501942134
+pvt,NSGA-II within knee,within subject (half 1 vs 2),1,1,0.9973909618131601
+pvt,NSGA-II within knee,within subject (half 1 vs 2),2,2,0.9360791225356286
+pvt,NSGA-II within knee,within subject (half 1 vs 2),3,3,0.9914933600774871
+pvt,NSGA-II within knee,within subject (half 1 vs 2),4,4,0.9995405584322722
+pvt,NSGA-II within knee,within subject (half 1 vs 2),5,5,0.915856093486063
+pvt,NSGA-II within knee,within subject (half 1 vs 2),6,6,0.979285031997526
+pvt,NSGA-II within knee,within subject (half 1 vs 2),7,7,0.9835959479452913
+pvt,NSGA-II within knee,within subject (half 1 vs 2),8,8,0.9922124603922119
+pvt,NSGA-II within knee,within subject (half 1 vs 2),9,9,0.9969702110689289
+pvt,NSGA-II within knee,between subjects,1,2,0.35999780821397837
+pvt,NSGA-II within knee,between subjects,1,3,0.0
+pvt,NSGA-II within knee,between subjects,1,4,0.9754214468949851
+pvt,NSGA-II within knee,between subjects,1,5,0.0
+pvt,NSGA-II within knee,between subjects,1,6,-0.36317298433061784
+pvt,NSGA-II within knee,between subjects,1,7,-0.985134643915175
+pvt,NSGA-II within knee,between subjects,1,8,0.0
+pvt,NSGA-II within knee,between subjects,1,9,0.0
+pvt,NSGA-II within knee,between subjects,2,3,0.0
+pvt,NSGA-II within knee,between subjects,2,4,0.3514768973941249
+pvt,NSGA-II within knee,between subjects,2,5,0.05553916433097957
+pvt,NSGA-II within knee,between subjects,2,6,-0.029965465673202654
+pvt,NSGA-II within knee,between subjects,2,7,-0.36197831662562874
+pvt,NSGA-II within knee,between subjects,2,8,0.03644369855810329
+pvt,NSGA-II within knee,between subjects,2,9,0.0
+pvt,NSGA-II within knee,between subjects,3,4,-0.1944686967870548
+pvt,NSGA-II within knee,between subjects,3,5,0.0
+pvt,NSGA-II within knee,between subjects,3,6,0.08026945868904067
+pvt,NSGA-II within knee,between subjects,3,7,0.0
+pvt,NSGA-II within knee,between subjects,3,8,0.0
+pvt,NSGA-II within knee,between subjects,3,9,0.0
+pvt,NSGA-II within knee,between subjects,4,5,-0.0060577435948631795
+pvt,NSGA-II within knee,between subjects,4,6,-0.35457691918507156
+pvt,NSGA-II within knee,between subjects,4,7,-0.9618171562671395
+pvt,NSGA-II within knee,between subjects,4,8,0.057364559642668116
+pvt,NSGA-II within knee,between subjects,4,9,0.0
+pvt,NSGA-II within knee,between subjects,5,6,0.06811304552449869
+pvt,NSGA-II within knee,between subjects,5,7,0.0
+pvt,NSGA-II within knee,between subjects,5,8,-0.10429136753424817
+pvt,NSGA-II within knee,between subjects,5,9,0.7180520680898824
+pvt,NSGA-II within knee,between subjects,6,7,0.35810777806234967
+pvt,NSGA-II within knee,between subjects,6,8,0.03433022588104798
+pvt,NSGA-II within knee,between subjects,6,9,0.0
+pvt,NSGA-II within knee,between subjects,7,8,0.0
+pvt,NSGA-II within knee,between subjects,7,9,0.0
+pvt,NSGA-II within knee,between subjects,8,9,0.0

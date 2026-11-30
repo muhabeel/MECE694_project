@@ -1,0 +1,55 @@
+task,subject,pair,k,knee_ba,best_ba,all_ba,features
+matb,1,S1-S2,12,0.9662762762762762,0.9741141141141141,0.9651651651651652,abs_frontal_delta abs_frontal_alpha abs_frontal_beta abs_temporal_gamma abs_parietal_alpha abs_parietal_beta abs_parietal_gamma abs_occipital_beta rel_frontal_gamma rel_central_beta rel_occipital_alpha rel_occipital_gamma
+matb,1,S1-S3,3,0.9898648648648649,0.9954954954954955,0.9932432432432432,abs_occipital_delta rel_frontal_gamma ecg_hr
+matb,1,S2-S3,2,0.990990990990991,1.0,0.9899549549549549,rel_occipital_beta ecg_hr
+matb,2,S1-S2,5,0.9854204204204204,0.9932582582582583,0.9854054054054054,abs_parietal_beta abs_parietal_gamma abs_occipital_beta abs_occipital_gamma ecg_hr
+matb,2,S1-S3,8,0.9743093093093094,0.9831981981981983,0.961966966966967,abs_central_delta abs_central_theta abs_temporal_delta abs_parietal_alpha abs_parietal_beta abs_occipital_alpha abs_occipital_beta rel_central_alpha
+matb,2,S2-S3,11,0.9081081081081082,0.9148198198198197,0.8857807807807807,abs_frontal_delta abs_central_delta abs_temporal_delta abs_temporal_alpha abs_parietal_theta abs_occipital_gamma rel_central_alpha rel_central_gamma rel_parietal_gamma rel_occipital_beta ecg_hr
+matb,3,S1-S2,12,0.9608108108108109,0.9652702702702702,0.9461561561561562,abs_frontal_alpha abs_frontal_beta abs_frontal_gamma abs_central_beta abs_central_gamma abs_temporal_beta abs_parietal_gamma abs_occipital_theta abs_occipital_beta rel_central_theta rel_temporal_delta rel_temporal_theta
+matb,3,S1-S3,9,0.9865615615615616,0.9955255255255255,0.9743093093093094,abs_central_delta abs_central_theta abs_central_alpha abs_central_beta abs_temporal_beta abs_parietal_beta abs_parietal_gamma abs_occipital_gamma rel_parietal_beta
+matb,3,S2-S3,11,0.9686186186186186,0.9742342342342343,0.9708558558558559,abs_frontal_delta abs_frontal_alpha abs_frontal_beta abs_frontal_gamma abs_central_theta abs_temporal_delta abs_temporal_gamma abs_parietal_alpha abs_parietal_beta rel_temporal_theta rel_occipital_gamma
+matb,4,S1-S2,5,0.9866216216216216,0.9955405405405406,0.9843993993993994,abs_frontal_alpha abs_temporal_beta abs_occipital_alpha ecg_hr ecg_rmssd
+matb,4,S1-S3,7,0.9273423423423424,0.9329129129129129,0.8816516516516516,abs_temporal_alpha abs_occipital_alpha abs_occipital_beta rel_frontal_alpha rel_temporal_alpha rel_parietal_delta ecg_rmssd
+matb,4,S2-S3,12,0.9586336336336336,0.9653303303303303,0.953033033033033,abs_frontal_beta abs_central_theta abs_temporal_theta abs_parietal_delta abs_parietal_gamma abs_occipital_delta abs_occipital_theta abs_occipital_beta rel_frontal_beta rel_temporal_gamma rel_occipital_delta ecg_hr
+matb,5,S1-S2,6,0.9213513513513514,0.9291891891891892,0.9147147147147147,abs_central_gamma abs_temporal_beta abs_parietal_theta abs_parietal_alpha rel_occipital_gamma ecg_hr
+matb,5,S1-S3,3,0.9944144144144145,1.0,1.0,abs_temporal_gamma abs_parietal_gamma abs_occipital_gamma
+matb,5,S2-S3,3,0.9910360360360361,1.0,1.0,abs_temporal_beta abs_parietal_beta abs_occipital_gamma
+matb,6,S1-S2,6,0.954009009009009,0.9607657657657658,0.943918918918919,abs_central_delta abs_parietal_theta abs_occipital_beta rel_temporal_beta ecg_hr ecg_rmssd
+matb,6,S1-S3,10,0.9253303303303303,0.9343093093093093,0.9062162162162162,abs_frontal_alpha abs_central_alpha abs_temporal_gamma abs_parietal_beta abs_occipital_theta rel_frontal_beta rel_frontal_gamma rel_central_beta rel_parietal_gamma rel_occipital_gamma
+matb,6,S2-S3,6,0.9921321321321321,0.9977477477477478,0.9955105105105104,abs_temporal_beta abs_temporal_gamma abs_parietal_beta abs_parietal_gamma abs_occipital_gamma ecg_hr
+matb,7,S1-S2,5,0.9932732732732733,1.0,1.0,abs_temporal_gamma abs_parietal_alpha abs_parietal_gamma abs_occipital_alpha ecg_hr
+matb,7,S1-S3,6,0.9888888888888889,0.9977777777777778,0.9755255255255255,abs_frontal_theta abs_frontal_alpha abs_frontal_beta abs_temporal_beta abs_occipital_theta rel_occipital_theta
+matb,7,S2-S3,3,0.9921771771771771,1.0,1.0,abs_frontal_beta abs_temporal_beta ecg_hr
+matb,8,S1-S2,7,0.9753903903903904,0.9843393393393394,0.9697897897897898,abs_temporal_delta abs_temporal_beta abs_parietal_beta abs_parietal_gamma rel_central_gamma ecg_hr ecg_rmssd
+matb,8,S1-S3,10,0.9440840840840841,0.9496846846846847,0.9095645645645646,abs_frontal_beta abs_central_beta abs_central_gamma abs_temporal_delta abs_temporal_beta abs_parietal_delta abs_parietal_theta abs_parietal_beta abs_parietal_gamma rel_central_delta
+matb,8,S2-S3,8,0.9518168168168168,0.9585735735735736,0.9296546546546547,abs_frontal_beta abs_frontal_gamma abs_central_gamma abs_temporal_theta abs_temporal_beta abs_temporal_gamma abs_occipital_alpha ecg_rmssd
+matb,9,S1-S2,6,0.9665165165165165,0.9754954954954955,0.9643243243243242,abs_central_beta abs_temporal_beta abs_temporal_gamma abs_occipital_gamma rel_temporal_delta ecg_rmssd
+matb,9,S1-S3,9,0.9564714714714715,0.9654054054054054,0.9440540540540541,abs_central_beta abs_temporal_beta abs_temporal_gamma abs_parietal_delta abs_parietal_beta rel_central_delta rel_temporal_delta rel_occipital_gamma ecg_hr
+matb,9,S2-S3,22,0.8356906906906907,0.8435885885885885,0.8144144144144144,abs_frontal_delta abs_frontal_theta abs_frontal_alpha abs_frontal_beta abs_central_delta abs_central_theta abs_temporal_alpha abs_temporal_gamma abs_parietal_theta abs_parietal_beta abs_occipital_delta abs_occipital_theta rel_frontal_delta rel_frontal_theta rel_frontal_beta rel_central_theta rel_central_beta rel_temporal_alpha rel_parietal_gamma rel_occipital_delta rel_occipital_theta ecg_rmssd
+pvt,1,S1-S2,8,0.9627934177623618,0.9627934177623618,0.8904523271759296,abs_frontal_delta abs_frontal_gamma abs_temporal_theta abs_parietal_beta abs_occipital_beta abs_occipital_gamma rel_parietal_gamma rel_occipital_alpha
+pvt,1,S1-S3,3,0.9945652173913043,1.0,1.0,rel_frontal_theta rel_parietal_delta ecg_hr
+pvt,1,S2-S3,1,0.9948979591836735,1.0,0.9948979591836735,ecg_hr
+pvt,2,S1-S2,9,0.9892840857273142,0.9941860465116279,0.9256199796555473,abs_central_delta abs_temporal_theta abs_temporal_gamma abs_parietal_gamma rel_central_beta rel_temporal_delta rel_temporal_beta rel_occipital_alpha ecg_hr
+pvt,2,S1-S3,9,0.9833164812942365,0.9891304347826086,0.9368048533872599,abs_frontal_delta abs_frontal_beta abs_frontal_gamma abs_central_delta abs_central_beta rel_temporal_beta rel_occipital_delta rel_occipital_alpha ecg_hr
+pvt,2,S2-S3,12,0.9425904024205933,0.9505089544567924,0.834359325125399,abs_frontal_delta abs_frontal_beta abs_frontal_gamma abs_central_delta abs_central_gamma abs_parietal_delta rel_frontal_delta rel_frontal_theta rel_central_gamma rel_temporal_delta rel_occipital_delta ecg_hr
+pvt,3,S1-S2,4,0.9720221576142021,0.977974538566583,0.8692788863926699,abs_frontal_gamma rel_temporal_beta ecg_hr ecg_rmssd
+pvt,3,S1-S3,5,0.9890096618357488,0.9944444444444445,0.9507191480017567,abs_central_alpha rel_frontal_gamma rel_central_gamma rel_parietal_gamma ecg_rmssd
+pvt,3,S2-S3,9,0.8507852077001012,0.8561043566362715,0.7800574130361364,abs_frontal_beta abs_frontal_gamma abs_central_theta abs_central_gamma abs_temporal_delta abs_temporal_theta abs_parietal_gamma abs_occipital_alpha ecg_hr
+pvt,4,S1-S2,1,1.0,1.0,1.0,ecg_rmssd
+pvt,4,S1-S3,3,1.0,1.0,1.0,abs_central_gamma ecg_hr ecg_rmssd
+pvt,4,S2-S3,9,0.9887626262626263,0.9943181818181819,0.9776515151515152,abs_frontal_theta abs_frontal_beta abs_central_gamma abs_occipital_theta abs_occipital_beta rel_central_theta rel_parietal_theta rel_occipital_delta ecg_hr
+pvt,5,S1-S2,10,0.9671814245316366,0.9671814245316366,0.8834818933060413,abs_frontal_delta abs_temporal_beta abs_parietal_delta abs_parietal_beta abs_parietal_gamma abs_occipital_delta abs_occipital_beta rel_frontal_delta rel_frontal_gamma rel_central_gamma
+pvt,5,S1-S3,7,0.9833164812942365,0.9833164812942365,0.955005055611729,abs_central_delta abs_central_gamma abs_temporal_gamma abs_parietal_delta abs_parietal_gamma abs_occipital_gamma rel_frontal_beta
+pvt,5,S2-S3,5,0.9947916666666666,1.0,0.9947916666666666,abs_temporal_beta abs_parietal_beta rel_frontal_delta rel_central_gamma ecg_hr
+pvt,6,S1-S2,6,0.9258637985511251,0.9315456167329432,0.8547936414495156,abs_frontal_beta abs_frontal_gamma abs_temporal_beta abs_parietal_gamma rel_temporal_gamma ecg_hr
+pvt,6,S1-S3,8,0.9834093211752787,0.9887284701114488,0.9402456914611896,abs_frontal_theta abs_frontal_beta abs_temporal_delta abs_parietal_theta abs_parietal_gamma rel_parietal_gamma rel_occipital_gamma ecg_hr
+pvt,6,S2-S3,10,0.9602100376872875,0.9657597205625517,0.8677038330728928,abs_central_delta abs_occipital_alpha rel_frontal_gamma rel_central_beta rel_central_gamma rel_temporal_theta rel_parietal_alpha rel_occipital_alpha ecg_hr ecg_rmssd
+pvt,7,S1-S2,8,0.9945652173913043,1.0,0.936046511627907,abs_frontal_beta abs_temporal_delta abs_parietal_alpha abs_parietal_beta abs_occipital_theta abs_occipital_beta rel_central_beta rel_occipital_theta
+pvt,7,S1-S3,2,1.0,1.0,0.9944444444444445,rel_temporal_beta ecg_hr
+pvt,7,S2-S3,2,0.9947916666666666,1.0,1.0,abs_temporal_gamma abs_occipital_beta
+pvt,8,S1-S2,5,0.9834280303030303,0.9891098484848484,0.9327857378129117,abs_temporal_beta abs_temporal_gamma abs_parietal_beta abs_parietal_gamma ecg_hr
+pvt,8,S1-S3,2,0.9830808080808081,0.9887626262626262,0.9832070707070707,abs_frontal_beta abs_central_gamma
+pvt,8,S2-S3,6,0.9714285714285714,0.976984126984127,0.9328373015873016,abs_central_gamma abs_parietal_alpha abs_parietal_gamma abs_occipital_delta abs_occipital_beta abs_occipital_gamma
+pvt,9,S1-S2,3,0.9831780538302277,0.9891304347826086,0.9712732919254659,abs_frontal_gamma abs_temporal_beta rel_parietal_gamma
+pvt,9,S1-S3,3,0.9772727272727273,0.9772727272727273,0.9386801142120291,abs_frontal_alpha abs_temporal_gamma rel_central_beta
+pvt,9,S2-S3,8,0.9721998805037229,0.9776346631124184,0.8729892453350492,abs_frontal_alpha abs_parietal_delta abs_occipital_theta rel_frontal_gamma rel_central_beta rel_parietal_beta rel_occipital_gamma ecg_hr

@@ -1,0 +1,31 @@
+task,pair,fold,held_out,k,selection_ba,features
+matb,S1-S2,0,5 6,5,0.7130872483221476,abs_central_gamma abs_parietal_gamma abs_occipital_theta rel_frontal_gamma rel_parietal_gamma
+matb,S1-S2,1,3 7,3,0.6958737260750683,abs_frontal_theta abs_temporal_beta rel_temporal_beta
+matb,S1-S2,2,4 9,10,0.7161943823017648,abs_frontal_theta abs_central_delta abs_central_gamma abs_temporal_theta abs_parietal_gamma abs_occipital_alpha rel_frontal_gamma rel_temporal_theta rel_parietal_beta rel_parietal_gamma
+matb,S1-S2,3,1 8,4,0.739000745712155,abs_central_gamma abs_temporal_beta abs_parietal_gamma abs_occipital_gamma
+matb,S1-S2,4,2,4,0.7061894108873975,abs_central_gamma abs_temporal_beta abs_parietal_gamma rel_frontal_gamma
+matb,S1-S3,0,5 6,11,0.7665920954511559,abs_central_delta abs_central_beta abs_temporal_beta abs_temporal_gamma abs_occipital_delta rel_frontal_gamma rel_central_delta rel_central_alpha rel_central_gamma rel_temporal_theta ecg_rmssd
+matb,S1-S3,1,3 7,8,0.7733035048471292,abs_central_delta abs_central_beta abs_temporal_delta abs_temporal_beta rel_frontal_gamma rel_parietal_delta rel_parietal_gamma ecg_rmssd
+matb,S1-S3,2,4 9,7,0.8044369873228933,abs_central_delta abs_central_beta abs_temporal_beta rel_frontal_beta rel_temporal_delta rel_parietal_gamma rel_occipital_theta
+matb,S1-S3,3,1 8,6,0.8222719363658961,abs_central_delta abs_central_beta abs_temporal_beta abs_parietal_theta rel_temporal_delta rel_occipital_theta
+matb,S1-S3,4,2,6,0.8093462590106885,abs_central_beta abs_temporal_beta abs_temporal_gamma rel_frontal_beta rel_parietal_gamma ecg_rmssd
+matb,S2-S3,0,5 6,8,0.6284489187173751,abs_central_theta abs_central_beta abs_central_gamma abs_occipital_theta abs_occipital_alpha rel_frontal_beta rel_parietal_gamma ecg_rmssd
+matb,S2-S3,1,3 7,4,0.6403181705195128,abs_frontal_beta abs_central_alpha abs_parietal_beta abs_occipital_beta
+matb,S2-S3,2,4 9,7,0.7110986825751926,abs_central_delta abs_central_theta abs_temporal_beta abs_parietal_gamma abs_occipital_delta rel_central_alpha rel_occipital_delta
+matb,S2-S3,3,1 8,8,0.7526721352224709,abs_frontal_delta abs_central_theta abs_central_beta abs_temporal_gamma abs_occipital_beta rel_central_beta rel_temporal_gamma rel_parietal_gamma
+matb,S2-S3,4,2,2,0.6676609495401443,abs_temporal_gamma abs_parietal_gamma
+pvt,S1-S2,0,5 6,2,0.7513305063270539,abs_temporal_beta abs_temporal_gamma
+pvt,S1-S2,1,3 7,2,0.730026543261347,abs_temporal_beta abs_temporal_gamma
+pvt,S1-S2,2,4 9,3,0.6771076337740225,abs_parietal_beta rel_frontal_delta rel_frontal_gamma
+pvt,S1-S2,3,1 8,5,0.7328429489611761,abs_parietal_theta abs_parietal_beta abs_occipital_delta rel_central_alpha rel_temporal_gamma
+pvt,S1-S2,4,2,6,0.7211388915693955,abs_temporal_beta rel_frontal_gamma rel_central_gamma rel_temporal_theta rel_temporal_gamma rel_parietal_gamma
+pvt,S1-S3,0,5 6,4,0.7915818300033332,abs_temporal_beta abs_temporal_gamma rel_frontal_alpha rel_frontal_beta
+pvt,S1-S3,1,3 7,5,0.7834171689970765,abs_temporal_beta abs_occipital_theta rel_temporal_alpha rel_occipital_gamma ecg_hr
+pvt,S1-S3,2,4 9,8,0.7755231889152706,abs_central_delta abs_temporal_beta abs_parietal_alpha abs_parietal_gamma abs_occipital_gamma rel_frontal_gamma rel_temporal_alpha rel_occipital_alpha
+pvt,S1-S3,3,1 8,9,0.8311665245564422,abs_central_delta abs_central_beta abs_temporal_beta abs_temporal_gamma abs_parietal_alpha rel_frontal_gamma rel_central_beta rel_parietal_gamma rel_occipital_alpha
+pvt,S1-S3,4,2,10,0.8137720253607653,abs_frontal_alpha abs_central_beta abs_central_gamma abs_temporal_delta rel_frontal_beta rel_central_beta rel_temporal_delta rel_temporal_beta rel_temporal_gamma rel_parietal_gamma
+pvt,S2-S3,0,5 6,8,0.6692698910409396,abs_frontal_theta abs_frontal_beta abs_central_theta abs_parietal_beta abs_occipital_theta rel_parietal_delta rel_occipital_theta rel_occipital_gamma
+pvt,S2-S3,1,3 7,5,0.6527916201221416,abs_frontal_beta abs_temporal_gamma abs_parietal_beta abs_occipital_beta rel_parietal_delta
+pvt,S2-S3,2,4 9,11,0.7154891157725207,abs_central_theta abs_temporal_alpha abs_temporal_gamma abs_parietal_gamma abs_occipital_delta abs_occipital_theta rel_temporal_delta rel_temporal_alpha rel_parietal_beta rel_occipital_gamma ecg_rmssd
+pvt,S2-S3,3,1 8,5,0.7095028748043101,abs_temporal_beta abs_parietal_beta abs_occipital_delta rel_parietal_theta rel_occipital_gamma
+pvt,S2-S3,4,2,6,0.672367334345911,abs_temporal_delta abs_temporal_gamma abs_parietal_gamma abs_occipital_delta rel_frontal_delta rel_central_gamma

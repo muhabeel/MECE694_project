@@ -852,4 +852,76 @@ Each grid combination writes one row of \texttt{grid\_summary.csv} (\texttt{summ
 For the other modes the comparable columns are \texttt{within\_best\_mean} (within) and \texttt{final\_best\_ba}
 (final, optimistic) with \texttt{hv\_final}.
 
+\section{Session-effect tests (\texttt{day\_confound\_check.py}, \texttt{day\_confound\_cross.py})}\label{sec:session_effects}
+\emph{Questions:} Does the day-pairs test train a new classifier for each pair of sessions, or apply the
+S1--S3 classifier to every pair? Which letter is the day-pairs test? Which CSV files does each test write?
+
+Two scripts test whether S1-vs-S3 accuracy reflects proficiency or a recording-day (session) effect:
+\begin{itemize}
+      \item \texttt{experiments/day\_confound\_check.py}: \textbf{within-subject}; tests A, B, C and D.
+      \item \texttt{experiments/day\_confound\_cross.py}: \textbf{cross-subject}, on the outer LSSO folds; tests
+            B, C, D and S2 (\textbf{no test A}).
+\end{itemize}
+The tests are A transfer, B \textbf{day pairs}, C behaviour coupling, D cross-task and S2 session-2 position.
+Each is run with two feature sets: all features and the NSGA-II knee subset.
+
+\subsection{Test B: a new search and a new classifier per day pair}
+The S1--S3 classifier is \textbf{not} applied to the other pairs. Each pair (S1--S2, S2--S3, S1--S3) is its own
+two-class problem (later session $=1$), with \textbf{its own NSGA-II search} for the knee mask and \textbf{its own
+classifier} trained on that pair's epochs.
+\begin{itemize}
+      \item \textbf{Within} (\texttt{day\_confound\_check.py}). \texttt{knee\_searches} (line 195) runs one NSGA-II per
+            (task, subject, pair). The fitness is the half~1 $\leftrightarrow$ half~2 BA on that pair's two sessions
+            only. \texttt{day\_pairs} (line 263) fits nothing new: it copies each search's \texttt{knee\_ba} (the knee
+            mask) and \texttt{all\_ba} (all features), both computed on that pair.
+      \item \textbf{Cross} (\texttt{day\_confound\_cross.py}). \texttt{fold\_searches} / \texttt{\_fold\_search}
+            (lines 192 / 179) run one NSGA-II per (task, pair, outer fold) on the fold's selection subjects.
+            \texttt{day\_pairs} (line 229) then calls \texttt{fit(d, selection, mask)}, where \texttt{d} is that
+            pair's data (\texttt{pair\_data}, line 100), so there is one classifier per pair $\times$ fold $\times$
+            feature set. Each held-out subject is scored with \texttt{ba\_on}.
+\end{itemize}
+The S1--S3 model is reused only in the cross script: test D (\texttt{cross\_task}, line 285) applies a task's
+S1--S3 classifier to the other task, and tests C/S2 (\texttt{matb\_scores}) score all three MATB sessions with it.
+
+\emph{Reading it:} S1--S3 BA above the adjacent pairs means those two sessions are \textbf{easier to separate}.
+It says nothing about how well an S1--S3 model transfers to S1--S2 or S2--S3.
+
+\subsection{CSV outputs per test}
+\paragraph{Within: \texttt{day\_confound\_check.py}} (\texttt{to\_csv}, lines 616--622)
+\begin{center}\small
+      \begin{tabular}{@{}p{2.4cm}p{4.1cm}p{8.2cm}@{}}
+            \toprule
+            Test                  & CSV                                  & Rows                                                                              \\
+            \midrule
+            shared                & \texttt{knee\_subsets.csv}           & task $\times$ subject $\times$ pair: knee size, selection BA, all-feature BA, features \\
+            A. Transfer           & \texttt{transfer\_ba.csv}            & task $\times$ feature set $\times$ train subject $\times$ test subject: BA (diagonal $=$ within) \\
+            A. Transfer           & \texttt{weight\_cosine.csv}          & task $\times$ feature set: LDA-weight cosine, within (half 1 vs half 2) and between subjects \\
+            B. Day pairs          & \texttt{day\_pairs.csv}              & task $\times$ feature set $\times$ subject $\times$ pair: within-subject BA        \\
+            C. Behaviour coupling & \texttt{behaviour\_coupling.csv}     & feature set $\times$ subject $\times$ session $\times$ level: Spearman $\rho$(score, tracking error) \\
+            D. Cross-task         & \texttt{cross\_task.csv}             & feature set $\times$ subject $\times$ direction (MATB$\to$PVT, PVT$\to$MATB): BA, plus the within-task BAs \\
+            D. Cross-task         & \texttt{cross\_task\_cosine.csv}     & feature set $\times$ MATB subject $\times$ PVT subject: LDA-weight cosine         \\
+            \bottomrule
+      \end{tabular}
+\end{center}
+
+\paragraph{Cross-subject: \texttt{day\_confound\_cross.py}} (\texttt{to\_csv}, lines 489--497)
+\begin{center}\small
+      \begin{tabular}{@{}p{2.4cm}p{4.5cm}p{7.8cm}@{}}
+            \toprule
+            Test                  & CSV                                    & Rows                                                                       \\
+            \midrule
+            shared                & \texttt{fold\_knees.csv}               & task $\times$ pair $\times$ fold: held-out subjects, knee size, selection BA, features \\
+            B. Day pairs          & \texttt{day\_pairs.csv}                & task $\times$ feature set $\times$ pair $\times$ held-out subject: BA       \\
+            C. Behaviour coupling & \texttt{behaviour\_coupling.csv}       & feature set $\times$ subject $\times$ session $\times$ level: Spearman $\rho$ \\
+            D. Cross-task         & \texttt{cross\_task.csv}               & feature set $\times$ subject $\times$ direction: BA, plus the own-task held-out BA \\
+            D. Cross-task         & \texttt{cross\_task\_cosine.csv}       & feature set $\times$ MATB fold $\times$ PVT fold: LDA-weight cosine (only with \texttt{--classifier lda}) \\
+            D. Cross-task         & \texttt{cross\_task\_score\_corr.csv}  & feature set $\times$ MATB fold $\times$ PVT fold: correlation of the two classifiers' scores on the same held-out epochs \\
+            S2. Session 2         & \texttt{session2\_per\_level.csv},\newline \texttt{session2\_per\_subject.csv} & shares called proficient, tracking errors, positions \\
+            \bottomrule
+      \end{tabular}
+\end{center}
+Both scripts also write \texttt{summary.txt} and a \texttt{figures/} folder. The ``shared'' file holds the NSGA-II
+knee masks from the per-pair searches, which supply the NSGA-II-knee feature set of tests B, C and D (and A in the
+within script).
+
 \end{document}
