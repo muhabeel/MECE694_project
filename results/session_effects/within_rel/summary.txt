@@ -1,0 +1,35 @@
+subjects: matb [1, 2, 3, 4, 5, 6, 7, 8, 9]; pvt [1, 2, 3, 4, 5, 6, 7, 8, 9]
+NSGA-II within: pop 50, gen 100, pc 0.5, pm 1/P, seed 0, knee tol 0.01
+features: relative power only, no frontal gamma (24)
+
+A. Transfer of each subject's S1-vs-S3 classifier (BA)
+  MATB           all features         within 0.841 | other subjects 0.559 (sd 0.113, 28% below 0.5) | weight cosine within 0.85, between 0.00
+  MATB           NSGA-II within knee  within 0.852 | other subjects 0.554 (sd 0.108, 32% below 0.5) | weight cosine within 0.97, between 0.02
+  PVT (control)  all features         within 0.846 | other subjects 0.600 (sd 0.156, 29% below 0.5) | weight cosine within 0.76, between 0.08
+  PVT (control)  NSGA-II within knee  within 0.906 | other subjects 0.588 (sd 0.153, 31% below 0.5) | weight cosine within 0.94, between -0.02
+
+B. Within-subject BA per pair of sessions (mean over subjects)
+  MATB           all features         S1-S2 0.787  S2-S3 0.829  S1-S3 0.841 | S1-S3 vs adjacent: Wilcoxon p = 0.203
+  MATB           NSGA-II within knee  S1-S2 0.806  S2-S3 0.844  S1-S3 0.852 | S1-S3 vs adjacent: Wilcoxon p = 0.164
+  PVT (control)  all features         S1-S2 0.803  S2-S3 0.823  S1-S3 0.846 | S1-S3 vs adjacent: Wilcoxon p = 0.426
+  PVT (control)  NSGA-II within knee  S1-S2 0.886  S2-S3 0.886  S1-S3 0.906 | S1-S3 vs adjacent: Wilcoxon p = 0.359
+  MATB vs PVT, S1-S3, all features: 0.841 vs 0.846, Wilcoxon p = 0.91 (n = 9)
+  MATB vs PVT, S1-S3, NSGA-II within knee: 0.852 vs 0.906, Wilcoxon p = 0.0547 (n = 9)
+
+C. Held-out LDA score vs tracking error within subject x session x level (Spearman; skill predicts rho < 0)
+  all features         all sessions mean rho -0.010, t-test on Fisher z p = 0.36 (81 cells, 43 negative)
+  all features         S1           mean rho -0.013, t-test on Fisher z p = 0.524 (27 cells, 12 negative)
+  all features         S2           mean rho -0.007, t-test on Fisher z p = 0.721 (27 cells, 15 negative)
+  all features         S3           mean rho -0.011, t-test on Fisher z p = 0.573 (27 cells, 16 negative)
+  NSGA-II within knee  all sessions mean rho -0.010, t-test on Fisher z p = 0.371 (81 cells, 46 negative)
+  NSGA-II within knee  S1           mean rho +0.000, t-test on Fisher z p = 0.989 (27 cells, 12 negative)
+  NSGA-II within knee  S2           mean rho -0.010, t-test on Fisher z p = 0.644 (27 cells, 17 negative)
+  NSGA-II within knee  S3           mean rho -0.020, t-test on Fisher z p = 0.298 (27 cells, 17 negative)
+
+D. Cross-task, same subject: S1-vs-S3 classifier trained on one task, tested on the other
+  all features         MATB -> PVT  BA 0.777 (within-task 0.846), 9/9 subjects above 0.5, Wilcoxon vs 0.5 p = 0.00391
+  all features         PVT -> MATB  BA 0.718 (within-task 0.841), 9/9 subjects above 0.5, Wilcoxon vs 0.5 p = 0.00391
+  NSGA-II within knee  MATB -> PVT  BA 0.747 (within-task 0.906), 9/9 subjects above 0.5, Wilcoxon vs 0.5 p = 0.00391
+  NSGA-II within knee  PVT -> MATB  BA 0.686 (within-task 0.852), 8/9 subjects above 0.5, Wilcoxon vs 0.5 p = 0.0117
+  all features         MATB-vs-PVT weight cosine: same subject 0.54, different subjects 0.04 (Mann-Whitney same > different p = 6.16e-05); within-task halves 0.80
+  NSGA-II within knee  MATB-vs-PVT weight cosine: same subject 0.29, different subjects 0.01 (Mann-Whitney same > different p = 0.00897); within-task halves 0.96

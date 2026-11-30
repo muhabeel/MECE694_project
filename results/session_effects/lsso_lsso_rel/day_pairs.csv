@@ -1,0 +1,109 @@
+task,feature_set,pair,fold,subject,ba
+pvt,all features,S1-S2,0,5,0.47191011235955055
+pvt,all features,S1-S2,0,6,0.49712858926342074
+pvt,all features,S1-S2,1,3,0.7545568039950062
+pvt,all features,S1-S2,1,7,0.4013732833957553
+pvt,all features,S1-S2,2,4,0.49213483146067416
+pvt,all features,S1-S2,2,9,0.797752808988764
+pvt,all features,S1-S2,3,1,0.5987515605493133
+pvt,all features,S1-S2,3,8,0.65
+pvt,all features,S1-S2,4,2,0.5642322097378277
+pvt,NSGA-II outer-fold knee,S1-S2,0,5,0.4382022471910112
+pvt,NSGA-II outer-fold knee,S1-S2,0,6,0.5085518102372035
+pvt,NSGA-II outer-fold knee,S1-S2,1,3,0.6370786516853932
+pvt,NSGA-II outer-fold knee,S1-S2,1,7,0.2958177278401998
+pvt,NSGA-II outer-fold knee,S1-S2,2,4,0.4860799001248439
+pvt,NSGA-II outer-fold knee,S1-S2,2,9,0.8258426966292135
+pvt,NSGA-II outer-fold knee,S1-S2,3,1,0.5816479400749064
+pvt,NSGA-II outer-fold knee,S1-S2,3,8,0.7055555555555556
+pvt,NSGA-II outer-fold knee,S1-S2,4,2,0.5421348314606742
+pvt,all features,S2-S3,0,5,0.7303370786516854
+pvt,all features,S2-S3,0,6,0.41373283395755306
+pvt,all features,S2-S3,1,3,0.6250312109862672
+pvt,all features,S2-S3,1,7,0.7656679151061174
+pvt,all features,S2-S3,2,4,0.4325842696629213
+pvt,all features,S2-S3,2,9,0.41872659176029964
+pvt,all features,S2-S3,3,1,0.3089887640449438
+pvt,all features,S2-S3,3,8,0.5611111111111111
+pvt,all features,S2-S3,4,2,0.485330836454432
+pvt,NSGA-II outer-fold knee,S2-S3,0,5,0.601123595505618
+pvt,NSGA-II outer-fold knee,S2-S3,0,6,0.46922596754057433
+pvt,NSGA-II outer-fold knee,S2-S3,1,3,0.37415730337078656
+pvt,NSGA-II outer-fold knee,S2-S3,1,7,0.8496878901373284
+pvt,NSGA-II outer-fold knee,S2-S3,2,4,0.5280898876404494
+pvt,NSGA-II outer-fold knee,S2-S3,2,9,0.44076154806491885
+pvt,NSGA-II outer-fold knee,S2-S3,3,1,0.34269662921348315
+pvt,NSGA-II outer-fold knee,S2-S3,3,8,0.6333333333333333
+pvt,NSGA-II outer-fold knee,S2-S3,4,2,0.4127340823970037
+pvt,all features,S1-S3,0,5,0.8651685393258427
+pvt,all features,S1-S3,0,6,0.6179775280898876
+pvt,all features,S1-S3,1,3,0.7
+pvt,all features,S1-S3,1,7,0.7
+pvt,all features,S1-S3,2,4,0.4527465667915106
+pvt,all features,S1-S3,2,9,0.7883895131086143
+pvt,all features,S1-S3,3,1,0.44069912609238454
+pvt,all features,S1-S3,3,8,0.8333333333333333
+pvt,all features,S1-S3,4,2,0.550561797752809
+pvt,NSGA-II outer-fold knee,S1-S3,0,5,0.8089887640449438
+pvt,NSGA-II outer-fold knee,S1-S3,0,6,0.47752808988764045
+pvt,NSGA-II outer-fold knee,S1-S3,1,3,0.5777777777777777
+pvt,NSGA-II outer-fold knee,S1-S3,1,7,0.8222222222222222
+pvt,NSGA-II outer-fold knee,S1-S3,2,4,0.536079900124844
+pvt,NSGA-II outer-fold knee,S1-S3,2,9,0.799625468164794
+pvt,NSGA-II outer-fold knee,S1-S3,3,1,0.4857677902621723
+pvt,NSGA-II outer-fold knee,S1-S3,3,8,0.8555555555555556
+pvt,NSGA-II outer-fold knee,S1-S3,4,2,0.4775280898876404
+matb,all features,S1-S2,0,5,0.5369127516778524
+matb,all features,S1-S2,0,6,0.5011185682326622
+matb,all features,S1-S2,1,3,0.6230425055928412
+matb,all features,S1-S2,1,7,0.6521252796420581
+matb,all features,S1-S2,2,4,0.3847874720357942
+matb,all features,S1-S2,2,9,0.714765100671141
+matb,all features,S1-S2,3,1,0.41946308724832215
+matb,all features,S1-S2,3,8,0.5413870246085011
+matb,all features,S1-S2,4,2,0.5011185682326622
+matb,NSGA-II outer-fold knee,S1-S2,0,5,0.5335570469798658
+matb,NSGA-II outer-fold knee,S1-S2,0,6,0.46420581655480986
+matb,NSGA-II outer-fold knee,S1-S2,1,3,0.6409395973154363
+matb,NSGA-II outer-fold knee,S1-S2,1,7,0.6621923937360179
+matb,NSGA-II outer-fold knee,S1-S2,2,4,0.3970917225950783
+matb,NSGA-II outer-fold knee,S1-S2,2,9,0.6364653243847875
+matb,NSGA-II outer-fold knee,S1-S2,3,1,0.4731543624161074
+matb,NSGA-II outer-fold knee,S1-S2,3,8,0.5156599552572707
+matb,NSGA-II outer-fold knee,S1-S2,4,2,0.5749440715883669
+matb,all features,S2-S3,0,5,0.680089485458613
+matb,all features,S2-S3,0,6,0.5055928411633109
+matb,all features,S2-S3,1,3,0.5458612975391499
+matb,all features,S2-S3,1,7,0.6085011185682327
+matb,all features,S2-S3,2,4,0.529082774049217
+matb,all features,S2-S3,2,9,0.4563758389261745
+matb,all features,S2-S3,3,1,0.3243847874720358
+matb,all features,S2-S3,3,8,0.5906040268456376
+matb,all features,S2-S3,4,2,0.5782997762863534
+matb,NSGA-II outer-fold knee,S2-S3,0,5,0.668903803131991
+matb,NSGA-II outer-fold knee,S2-S3,0,6,0.552572706935123
+matb,NSGA-II outer-fold knee,S2-S3,1,3,0.6241610738255035
+matb,NSGA-II outer-fold knee,S2-S3,1,7,0.46756152125279643
+matb,NSGA-II outer-fold knee,S2-S3,2,4,0.5413870246085011
+matb,NSGA-II outer-fold knee,S2-S3,2,9,0.4407158836689038
+matb,NSGA-II outer-fold knee,S2-S3,3,1,0.3859060402684564
+matb,NSGA-II outer-fold knee,S2-S3,3,8,0.5604026845637584
+matb,NSGA-II outer-fold knee,S2-S3,4,2,0.42281879194630867
+matb,all features,S1-S3,0,5,0.6666666666666667
+matb,all features,S1-S3,0,6,0.5324384787472036
+matb,all features,S1-S3,1,3,0.5469798657718121
+matb,all features,S1-S3,1,7,0.6946308724832215
+matb,all features,S1-S3,2,4,0.48210290827740493
+matb,all features,S1-S3,2,9,0.6174496644295302
+matb,all features,S1-S3,3,1,0.6140939597315436
+matb,all features,S1-S3,3,8,0.6823266219239373
+matb,all features,S1-S3,4,2,0.4451901565995526
+matb,NSGA-II outer-fold knee,S1-S3,0,5,0.6532438478747205
+matb,NSGA-II outer-fold knee,S1-S3,0,6,0.5570469798657718
+matb,NSGA-II outer-fold knee,S1-S3,1,3,0.3780760626398211
+matb,NSGA-II outer-fold knee,S1-S3,1,7,0.505592841163311
+matb,NSGA-II outer-fold knee,S1-S3,2,4,0.5055928411633109
+matb,NSGA-II outer-fold knee,S1-S3,2,9,0.6029082774049217
+matb,NSGA-II outer-fold knee,S1-S3,3,1,0.6062639821029083
+matb,NSGA-II outer-fold knee,S1-S3,3,8,0.6756152125279642
+matb,NSGA-II outer-fold knee,S1-S3,4,2,0.4138702460850112

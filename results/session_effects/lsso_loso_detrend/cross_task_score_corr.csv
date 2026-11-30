@@ -1,0 +1,51 @@
+feature_set,kind,matb_fold,pvt_fold,score_corr
+all features,same fold,0,0,0.5614983109200545
+all features,different folds,0,1,0.5259418955227944
+all features,different folds,0,2,0.4883349535231063
+all features,different folds,0,3,0.5547567599803697
+all features,different folds,0,4,0.4356581149001965
+all features,different folds,1,0,0.5191645092168033
+all features,same fold,1,1,-0.08543588572831881
+all features,different folds,1,2,0.37543263051415066
+all features,different folds,1,3,0.5148431465465662
+all features,different folds,1,4,0.42147328314810306
+all features,different folds,2,0,0.38395626527251014
+all features,different folds,2,1,0.11722019082303899
+all features,same fold,2,2,0.12668233598189535
+all features,different folds,2,3,0.2773721359847366
+all features,different folds,2,4,0.2308274562224294
+all features,different folds,3,0,0.1476156925137854
+all features,different folds,3,1,0.012474425235668921
+all features,different folds,3,2,0.09093982658377524
+all features,same fold,3,3,0.14736437828255197
+all features,different folds,3,4,0.033215983927810284
+all features,different folds,4,0,0.5328417737139618
+all features,different folds,4,1,0.5152948787209621
+all features,different folds,4,2,0.4855478272528531
+all features,different folds,4,3,0.6210208505597644
+all features,same fold,4,4,0.22802806764994926
+NSGA-II outer-fold knee,same fold,0,0,0.20741730972355438
+NSGA-II outer-fold knee,different folds,0,1,0.2019925311396579
+NSGA-II outer-fold knee,different folds,0,2,0.32642672767509573
+NSGA-II outer-fold knee,different folds,0,3,0.32030708615643133
+NSGA-II outer-fold knee,different folds,0,4,0.20240289517064972
+NSGA-II outer-fold knee,different folds,1,0,0.49843061171410036
+NSGA-II outer-fold knee,same fold,1,1,-0.11166501362763383
+NSGA-II outer-fold knee,different folds,1,2,0.33230984351152076
+NSGA-II outer-fold knee,different folds,1,3,0.6650461335379506
+NSGA-II outer-fold knee,different folds,1,4,0.5542366506669567
+NSGA-II outer-fold knee,different folds,2,0,0.04000394298285603
+NSGA-II outer-fold knee,different folds,2,1,-0.10301758575796653
+NSGA-II outer-fold knee,same fold,2,2,0.051417447454966916
+NSGA-II outer-fold knee,different folds,2,3,0.25380506787768087
+NSGA-II outer-fold knee,different folds,2,4,0.11608471203232672
+NSGA-II outer-fold knee,different folds,3,0,-0.06580283019074414
+NSGA-II outer-fold knee,different folds,3,1,-0.13692385910208976
+NSGA-II outer-fold knee,different folds,3,2,-0.025657048467075755
+NSGA-II outer-fold knee,same fold,3,3,0.0013393339063355702
+NSGA-II outer-fold knee,different folds,3,4,-0.08527153877213103
+NSGA-II outer-fold knee,different folds,4,0,0.28171854044899974
+NSGA-II outer-fold knee,different folds,4,1,0.31126041908498336
+NSGA-II outer-fold knee,different folds,4,2,0.3020882784127468
+NSGA-II outer-fold knee,different folds,4,3,0.4235826458644471
+NSGA-II outer-fold knee,same fold,4,4,0.053051903213282466

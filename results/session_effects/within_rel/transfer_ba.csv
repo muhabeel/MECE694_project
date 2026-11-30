@@ -1,0 +1,325 @@
+task,feature_set,train_subject,test_subject,ba
+matb,all features,1,1,0.7068018018018019
+matb,all features,1,2,0.4116331096196868
+matb,all features,1,3,0.4720357941834452
+matb,all features,1,4,0.7181208053691275
+matb,all features,1,5,0.79082774049217
+matb,all features,1,6,0.7125279642058167
+matb,all features,1,7,0.621923937360179
+matb,all features,1,8,0.6263982102908278
+matb,all features,1,9,0.5626398210290828
+matb,all features,2,1,0.41722595078299773
+matb,all features,2,2,0.8624174174174174
+matb,all features,2,3,0.46532438478747207
+matb,all features,2,4,0.4116331096196868
+matb,all features,2,5,0.49105145413870244
+matb,all features,2,6,0.5302013422818792
+matb,all features,2,7,0.35906040268456374
+matb,all features,2,8,0.5447427293064877
+matb,all features,2,9,0.44407158836689037
+matb,all features,3,1,0.5939597315436242
+matb,all features,3,2,0.5324384787472036
+matb,all features,3,3,0.8577477477477478
+matb,all features,3,4,0.529082774049217
+matb,all features,3,5,0.4004474272930649
+matb,all features,3,6,0.41722595078299773
+matb,all features,3,7,0.6521252796420582
+matb,all features,3,8,0.5682326621923938
+matb,all features,3,9,0.5917225950782998
+matb,all features,4,1,0.651006711409396
+matb,all features,4,2,0.3534675615212528
+matb,all features,4,3,0.5156599552572707
+matb,all features,4,4,0.7527327327327327
+matb,all features,4,5,0.5447427293064877
+matb,all features,4,6,0.5078299776286354
+matb,all features,4,7,0.5827740492170023
+matb,all features,4,8,0.5469798657718121
+matb,all features,4,9,0.5346756152125279
+matb,all features,5,1,0.5973154362416108
+matb,all features,5,2,0.44742729306487694
+matb,all features,5,3,0.47986577181208057
+matb,all features,5,4,0.5436241610738255
+matb,all features,5,5,0.944009009009009
+matb,all features,5,6,0.8064876957494407
+matb,all features,5,7,0.8277404921700224
+matb,all features,5,8,0.674496644295302
+matb,all features,5,9,0.5850111856823266
+matb,all features,6,1,0.5615212527964206
+matb,all features,6,2,0.40492170022371365
+matb,all features,6,3,0.42058165548098436
+matb,all features,6,4,0.5268456375838926
+matb,all features,6,5,0.8131991051454139
+matb,all features,6,6,0.9085435435435435
+matb,all features,6,7,0.4586129753914989
+matb,all features,6,8,0.6073825503355704
+matb,all features,6,9,0.5033557046979866
+matb,all features,7,1,0.6241610738255033
+matb,all features,7,2,0.39373601789709173
+matb,all features,7,3,0.6621923937360179
+matb,all features,7,4,0.558165548098434
+matb,all features,7,5,0.7002237136465324
+matb,all features,7,6,0.5011185682326622
+matb,all features,7,7,0.9487087087087087
+matb,all features,7,8,0.6521252796420582
+matb,all features,7,9,0.7024608501118568
+matb,all features,8,1,0.5335570469798658
+matb,all features,8,2,0.592841163310962
+matb,all features,8,3,0.6118568232662192
+matb,all features,8,4,0.4697986577181208
+matb,all features,8,5,0.674496644295302
+matb,all features,8,6,0.6565995525727069
+matb,all features,8,7,0.3668903803131991
+matb,all features,8,8,0.7875225225225225
+matb,all features,8,9,0.4295302013422819
+matb,all features,9,1,0.5615212527964206
+matb,all features,9,2,0.5604026845637584
+matb,all features,9,3,0.6073825503355704
+matb,all features,9,4,0.5447427293064877
+matb,all features,9,5,0.5771812080536913
+matb,all features,9,6,0.529082774049217
+matb,all features,9,7,0.8165548098434005
+matb,all features,9,8,0.563758389261745
+matb,all features,9,9,0.8042042042042042
+matb,NSGA-II within knee,1,1,0.7380780780780781
+matb,NSGA-II within knee,1,2,0.412751677852349
+matb,NSGA-II within knee,1,3,0.4876957494407159
+matb,NSGA-II within knee,1,4,0.7013422818791946
+matb,NSGA-II within knee,1,5,0.79082774049217
+matb,NSGA-II within knee,1,6,0.6935123042505593
+matb,NSGA-II within knee,1,7,0.6342281879194631
+matb,NSGA-II within knee,1,8,0.621923937360179
+matb,NSGA-II within knee,1,9,0.5671140939597316
+matb,NSGA-II within knee,2,1,0.4272930648769575
+matb,NSGA-II within knee,2,2,0.8904204204204204
+matb,NSGA-II within knee,2,3,0.4373601789709172
+matb,NSGA-II within knee,2,4,0.3959731543624161
+matb,NSGA-II within knee,2,5,0.5257270693512305
+matb,NSGA-II within knee,2,6,0.5469798657718121
+matb,NSGA-II within knee,2,7,0.43400447427293065
+matb,NSGA-II within knee,2,8,0.5671140939597316
+matb,NSGA-II within knee,2,9,0.470917225950783
+matb,NSGA-II within knee,3,1,0.592841163310962
+matb,NSGA-II within knee,3,2,0.5156599552572707
+matb,NSGA-II within knee,3,3,0.8566216216216216
+matb,NSGA-II within knee,3,4,0.5178970917225951
+matb,NSGA-II within knee,3,5,0.4239373601789709
+matb,NSGA-II within knee,3,6,0.3680089485458613
+matb,NSGA-II within knee,3,7,0.6778523489932886
+matb,NSGA-II within knee,3,8,0.5782997762863535
+matb,NSGA-II within knee,3,9,0.569351230425056
+matb,NSGA-II within knee,4,1,0.6185682326621924
+matb,NSGA-II within knee,4,2,0.37583892617449666
+matb,NSGA-II within knee,4,3,0.4116331096196868
+matb,NSGA-II within knee,4,4,0.7671921921921923
+matb,NSGA-II within knee,4,5,0.5380313199105146
+matb,NSGA-II within knee,4,6,0.5514541387024608
+matb,NSGA-II within knee,4,7,0.44742729306487694
+matb,NSGA-II within knee,4,8,0.44854586129753915
+matb,NSGA-II within knee,4,9,0.5167785234899329
+matb,NSGA-II within knee,5,1,0.540268456375839
+matb,NSGA-II within knee,5,2,0.47762863534675615
+matb,NSGA-II within knee,5,3,0.45302013422818793
+matb,NSGA-II within knee,5,4,0.5246085011185682
+matb,NSGA-II within knee,5,5,0.942927927927928
+matb,NSGA-II within knee,5,6,0.8187919463087248
+matb,NSGA-II within knee,5,7,0.7919463087248322
+matb,NSGA-II within knee,5,8,0.6767337807606264
+matb,NSGA-II within knee,5,9,0.569351230425056
+matb,NSGA-II within knee,6,1,0.5827740492170023
+matb,NSGA-II within knee,6,2,0.4250559284116331
+matb,NSGA-II within knee,6,3,0.37919463087248323
+matb,NSGA-II within knee,6,4,0.5637583892617449
+matb,NSGA-II within knee,6,5,0.8378076062639821
+matb,NSGA-II within knee,6,6,0.9085435435435435
+matb,NSGA-II within knee,6,7,0.5324384787472036
+matb,NSGA-II within knee,6,8,0.6062639821029083
+matb,NSGA-II within knee,6,9,0.47986577181208057
+matb,NSGA-II within knee,7,1,0.610738255033557
+matb,NSGA-II within knee,7,2,0.3814317673378076
+matb,NSGA-II within knee,7,3,0.6252796420581656
+matb,NSGA-II within knee,7,4,0.5503355704697986
+matb,NSGA-II within knee,7,5,0.5850111856823266
+matb,NSGA-II within knee,7,6,0.49217002237136465
+matb,NSGA-II within knee,7,7,0.940885885885886
+matb,NSGA-II within knee,7,8,0.6096196868008948
+matb,NSGA-II within knee,7,9,0.6912751677852349
+matb,NSGA-II within knee,8,1,0.5402684563758389
+matb,NSGA-II within knee,8,2,0.6912751677852349
+matb,NSGA-II within knee,8,3,0.6129753914988814
+matb,NSGA-II within knee,8,4,0.4608501118568233
+matb,NSGA-II within knee,8,5,0.6275167785234899
+matb,NSGA-II within knee,8,6,0.6040268456375839
+matb,NSGA-II within knee,8,7,0.5413870246085011
+matb,NSGA-II within knee,8,8,0.8077477477477477
+matb,NSGA-II within knee,8,9,0.4854586129753915
+matb,NSGA-II within knee,9,1,0.5413870246085011
+matb,NSGA-II within knee,9,2,0.5615212527964206
+matb,NSGA-II within knee,9,3,0.49217002237136465
+matb,NSGA-II within knee,9,4,0.5760626398210291
+matb,NSGA-II within knee,9,5,0.5850111856823266
+matb,NSGA-II within knee,9,6,0.5458612975391499
+matb,NSGA-II within knee,9,7,0.7807606263982103
+matb,NSGA-II within knee,9,8,0.5671140939597316
+matb,NSGA-II within knee,9,9,0.8120870870870871
+pvt,all features,1,1,0.5972716293368467
+pvt,all features,1,2,0.6853932584269663
+pvt,all features,1,3,0.6166666666666667
+pvt,all features,1,4,0.39731585518102375
+pvt,all features,1,5,0.6573033707865168
+pvt,all features,1,6,0.7584269662921348
+pvt,all features,1,7,0.34444444444444444
+pvt,all features,1,8,0.5944444444444444
+pvt,all features,1,9,0.5255305867665419
+pvt,all features,2,1,0.529525593008739
+pvt,all features,2,2,0.8848584428715875
+pvt,all features,2,3,0.4222222222222222
+pvt,all features,2,4,0.4533083645443196
+pvt,all features,2,5,0.7078651685393258
+pvt,all features,2,6,0.7134831460674158
+pvt,all features,2,7,0.29444444444444445
+pvt,all features,2,8,0.7
+pvt,all features,2,9,0.6095505617977528
+pvt,all features,3,1,0.5367041198501873
+pvt,all features,3,2,0.4044943820224719
+pvt,all features,3,3,0.7968434343434343
+pvt,all features,3,4,0.4801498127340824
+pvt,all features,3,5,0.8258426966292134
+pvt,all features,3,6,0.6685393258426966
+pvt,all features,3,7,0.8111111111111111
+pvt,all features,3,8,0.8222222222222222
+pvt,all features,3,9,0.7037453183520599
+pvt,all features,4,1,0.4485642946317104
+pvt,all features,4,2,0.29775280898876405
+pvt,all features,4,3,0.6166666666666667
+pvt,all features,4,4,0.7144206788318614
+pvt,all features,4,5,0.348314606741573
+pvt,all features,4,6,0.2640449438202247
+pvt,all features,4,7,0.7055555555555555
+pvt,all features,4,8,0.5888888888888889
+pvt,all features,4,9,0.47846441947565543
+pvt,all features,5,1,0.45124843945068666
+pvt,all features,5,2,0.6573033707865168
+pvt,all features,5,3,0.6444444444444445
+pvt,all features,5,4,0.4411360799001248
+pvt,all features,5,5,0.9390798786653185
+pvt,all features,5,6,0.7359550561797753
+pvt,all features,5,7,0.85
+pvt,all features,5,8,0.8444444444444444
+pvt,all features,5,9,0.6715980024968788
+pvt,all features,6,1,0.4400124843945069
+pvt,all features,6,2,0.7415730337078652
+pvt,all features,6,3,0.5277777777777778
+pvt,all features,6,4,0.3523096129837703
+pvt,all features,6,5,0.8258426966292135
+pvt,all features,6,6,0.8920815136716649
+pvt,all features,6,7,0.40555555555555556
+pvt,all features,6,8,0.55
+pvt,all features,6,9,0.6040574282147316
+pvt,all features,7,1,0.40724094881398254
+pvt,all features,7,2,0.4438202247191011
+pvt,all features,7,3,0.7222222222222222
+pvt,all features,7,4,0.6136704119850187
+pvt,all features,7,5,0.848314606741573
+pvt,all features,7,6,0.5337078651685393
+pvt,all features,7,7,0.9496031746031746
+pvt,all features,7,8,0.8055555555555556
+pvt,all features,7,9,0.8385767790262172
+pvt,all features,8,1,0.5145443196004993
+pvt,all features,8,2,0.6235955056179776
+pvt,all features,8,3,0.7666666666666666
+pvt,all features,8,4,0.6587390761548064
+pvt,all features,8,5,0.7247191011235955
+pvt,all features,8,6,0.4943820224719101
+pvt,all features,8,7,0.6333333333333333
+pvt,all features,8,8,0.9380050505050506
+pvt,all features,8,9,0.731772784019975
+pvt,all features,9,1,0.5026217228464419
+pvt,all features,9,2,0.5955056179775281
+pvt,all features,9,3,0.6444444444444444
+pvt,all features,9,4,0.48651685393258426
+pvt,all features,9,5,0.702247191011236
+pvt,all features,9,6,0.5617977528089888
+pvt,all features,9,7,0.8833333333333333
+pvt,all features,9,8,0.7388888888888889
+pvt,all features,9,9,0.9002424302493683
+pvt,NSGA-II within knee,1,1,0.6920015371102328
+pvt,NSGA-II within knee,1,2,0.6741573033707865
+pvt,NSGA-II within knee,1,3,0.5166666666666666
+pvt,NSGA-II within knee,1,4,0.4199126092384519
+pvt,NSGA-II within knee,1,5,0.651685393258427
+pvt,NSGA-II within knee,1,6,0.797752808988764
+pvt,NSGA-II within knee,1,7,0.3055555555555555
+pvt,NSGA-II within knee,1,8,0.5166666666666666
+pvt,NSGA-II within knee,1,9,0.4975031210986267
+pvt,NSGA-II within knee,2,1,0.5135455680399501
+pvt,NSGA-II within knee,2,2,0.926314459049545
+pvt,NSGA-II within knee,2,3,0.4277777777777778
+pvt,NSGA-II within knee,2,4,0.5926342072409487
+pvt,NSGA-II within knee,2,5,0.5955056179775281
+pvt,NSGA-II within knee,2,6,0.4438202247191011
+pvt,NSGA-II within knee,2,7,0.48888888888888893
+pvt,NSGA-II within knee,2,8,0.7666666666666666
+pvt,NSGA-II within knee,2,9,0.6700374531835206
+pvt,NSGA-II within knee,3,1,0.5533083645443195
+pvt,NSGA-II within knee,3,2,0.3820224719101124
+pvt,NSGA-II within knee,3,3,0.9449220465524814
+pvt,NSGA-II within knee,3,4,0.5137328339575531
+pvt,NSGA-II within knee,3,5,0.8146067415730337
+pvt,NSGA-II within knee,3,6,0.747191011235955
+pvt,NSGA-II within knee,3,7,0.7611111111111111
+pvt,NSGA-II within knee,3,8,0.8222222222222222
+pvt,NSGA-II within knee,3,9,0.6202871410736579
+pvt,NSGA-II within knee,4,1,0.4093632958801498
+pvt,NSGA-II within knee,4,2,0.42696629213483145
+pvt,NSGA-II within knee,4,3,0.4388888888888889
+pvt,NSGA-II within knee,4,4,0.8048643285902068
+pvt,NSGA-II within knee,4,5,0.348314606741573
+pvt,NSGA-II within knee,4,6,0.19101123595505617
+pvt,NSGA-II within knee,4,7,0.6611111111111111
+pvt,NSGA-II within knee,4,8,0.6111111111111112
+pvt,NSGA-II within knee,4,9,0.5067415730337079
+pvt,NSGA-II within knee,5,1,0.4572409488139826
+pvt,NSGA-II within knee,5,2,0.5168539325842696
+pvt,NSGA-II within knee,5,3,0.7888888888888889
+pvt,NSGA-II within knee,5,4,0.4299001248439451
+pvt,NSGA-II within knee,5,5,0.9713094034378159
+pvt,NSGA-II within knee,5,6,0.6966292134831461
+pvt,NSGA-II within knee,5,7,0.9111111111111112
+pvt,NSGA-II within knee,5,8,0.8555555555555556
+pvt,NSGA-II within knee,5,9,0.7328339575530587
+pvt,NSGA-II within knee,6,1,0.45137328339575533
+pvt,NSGA-II within knee,6,2,0.7247191011235955
+pvt,NSGA-II within knee,6,3,0.4666666666666667
+pvt,NSGA-II within knee,6,4,0.4357053682896379
+pvt,NSGA-II within knee,6,5,0.7247191011235955
+pvt,NSGA-II within knee,6,6,0.9354764107308048
+pvt,NSGA-II within knee,6,7,0.4
+pvt,NSGA-II within knee,6,8,0.5
+pvt,NSGA-II within knee,6,9,0.5873283395755305
+pvt,NSGA-II within knee,7,1,0.42927590511860175
+pvt,NSGA-II within knee,7,2,0.5112359550561798
+pvt,NSGA-II within knee,7,3,0.6444444444444445
+pvt,NSGA-II within knee,7,4,0.5132334581772784
+pvt,NSGA-II within knee,7,5,0.8876404494382022
+pvt,NSGA-II within knee,7,6,0.5898876404494382
+pvt,NSGA-II within knee,7,7,0.9662698412698413
+pvt,NSGA-II within knee,7,8,0.85
+pvt,NSGA-II within knee,7,9,0.7718476903870162
+pvt,NSGA-II within knee,8,1,0.43589263420724095
+pvt,NSGA-II within knee,8,2,0.6460674157303371
+pvt,NSGA-II within knee,8,3,0.6333333333333333
+pvt,NSGA-II within knee,8,4,0.614294631710362
+pvt,NSGA-II within knee,8,5,0.6573033707865168
+pvt,NSGA-II within knee,8,6,0.5056179775280899
+pvt,NSGA-II within knee,8,7,0.5277777777777778
+pvt,NSGA-II within knee,8,8,0.960479797979798
+pvt,NSGA-II within knee,8,9,0.687203495630462
+pvt,NSGA-II within knee,9,1,0.4860174781523096
+pvt,NSGA-II within knee,9,2,0.5955056179775281
+pvt,NSGA-II within knee,9,3,0.7
+pvt,NSGA-II within knee,9,4,0.49762796504369533
+pvt,NSGA-II within knee,9,5,0.6629213483146068
+pvt,NSGA-II within knee,9,6,0.5449438202247191
+pvt,NSGA-II within knee,9,7,0.8555555555555556
+pvt,NSGA-II within knee,9,8,0.7277777777777777
+pvt,NSGA-II within knee,9,9,0.9496810813300175

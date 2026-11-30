@@ -1,0 +1,31 @@
+task,pair,fold,held_out,k,selection_ba,features
+matb,S1-S2,0,5 6,4,0.6235218919782678,rel_central_delta rel_central_gamma rel_parietal_gamma rel_occipital_theta
+matb,S1-S2,1,3 7,3,0.5811760945989134,rel_frontal_alpha rel_central_gamma rel_parietal_gamma
+matb,S1-S2,2,4 9,1,0.6085011185682326,rel_parietal_gamma
+matb,S1-S2,3,1 8,5,0.6254394375199744,rel_central_gamma rel_temporal_theta rel_temporal_beta rel_parietal_gamma rel_occipital_gamma
+matb,S1-S2,4,2,4,0.6075223713646533,rel_central_gamma rel_temporal_theta rel_temporal_gamma rel_parietal_gamma
+matb,S1-S3,0,5 6,2,0.6452540747842761,rel_temporal_theta rel_temporal_gamma
+matb,S1-S3,1,3 7,2,0.6548418024928093,rel_temporal_theta rel_occipital_gamma
+matb,S1-S3,2,4 9,4,0.6757750079897731,rel_frontal_beta rel_temporal_theta rel_temporal_alpha rel_temporal_gamma
+matb,S1-S3,3,1 8,3,0.6430169383189517,rel_frontal_theta rel_temporal_theta rel_temporal_gamma
+matb,S1-S3,4,2,5,0.6849832214765101,rel_temporal_theta rel_temporal_alpha rel_temporal_gamma rel_parietal_gamma rel_occipital_beta
+matb,S2-S3,0,5 6,4,0.5832534356024289,rel_frontal_beta rel_temporal_delta rel_temporal_gamma rel_parietal_gamma
+matb,S2-S3,1,3 7,3,0.6120166187280282,rel_central_gamma rel_parietal_beta rel_occipital_beta
+matb,S2-S3,2,4 9,5,0.641259188239054,rel_temporal_theta rel_temporal_alpha rel_temporal_gamma rel_parietal_gamma rel_occipital_beta
+matb,S2-S3,3,1 8,5,0.6390220517737296,rel_temporal_delta rel_temporal_gamma rel_parietal_gamma rel_occipital_delta rel_occipital_beta
+matb,S2-S3,4,2,4,0.6177293064876956,rel_frontal_beta rel_temporal_delta rel_temporal_gamma rel_parietal_gamma
+pvt,S1-S2,0,5 6,2,0.6689316925271981,rel_temporal_gamma rel_occipital_alpha
+pvt,S1-S2,1,3 7,4,0.6503477795612628,rel_temporal_theta rel_temporal_alpha rel_temporal_beta rel_parietal_delta
+pvt,S1-S2,2,4 9,2,0.6183520599250937,rel_frontal_beta rel_occipital_alpha
+pvt,S1-S2,3,1 8,2,0.6292224005707153,rel_temporal_beta rel_parietal_theta
+pvt,S1-S2,4,2,3,0.647230024968789,rel_central_beta rel_central_gamma rel_temporal_gamma
+pvt,S1-S3,0,5 6,2,0.7233814874264313,rel_temporal_alpha rel_temporal_gamma
+pvt,S1-S3,1,3 7,6,0.7137060816836097,rel_temporal_delta rel_temporal_theta rel_temporal_alpha rel_temporal_gamma rel_parietal_delta rel_occipital_delta
+pvt,S1-S3,2,4 9,6,0.725075798109506,rel_frontal_alpha rel_frontal_beta rel_temporal_gamma rel_parietal_delta rel_parietal_gamma rel_occipital_delta
+pvt,S1-S3,3,1 8,6,0.7202693062243625,rel_temporal_gamma rel_parietal_delta rel_parietal_gamma rel_occipital_delta rel_occipital_theta rel_occipital_alpha
+pvt,S1-S3,4,2,6,0.745731897627965,rel_frontal_beta rel_temporal_delta rel_temporal_theta rel_temporal_alpha rel_temporal_gamma rel_parietal_gamma
+pvt,S2-S3,0,5 6,2,0.5775548421615838,rel_central_alpha rel_parietal_alpha
+pvt,S2-S3,1,3 7,2,0.5745050829320493,rel_temporal_gamma rel_parietal_beta
+pvt,S2-S3,2,4 9,6,0.6602817906188693,rel_frontal_alpha rel_central_theta rel_central_gamma rel_temporal_delta rel_parietal_gamma rel_occipital_gamma
+pvt,S2-S3,3,1 8,5,0.6450062421972534,rel_temporal_alpha rel_temporal_gamma rel_parietal_theta rel_parietal_gamma rel_occipital_gamma
+pvt,S2-S3,4,2,3,0.6276919475655431,rel_central_delta rel_central_gamma rel_parietal_gamma

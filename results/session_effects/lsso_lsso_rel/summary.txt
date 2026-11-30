@@ -1,0 +1,37 @@
+classifier: lda
+subjects: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+outer folds: LSSO-5 (seed 0), held out: 5 6; 3 7; 4 9; 1 8; 2
+NSGA-II per fold: inner LSSO-3, pop 50, gen 100, pc 0.5, pm 1/P, seed 0, knee tol 0.01
+features: relative power only, no frontal gamma (24); MATB projected off the PVT day direction: no
+
+B. Held-out (cross-subject) BA per pair of sessions
+  PVT (control)  all features             S1-S2 0.581 (p vs 0.5 = 0.203)  S2-S3 0.527 (p vs 0.5 = 0.82)  S1-S3 0.661 (p vs 0.5 = 0.0273) | S1-S3 vs adjacent p = 0.0273
+  PVT (control)  NSGA-II outer-fold knee  S1-S2 0.558 (p vs 0.5 = 0.301)  S2-S3 0.517 (p vs 0.5 = 1)  S1-S3 0.649 (p vs 0.5 = 0.0547) | S1-S3 vs adjacent p = 0.0117
+  MATB           all features             S1-S2 0.542 (p vs 0.5 = 0.195)  S2-S3 0.535 (p vs 0.5 = 0.203)  S1-S3 0.587 (p vs 0.5 = 0.0391) | S1-S3 vs adjacent p = 0.203
+  MATB           NSGA-II outer-fold knee  S1-S2 0.544 (p vs 0.5 = 0.25)  S2-S3 0.518 (p vs 0.5 = 0.652)  S1-S3 0.544 (p vs 0.5 = 0.203) | S1-S3 vs adjacent p = 0.734
+  MATB vs PVT, S1-S3, all features: 0.587 vs 0.661, Wilcoxon p = 0.164 (n = 9)
+  MATB vs PVT, S1-S3, NSGA-II outer-fold knee: 0.544 vs 0.649, Wilcoxon p = 0.0742 (n = 9)
+
+C. Held-out subject's score vs tracking error within subject x session x level (Spearman; skill predicts rho < 0)
+  all features             all sessions mean rho -0.009, t-test on Fisher z p = 0.449 (81 cells, 49 negative)
+  all features             S1           mean rho -0.046, t-test on Fisher z p = 0.0208 (27 cells, 19 negative)
+  all features             S2           mean rho +0.028, t-test on Fisher z p = 0.164 (27 cells, 14 negative)
+  all features             S3           mean rho -0.009, t-test on Fisher z p = 0.686 (27 cells, 16 negative)
+  NSGA-II outer-fold knee  all sessions mean rho +0.007, t-test on Fisher z p = 0.577 (81 cells, 39 negative)
+  NSGA-II outer-fold knee  S1           mean rho -0.027, t-test on Fisher z p = 0.198 (27 cells, 15 negative)
+  NSGA-II outer-fold knee  S2           mean rho +0.045, t-test on Fisher z p = 0.0351 (27 cells, 9 negative)
+  NSGA-II outer-fold knee  S3           mean rho +0.004, t-test on Fisher z p = 0.87 (27 cells, 15 negative)
+
+D. Cross-task: classifier from the other subjects' task A, tested on the held-out subject's task B
+  all features             MATB -> PVT  BA 0.630 (same task held-out 0.587), 6/9 subjects above 0.5, p vs 0.5 = 0.0547
+  all features             PVT -> MATB  BA 0.581 (same task held-out 0.661), 7/9 subjects above 0.5, p vs 0.5 = 0.0391
+  NSGA-II outer-fold knee  MATB -> PVT  BA 0.600 (same task held-out 0.544), 7/9 subjects above 0.5, p vs 0.5 = 0.0547
+  NSGA-II outer-fold knee  PVT -> MATB  BA 0.606 (same task held-out 0.649), 8/9 subjects above 0.5, p vs 0.5 = 0.0195
+  all features             MATB-vs-PVT weight cosine: same fold 0.71 (range 0.58 to 0.80), different folds 0.62
+  NSGA-II outer-fold knee  MATB-vs-PVT weight cosine: same fold 0.37 (range 0.00 to 0.83), different folds 0.34
+  all features             MATB-vs-PVT score correlation: same fold 0.75 (range 0.68 to 0.82), different folds 0.67
+  NSGA-II outer-fold knee  MATB-vs-PVT score correlation: same fold 0.59 (range 0.31 to 0.77), different folds 0.54
+
+S2. Session 2 of the held-out subject (MATB, share of epochs called proficient)
+  all features             mean p S1 0.42, S2 0.51, S3 0.59; S1 < S2 < S3 in 5/9 subjects, 10/27 subject x levels; rho(neural, behavioural position) subjects +0.80 (p = 0.2, n = 4), levels +0.05 (p = 0.894, n = 11)
+  NSGA-II outer-fold knee  mean p S1 0.45, S2 0.52, S3 0.54; S1 < S2 < S3 in 3/9 subjects, 8/27 subject x levels; rho(neural, behavioural position) subjects -0.50 (p = 0.667, n = 3), levels -0.45 (p = 0.26, n = 8)
