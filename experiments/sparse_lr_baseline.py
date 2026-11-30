@@ -39,6 +39,7 @@ for p in (PROJECT_ROOT, PROJECT_ROOT / "experiments"):
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+import sklearn
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
 
@@ -58,13 +59,17 @@ NSGA2_RUN_DIFFICULTY = ("classifier-lda_outliers-none_dataset-cog_bci_task-matb_
                         "target-difficulty_cv-lsso5_inner-lsso3_pop-50_gen-100_pc-0.5_pm-1overP_seed-{seed}")
 C_GRID = np.logspace(-4, 1, 40)
 N_CLASSES = {"n": 2}          # set in main() from the data (3 for difficulty with all MATB levels)
+L1_KW = ({"l1_ratio": 1.0} if tuple(int(v) for v in sklearn.__version__.split(".")[:2]) >= (1, 8)
+         else {"penalty": "l1"})  # pure L1 on either side of the 1.8 API change (see l1_lr)
 
 
 def l1_lr(C):
-    """Pure-L1 logistic regression: liblinear for two classes, multinomial saga for more."""
+    """Pure-L1 logistic regression: liblinear for two classes, multinomial saga for more.
+    scikit-learn < 1.8 needs penalty="l1" (l1_ratio alone is ignored and penalty defaults to "l2": no
+    zero weights, every subset = all 52 features); >= 1.8 deprecates penalty and uses l1_ratio=1."""
     if N_CLASSES["n"] == 2:
-        return LogisticRegression(l1_ratio=1.0, solver="liblinear", C=C, max_iter=2000)
-    return LogisticRegression(l1_ratio=1.0, solver="saga", C=C, max_iter=2000, tol=1e-3)
+        return LogisticRegression(**L1_KW, solver="liblinear", C=C, max_iter=2000)
+    return LogisticRegression(**L1_KW, solver="saga", C=C, max_iter=2000, tol=1e-3)
 
 
 def fit(model, X, y):
