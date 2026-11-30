@@ -127,3 +127,143 @@ def plot_knee_comparison(schemes, pm=None, split_by="pm", root=KNEE_ROOT, out_di
         fig.savefig(f"{base}.png", dpi=300, bbox_inches="tight")
         fig.savefig(f"{base}.pdf", bbox_inches="tight")
     return fig, paired.sort_values(keys).reset_index(drop=True)
+
+# ---------- seeded runs with one fixed NSGA setting ----------
+
+def knee_seed_summary(knees):
+    """One row per seed from a per-fold knee table (columns fold, k, holdout_ba, seed):
+    mean / min / max knee size over the folds and mean held-out BA (%) over the folds."""
+    return (knees.groupby("seed")
+                 .agg(k_mean=("k", "mean"), k_min=("k", "min"), k_max=("k", "max"),
+                      ba=("holdout_ba", lambda v: 100 * v.mean()), n_folds=("fold", "nunique"))
+                 .reset_index())
+
+
+def plot_knee_seeds(knees, pair_seeds=False, out_dir=None, name="knee_comparison_seeds"):
+    """Knee efficiency of each validation scheme across seeds (fixed NSGA setting).
+
+    knees      : {label: per-fold knee dataframe with columns fold, k, holdout_ba, seed}
+    pair_seeds : join the same seed across schemes with a grey line. Only meaningful if
+                 the same seed gives the same initial population in both schemes.
+    Small markers: one per seed (x = mean knee size over folds, bar = min–max over folds;
+    y = mean held-out BA over folds). Large marker: mean over seeds, bars = ±1 SD over seeds.
+    Returns the figure, the per-seed table and the summary table (mean / sd over seeds)."""
+    labels = list(knees)
+    palette = ["tab:purple", "tab:green", "tab:blue", "tab:orange"]
+    colours = {lab: palette[i % len(palette)] for i, lab in enumerate(labels)}
+    shapes = ["o", "s", "^", "D"]
+    markers = {lab: shapes[i % len(shapes)] for i, lab in enumerate(labels)}
+
+    per_seed = pd.concat([knee_seed_summary(d).assign(scheme=lab) for lab, d in knees.items()],
+                         ignore_index=True)
+    summary = (per_seed.groupby("scheme", sort=False)
+                       .agg(k_mean=("k_mean", "mean"), k_sd=("k_mean", "std"),
+                            ba_mean=("ba", "mean"), ba_sd=("ba", "std"), n_seeds=("seed", "nunique"))
+                       .reset_index())
+
+    fig, ax = plt.subplots(figsize=(6.8, 4.6), layout="constrained")
+    if pair_seeds and len(labels) == 2:
+        a, b = labels
+        p = per_seed[per_seed.scheme == a].merge(per_seed[per_seed.scheme == b], on="seed")
+        for _, r in p.iterrows():
+            ax.plot([r.k_mean_x, r.k_mean_y], [r.ba_x, r.ba_y], color="grey", lw=0.7,
+                    alpha=0.4, zorder=1)
+    for lab in labels:
+        d = per_seed[per_seed.scheme == lab]
+        c = colours[lab]
+        ax.errorbar(d.k_mean, d.ba, xerr=[d.k_mean - d.k_min, d.k_max - d.k_mean],
+                    fmt=markers[lab], color=c, ms=5, alpha=0.45, elinewidth=0.6,
+                    capsize=1.5, ls="none", zorder=2)
+        s = summary[summary.scheme == lab].iloc[0]
+        ax.errorbar(s.k_mean, s.ba_mean, xerr=s.k_sd, yerr=s.ba_sd, fmt=markers[lab],
+                    color=c, mec="black", mew=0.8, ms=11, elinewidth=1.6, capsize=4, zorder=4)
+
+    ax.set_xlabel("features in the fold knees (mean over folds)")
+    ax.set_ylabel("held-out BA at the knee (%)")
+    ax.grid(alpha=0.3)
+    ax.set_axisbelow(True)
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
+
+    n = int(summary.n_seeds.max())
+    handles = ([Line2D([], [], color=colours[lab], marker=markers[lab], ls="none", ms=8,
+                       mec="black", mew=0.8, label=lab) for lab in labels]
+               + [Line2D([], [], color="grey", marker="o", ls="none", ms=5, alpha=0.45,
+                         label="one seed (bar = min–max over folds)"),
+                  Line2D([], [], color="grey", marker="o", ls="-", ms=9, mec="black", mew=0.8,
+                         label=f"mean of {n} seeds (bars = ±1 SD)")])
+    if pair_seeds and len(labels) == 2:
+        handles.append(Line2D([], [], color="grey", lw=0.7, alpha=0.6, label="same seed"))
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2,
+              frameon=False, fontsize=8.5)
+
+    if out_dir is not None:
+        os.makedirs(out_dir, exist_ok=True)
+        base = os.path.join(out_dir, name)
+        fig.savefig(f"{base}.png", dpi=300, bbox_inches="tight")
+        fig.savefig(f"{base}.pdf", bbox_inches="tight")
+    return fig, per_seed, summary
+
+
+def plot_knee_points(knees, dodge=0.18, out_dir=None, name="knee_points_by_size"):
+    """Every fold knee of every seed as its own point: x = knee size, y = held-out BA.
+
+    knees : {label: per-fold knee dataframe with columns fold, k, holdout_ba, seed}
+    Points of each scheme are shifted left / right of the integer knee size (by `dodge`)
+    and jittered slightly so they don't hide each other. At each knee size, a larger
+    marker shows that scheme's mean BA with a vertical ±1 SD bar (only where at least
+    two knees share that size).
+    Returns the figure and a table of n / mean / sd of BA per scheme and knee size."""
+    labels = list(knees)
+    palette = ["tab:purple", "tab:green", "tab:blue", "tab:orange"]
+    colours = {lab: palette[i % len(palette)] for i, lab in enumerate(labels)}
+    shapes = ["o", "s", "^", "D"]
+    markers = {lab: shapes[i % len(shapes)] for i, lab in enumerate(labels)}
+    offsets = {lab: (i - (len(labels) - 1) / 2) * 2 * dodge for i, lab in enumerate(labels)}
+    rng = np.random.default_rng(0)
+
+    fig, ax = plt.subplots(figsize=(7.2, 4.6), layout="constrained")
+    rows = []
+    for lab in labels:
+        d = knees[lab].copy()
+        d["ba"] = 100 * d["holdout_ba"]
+        c, o = colours[lab], offsets[lab]
+        ax.scatter(d["k"] + o + rng.uniform(-dodge * 0.35, dodge * 0.35, len(d)), d["ba"],
+                   s=16, color=c, alpha=0.4, marker=markers[lab], linewidths=0, zorder=2)
+        s = d.groupby("k")["ba"].agg(["count", "mean", "std"]).reset_index()
+        multi = s[s["count"] > 1]
+        ax.errorbar(multi["k"] + o, multi["mean"], yerr=multi["std"], fmt="none",
+                    ecolor=c, elinewidth=1.4, capsize=3, zorder=3)
+        ax.scatter(s["k"] + o, s["mean"], s=60, color=c, marker=markers[lab],
+                   edgecolors="black", linewidths=0.8, zorder=4)
+        rows.append(s.rename(columns={"count": "n", "mean": "ba_mean", "std": "ba_sd"})
+                     .assign(scheme=lab))
+
+    allk = pd.concat([d["k"] for d in knees.values()])
+    ax.set_xticks(range(int(allk.min()), int(allk.max()) + 1))
+    ax.set_xlim(allk.min() - 0.6, allk.max() + 0.6)
+    ax.set_xlabel("features in the knee subset")
+    ax.set_ylabel("held-out BA at the knee (%)")
+    ax.grid(axis="y", alpha=0.3)
+    ax.set_axisbelow(True)
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
+
+    n_seeds = max(d["seed"].nunique() for d in knees.values())
+    n_folds = max(d["fold"].nunique() for d in knees.values())
+    handles = ([Line2D([], [], color=colours[lab], marker=markers[lab], ls="none", ms=7,
+                       mec="black", mew=0.8, label=lab) for lab in labels]
+               + [Line2D([], [], color="grey", marker="o", ls="none", ms=4, alpha=0.5,
+                         label=f"one fold knee ({n_folds} folds × {n_seeds} seeds)"),
+                  Line2D([], [], color="grey", marker="o", ls="-", ms=7, mec="black", mew=0.8,
+                         label="mean at that size (bar = ±1 SD)")])
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2,
+              frameon=False, fontsize=8.5)
+
+    if out_dir is not None:
+        os.makedirs(out_dir, exist_ok=True)
+        base = os.path.join(out_dir, name)
+        fig.savefig(f"{base}.png", dpi=300, bbox_inches="tight")
+        fig.savefig(f"{base}.pdf", bbox_inches="tight")
+    table = pd.concat(rows, ignore_index=True)[["scheme", "k", "n", "ba_mean", "ba_sd"]]
+    return fig, table

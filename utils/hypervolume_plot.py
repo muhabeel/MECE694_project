@@ -6,7 +6,7 @@ from matplotlib.ticker import PercentFormatter
 
 
 def plot_hv_evolution(hvs, band="sd", band_style="lines", relative=True, title=None,
-                      out_dir=None, name="hypervolume_evolution"):
+                      spread_over="folds", out_dir=None, name="hypervolume_evolution"):
     """Mean hypervolume per generation over the runs (folds / subjects) of each scheme.
 
     hvs      : {label: dataframe with columns run, gen, hypervolume}
@@ -15,6 +15,7 @@ def plot_hv_evolution(hvs, band="sd", band_style="lines", relative=True, title=N
     band_style : "lines" draws the spread as thin dashed lines in the scheme's colour
                  (stays readable when spreads overlap); "fill" shades it lightly.
     title    : optional title; None leaves it off so it can go in the report caption.
+    spread_over : what the runs are, used in the legend ("folds", "seeds", ...).
     relative : plot the gain over generation 0 (HV - HV at gen 0, per run) instead of
                the raw HV (default True). The schemes score fronts on different data,
                so their raw HV levels are not directly comparable, but their gains are.
@@ -33,7 +34,8 @@ def plot_hv_evolution(hvs, band="sd", band_style="lines", relative=True, title=N
         n = d["run"].nunique()
         ax.plot(s.index, s["mean"], color=c, lw=1.3, alpha=0.9,
                 marker=markers[i % len(markers)], ms=5, mec="white", mew=0.7,
-                label=f"{label} (mean of {n})" if n > 1 else label)
+                markevery=max(1, len(s) // 25),
+                label=f"{label} (mean of {n} {spread_over})" if n > 1 else label)
         if band and n > 1:
             lo, hi = ((s["mean"] - s["std"], s["mean"] + s["std"]) if band == "sd"
                       else (s["min"], s["max"]))
@@ -62,7 +64,7 @@ def plot_hv_evolution(hvs, band="sd", band_style="lines", relative=True, title=N
         what = "±1 SD" if band == "sd" else "min–max"
         handles.append(Line2D([], [], color="grey", lw=0.9, ls="--") if band_style != "fill"
                        else plt.Rectangle((0, 0), 1, 1, color="grey", alpha=0.25))
-        labels.append(f"{what} over folds")
+        labels.append(f"{what} over {spread_over}")
     ax.legend(handles, labels, frameon=False, fontsize=9, loc="lower right")
 
     if out_dir is not None:
@@ -74,13 +76,15 @@ def plot_hv_evolution(hvs, band="sd", band_style="lines", relative=True, title=N
     return fig, table
 
 
-def plot_hv_final(hvs, ylim=(0.0, 1.0), out_dir=None, name="hypervolume_initial_vs_final"):
+def plot_hv_final(hvs, ylim=(0.0, 1.0), spread_over="folds", out_dir=None,
+                  name="hypervolume_initial_vs_final"):
     """Raw hypervolume at generation 0 vs the last generation, per validation scheme.
 
     Each scheme gets two bars in its colour: initial (light, hatched) and final (solid).
     Nested schemes: bar = mean over folds, error bar = ±1 SD, dots = individual folds.
     Single-run schemes (final LOSO): bars only.
     ylim : y-axis range; default 0–1, the full range of the normalised hypervolume.
+    spread_over : what the runs are, used in the tick labels ("folds", "seeds", ...).
     Returns the figure and a table with mean / sd / n of the initial and final HV."""
     colours = plt.rcParams["axes.prop_cycle"].by_key()["color"]
     rows = []
@@ -114,7 +118,7 @@ def plot_hv_final(hvs, ylim=(0.0, 1.0), out_dir=None, name="hypervolume_initial_
                 top = max(r["mean"] + r["sd"], r["values"].max())
             ax.text(x, top + 0.01, f"{r['mean']:.3f}", ha="center", va="bottom", fontsize=7.5)
 
-    labels = [f"{s}\n(mean of {n})" if n > 1 else s
+    labels = [f"{s}\n(mean of {n} {spread_over})" if n > 1 else s
               for s, n in zip(schemes, [t[t.scheme == s].n.iloc[0] for s in schemes])]
     ax.set_xticks(range(len(schemes)), labels, fontsize=9)
     ax.set_ylabel("hypervolume")
@@ -134,3 +138,31 @@ def plot_hv_final(hvs, ylim=(0.0, 1.0), out_dir=None, name="hypervolume_initial_
         fig.savefig(f"{base}.png", dpi=300, bbox_inches="tight")
         fig.savefig(f"{base}.pdf", bbox_inches="tight")
     return fig, t.drop(columns="values")
+
+# ---------- seeded runs: average folds within each seed, then compare across seeds ----------
+
+def average_folds_per_seed(df):
+    """Collapse the folds of each seed into one curve: mean hypervolume over folds per
+    seed and generation. Returns columns run ("seed <s>"), gen, hypervolume, so it plugs
+    straight into plot_hv_evolution / plot_hv_final. The spread across the returned runs
+    is then seed-to-seed variation, not differences in fold difficulty."""
+    m = df.groupby(["seed", "gen"], as_index=False)["hypervolume"].mean()
+    m["run"] = "seed " + m["seed"].astype(str)
+    return m[["run", "gen", "hypervolume"]]
+
+
+def plot_hv_evolution_seeds(hvs, **kwargs):
+    """plot_hv_evolution for seeded runs. hvs: {label: dataframe with run, gen,
+    hypervolume, seed}. Each seed's folds are averaged first; the line is the mean over
+    seeds and the dashed lines ±1 SD over seeds. Other arguments as plot_hv_evolution."""
+    kwargs.setdefault("name", "hypervolume_evolution_seeds")
+    return plot_hv_evolution({k: average_folds_per_seed(d) for k, d in hvs.items()},
+                             spread_over="seeds", **kwargs)
+
+
+def plot_hv_final_seeds(hvs, **kwargs):
+    """plot_hv_final for seeded runs: initial vs final hypervolume per scheme, bars =
+    mean over seeds (each seed averaged over its folds), dots = seeds."""
+    kwargs.setdefault("name", "hypervolume_initial_vs_final_seeds")
+    return plot_hv_final({k: average_folds_per_seed(d) for k, d in hvs.items()},
+                         spread_over="seeds", **kwargs)
