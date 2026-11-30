@@ -1,0 +1,11 @@
+method,fold,k,ba
+L1 selection + LDA,0,40,0.5727069351230425
+L1 selection + LDA,1,37,0.8260626398210291
+L1 selection + LDA,2,30,0.7063758389261745
+L1 selection + LDA,3,33,0.6465324384787472
+L1 selection + LDA,4,34,0.6085011185682326
+L1 logistic regression,0,40,0.5206935123042505
+L1 logistic regression,1,37,0.8249440715883669
+L1 logistic regression,2,30,0.715324384787472
+L1 logistic regression,3,33,0.6935123042505593
+L1 logistic regression,4,34,0.587248322147651

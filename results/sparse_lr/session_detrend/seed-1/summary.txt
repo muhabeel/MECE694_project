@@ -1,0 +1,25 @@
+target session (2 classes: {0: 'novice (S1)', 1: 'proficient (S3)'}); subjects [1, 2, 3, 4, 5, 6, 7, 8, 9]; outer LSSO-5 (seed 1), inner LSSO-3; PVT detrend yes; C grid 0.0001..10 (40 values); knee tol 0.01
+all 52 features, LDA: held-out BA 0.673
+(all BAs here: mean over the 5 outer folds of each fold's mean over its held-out subjects, as the
+ NSGA-II knee; run_nsga2's 'held-out 52' averages over the 9 subjects instead)
+
+Knee per fold (chosen on the selection subjects): k, held-out BA
+  L1 selection + LDA       mean BA 0.672 (SD 0.099), median k 34  | folds 40: 0.573, 37: 0.826, 30: 0.706, 33: 0.647, 34: 0.609
+  L1 logistic regression   mean BA 0.668 (SD 0.118), median k 34  | folds 40: 0.521, 37: 0.825, 30: 0.715, 33: 0.694, 34: 0.587
+
+Held-out BA of the best subset with at most k features (mean over folds):
+  k <=  1: 
+  k <=  2: 
+  k <=  3: 
+  k <=  5: L1 selection + LDA 0.562; L1 logistic regression 0.554
+  k <=  8: L1 selection + LDA 0.620; L1 logistic regression 0.590
+  k <= 10: L1 selection + LDA 0.620; L1 logistic regression 0.590
+  k <= 15: L1 selection + LDA 0.672; L1 logistic regression 0.645
+  k <= 20: L1 selection + LDA 0.673; L1 logistic regression 0.657
+
+Knee features per fold (L1):
+  fold 0: abs_frontal_theta abs_frontal_alpha abs_frontal_beta abs_central_delta abs_central_alpha abs_central_gamma abs_temporal_delta abs_temporal_theta abs_temporal_alpha abs_temporal_beta abs_temporal_gamma abs_parietal_delta abs_parietal_theta abs_parietal_beta abs_occipital_delta abs_occipital_alpha abs_occipital_beta abs_occipital_gamma rel_frontal_delta rel_frontal_alpha rel_frontal_beta rel_frontal_gamma rel_central_delta rel_central_theta rel_central_gamma rel_temporal_delta rel_temporal_theta rel_temporal_beta rel_temporal_gamma rel_parietal_theta rel_parietal_alpha rel_parietal_beta rel_parietal_gamma rel_occipital_delta rel_occipital_theta rel_occipital_alpha rel_occipital_beta rel_occipital_gamma ecg_hr ecg_rmssd
+  fold 1: abs_frontal_alpha abs_frontal_beta abs_frontal_gamma abs_central_delta abs_central_theta abs_central_alpha abs_temporal_theta abs_temporal_alpha abs_temporal_beta abs_temporal_gamma abs_parietal_alpha abs_parietal_beta abs_occipital_delta abs_occipital_theta abs_occipital_alpha abs_occipital_gamma rel_frontal_theta rel_frontal_alpha rel_frontal_beta rel_frontal_gamma rel_central_delta rel_central_theta rel_central_beta rel_central_gamma rel_temporal_delta rel_temporal_alpha rel_parietal_theta rel_parietal_alpha rel_parietal_beta rel_parietal_gamma rel_occipital_delta rel_occipital_theta rel_occipital_alpha rel_occipital_beta rel_occipital_gamma ecg_hr ecg_rmssd
+  fold 2: abs_frontal_alpha abs_frontal_beta abs_frontal_gamma abs_central_delta abs_central_alpha abs_temporal_theta abs_temporal_alpha abs_temporal_beta abs_temporal_gamma abs_parietal_delta abs_parietal_alpha abs_parietal_gamma abs_occipital_delta abs_occipital_alpha rel_frontal_theta rel_frontal_alpha rel_frontal_beta rel_frontal_gamma rel_central_alpha rel_central_beta rel_central_gamma rel_temporal_delta rel_temporal_beta rel_temporal_gamma rel_occipital_delta rel_occipital_alpha rel_occipital_beta rel_occipital_gamma ecg_hr ecg_rmssd
+  fold 3: abs_frontal_alpha abs_frontal_beta abs_frontal_gamma abs_central_delta abs_central_theta abs_central_alpha abs_central_gamma abs_temporal_alpha abs_temporal_beta abs_temporal_gamma abs_parietal_delta abs_parietal_theta abs_occipital_delta abs_occipital_theta abs_occipital_alpha abs_occipital_beta abs_occipital_gamma rel_frontal_delta rel_frontal_theta rel_frontal_alpha rel_frontal_beta rel_frontal_gamma rel_central_alpha rel_central_beta rel_temporal_delta rel_temporal_beta rel_occipital_delta rel_occipital_theta rel_occipital_alpha rel_occipital_beta rel_occipital_gamma ecg_hr ecg_rmssd
+  fold 4: abs_frontal_alpha abs_frontal_beta abs_central_delta abs_central_theta abs_central_alpha abs_central_beta abs_central_gamma abs_temporal_theta abs_temporal_alpha abs_temporal_beta abs_temporal_gamma abs_parietal_delta abs_parietal_theta abs_parietal_gamma abs_occipital_delta abs_occipital_theta abs_occipital_alpha abs_occipital_gamma rel_frontal_theta rel_frontal_alpha rel_frontal_beta rel_frontal_gamma rel_central_alpha rel_central_beta rel_central_gamma rel_temporal_delta rel_temporal_alpha rel_temporal_beta rel_occipital_delta rel_occipital_theta rel_occipital_alpha rel_occipital_gamma ecg_hr ecg_rmssd

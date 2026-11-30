@@ -1,0 +1,14 @@
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Features & Selector & Knee size (median) & BA at knee & $k\le1$ & $k\le3$ & $k\le10$ \\
+\midrule
+no detrend & NSGA-II (LDA fitness) & 8 & $0.739\pm0.019$ & 0.715 & 0.740 & 0.744 \\
+ & L1 selection + LDA & 16 & $0.709\pm0.023$ & 0.715 & 0.699 & 0.700 \\
+ & L1 logistic regression & 16 & $0.720\pm0.024$ & 0.715 & 0.713 & 0.703 \\
+ & All 52 features (LDA) & 52 & $0.719\pm0.013$ &  &  &  \\
+\midrule
+PVT detrend & L1 selection + LDA & 30 & $0.658\pm0.028$ &  & 0.568 & 0.600 \\
+ & L1 logistic regression & 30 & $0.656\pm0.033$ &  & 0.574 & 0.580 \\
+ & All 52 features (LDA) & 52 & $0.677\pm0.022$ &  &  &  \\
+\bottomrule
+\end{tabular}

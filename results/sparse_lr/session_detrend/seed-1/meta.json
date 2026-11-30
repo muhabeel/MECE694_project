@@ -1,0 +1,41 @@
+{
+  "seed": 1,
+  "pvt_detrend": true,
+  "target": "session",
+  "n_classes": 2,
+  "n_folds": 5,
+  "subjects": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "outer_folds": [
+    [
+      1,
+      8
+    ],
+    [
+      2,
+      5
+    ],
+    [
+      3,
+      6
+    ],
+    [
+      7,
+      9
+    ],
+    [
+      4
+    ]
+  ],
+  "all_ba": 0.6733780760626399,
+  "nsga2_run": null
+}

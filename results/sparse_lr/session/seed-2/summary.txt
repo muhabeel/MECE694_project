@@ -1,0 +1,28 @@
+target session (2 classes: {0: 'novice (S1)', 1: 'proficient (S3)'}); subjects [1, 2, 3, 4, 5, 6, 7, 8, 9]; outer LSSO-5 (seed 2), inner LSSO-3; PVT detrend no; C grid 0.0001..10 (40 values); knee tol 0.01
+all 52 features, LDA: held-out BA 0.735
+(all BAs here: mean over the 5 outer folds of each fold's mean over its held-out subjects, as the
+ NSGA-II knee; run_nsga2's 'held-out 52' averages over the 9 subjects instead)
+
+Knee per fold (chosen on the selection subjects): k, held-out BA
+  NSGA-II (LDA fitness)    mean BA 0.746 (SD 0.039), median k 6  | folds 7: 0.764, 6: 0.754, 6: 0.682, 7: 0.786, 6: 0.743
+  L1 selection + LDA       mean BA 0.725 (SD 0.105), median k 24  | folds 6: 0.545, 30: 0.797, 26: 0.719, 2: 0.786, 24: 0.777
+  L1 logistic regression   mean BA 0.743 (SD 0.061), median k 24  | folds 6: 0.640, 30: 0.794, 26: 0.754, 2: 0.779, 24: 0.746
+
+Held-out BA of the best subset with at most k features (mean over folds):
+  k <=  1: NSGA-II (LDA fitness) 0.711; L1 selection + LDA 0.711; L1 logistic regression 0.711
+  k <=  2: NSGA-II (LDA fitness) 0.757; L1 selection + LDA 0.698; L1 logistic regression 0.709
+  k <=  3: NSGA-II (LDA fitness) 0.746; L1 selection + LDA 0.698; L1 logistic regression 0.709
+  k <=  5: NSGA-II (LDA fitness) 0.745; L1 selection + LDA 0.680; L1 logistic regression 0.707
+  k <=  8: NSGA-II (LDA fitness) 0.760; L1 selection + LDA 0.682; L1 logistic regression 0.698
+  k <= 10: NSGA-II (LDA fitness) 0.767; L1 selection + LDA 0.692; L1 logistic regression 0.701
+  k <= 15: L1 selection + LDA 0.695; L1 logistic regression 0.703
+  k <= 20: L1 selection + LDA 0.698; L1 logistic regression 0.707
+
+Knee features per fold (L1):
+  fold 0: abs_temporal_beta abs_temporal_gamma abs_occipital_gamma rel_occipital_gamma ecg_hr ecg_rmssd
+  fold 1: abs_frontal_beta abs_central_delta abs_central_theta abs_central_alpha abs_central_beta abs_central_gamma abs_temporal_delta abs_temporal_alpha abs_temporal_beta abs_temporal_gamma abs_parietal_alpha abs_parietal_beta abs_occipital_delta abs_occipital_theta abs_occipital_alpha abs_occipital_beta abs_occipital_gamma rel_frontal_delta rel_frontal_theta rel_frontal_alpha rel_frontal_beta rel_frontal_gamma rel_temporal_delta rel_temporal_alpha rel_parietal_delta rel_parietal_theta rel_parietal_gamma rel_occipital_alpha ecg_hr ecg_rmssd
+  fold 2: abs_frontal_theta abs_central_delta abs_central_theta abs_central_alpha abs_central_beta abs_central_gamma abs_temporal_delta abs_temporal_theta abs_temporal_alpha abs_temporal_beta abs_temporal_gamma abs_parietal_alpha abs_occipital_delta abs_occipital_theta abs_occipital_beta rel_frontal_beta rel_frontal_gamma rel_temporal_delta rel_temporal_theta rel_temporal_alpha rel_parietal_alpha rel_parietal_gamma rel_occipital_theta rel_occipital_gamma ecg_hr ecg_rmssd
+  fold 3: abs_temporal_beta rel_frontal_gamma
+  fold 4: abs_frontal_theta abs_frontal_beta abs_central_delta abs_central_theta abs_central_alpha abs_central_beta abs_central_gamma abs_temporal_alpha abs_temporal_beta abs_temporal_gamma abs_parietal_beta abs_occipital_delta abs_occipital_alpha abs_occipital_beta rel_frontal_beta rel_frontal_gamma rel_temporal_delta rel_temporal_theta rel_temporal_alpha rel_parietal_delta rel_parietal_gamma rel_occipital_alpha ecg_hr ecg_rmssd
+
+NSGA-II run: classifier-lda_outliers-none_dataset-cog_bci_task-matb_conditions-all_sessions-1+3_cv-lsso5_inner-lsso3_pop-50_gen-100_pc-0.5_pm-1overP_seed-2
