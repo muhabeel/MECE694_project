@@ -1,0 +1,53 @@
+target,classifier,seed,true,predicted,count
+difficulty,lda,0,easy,easy,2696
+difficulty,lda,0,easy,medium,944
+difficulty,lda,0,easy,difficult,383
+difficulty,lda,0,medium,easy,1330
+difficulty,lda,0,medium,medium,1346
+difficulty,lda,0,medium,difficult,1347
+difficulty,lda,0,difficult,easy,441
+difficulty,lda,0,difficult,medium,1091
+difficulty,lda,0,difficult,difficult,2491
+difficulty,lda,1,easy,easy,2770
+difficulty,lda,1,easy,medium,890
+difficulty,lda,1,easy,difficult,363
+difficulty,lda,1,medium,easy,1301
+difficulty,lda,1,medium,medium,1342
+difficulty,lda,1,medium,difficult,1380
+difficulty,lda,1,difficult,easy,402
+difficulty,lda,1,difficult,medium,1044
+difficulty,lda,1,difficult,difficult,2577
+session,lda,0,novice (S1),novice (S1),2960
+session,lda,0,novice (S1),proficient (S3),1063
+session,lda,0,proficient (S3),novice (S1),893
+session,lda,0,proficient (S3),proficient (S3),3130
+session,lda,1,novice (S1),novice (S1),2914
+session,lda,1,novice (S1),proficient (S3),1109
+session,lda,1,proficient (S3),novice (S1),911
+session,lda,1,proficient (S3),proficient (S3),3112
+difficulty,svm,0,easy,easy,2709
+difficulty,svm,0,easy,medium,868
+difficulty,svm,0,easy,difficult,446
+difficulty,svm,0,medium,easy,1355
+difficulty,svm,0,medium,medium,1186
+difficulty,svm,0,medium,difficult,1482
+difficulty,svm,0,difficult,easy,458
+difficulty,svm,0,difficult,medium,859
+difficulty,svm,0,difficult,difficult,2706
+difficulty,svm,1,easy,easy,2790
+difficulty,svm,1,easy,medium,860
+difficulty,svm,1,easy,difficult,373
+difficulty,svm,1,medium,easy,1234
+difficulty,svm,1,medium,medium,1339
+difficulty,svm,1,medium,difficult,1450
+difficulty,svm,1,difficult,easy,401
+difficulty,svm,1,difficult,medium,917
+difficulty,svm,1,difficult,difficult,2705
+session,svm,0,novice (S1),novice (S1),3212
+session,svm,0,novice (S1),proficient (S3),811
+session,svm,0,proficient (S3),novice (S1),1046
+session,svm,0,proficient (S3),proficient (S3),2977
+session,svm,1,novice (S1),novice (S1),3200
+session,svm,1,novice (S1),proficient (S3),823
+session,svm,1,proficient (S3),novice (S1),977
+session,svm,1,proficient (S3),proficient (S3),3046

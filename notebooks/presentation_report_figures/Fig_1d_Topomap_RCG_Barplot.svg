@@ -28,15 +28,15 @@
      inkscape:deskcolor="#d1d1d1"
      inkscape:document-units="mm"
      showgrid="false"
-     inkscape:zoom="1.5572111"
-     inkscape:cx="305.67468"
-     inkscape:cy="234.3934"
+     inkscape:zoom="1.1011145"
+     inkscape:cx="279.71659"
+     inkscape:cy="237.94073"
      inkscape:window-width="1920"
      inkscape:window-height="1030"
      inkscape:window-x="0"
      inkscape:window-y="24"
      inkscape:window-maximized="1"
-     inkscape:current-layer="layer3" />
+     inkscape:current-layer="g100044" />
   <defs
      id="defs2">
     <clipPath
@@ -19102,12 +19102,17 @@
            style="display:inline">
           <g
              id="g54757"
-             clip-path="url(#clipPath54761)">
+             clip-path="url(#clipPath54761)"
+             style="stroke-width:0.99802036;stroke-dasharray:none">
             <path
                d="m 50.16875,193.29977 h 153.59264 v 16.52928 H 50.16875 Z"
-               style="fill:#1f77b4;fill-opacity:1;fill-rule:nonzero;stroke:none"
+               style="fill:#1f77b4;fill-opacity:1;fill-rule:nonzero;stroke:none;stroke-width:0.99802036;stroke-dasharray:none"
                id="path54763" />
           </g>
+          <path
+             style="fill:none;stroke:#000000;stroke-width:1.09141;stroke-dasharray:4.36565, 1.09141;stroke-dashoffset:0"
+             d="M 402.54342,305.12436 V -387.55295"
+             id="path13293" />
         </g>
         <g
            id="g54765"
@@ -20658,7 +20663,7 @@
       </g>
       <g
          id="g116988"
-         transform="matrix(0,-0.4232231,0.4232231,0,661.68078,65.446804)">
+         transform="matrix(0,-0.4232231,0.4232231,0,661.68078,51.946804)">
         <g
            id="g108366"
            transform="translate(-282.62491,-206.30605)">
@@ -21260,6 +21265,18 @@
           </g>
         </g>
       </g>
+      <text
+         xml:space="preserve"
+         style="font-size:6px;font-family:'EB Garamond';-inkscape-font-specification:'EB Garamond';text-align:center;text-anchor:middle;fill:#000000;stroke:#000000;stroke-width:0.283465;stroke-dasharray:none"
+         x="660.58905"
+         y="109.44001"
+         id="text7088"
+         transform="scale(1,-1)"><tspan
+           sodipodi:role="line"
+           id="tspan7086"
+           style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:6px;font-family:Georgia;-inkscape-font-specification:Georgia;font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;stroke-width:0.283465;stroke-dasharray:none"
+           x="660.58905"
+           y="109.44001">Selection Frequency</tspan></text>
     </g>
     <text
        xml:space="preserve"
