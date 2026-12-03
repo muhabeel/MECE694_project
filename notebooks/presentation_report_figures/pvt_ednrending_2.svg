@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="214.45789mm"
+   height="51.420708mm"
+   viewBox="0 0 214.45789 51.420709"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
+   sodipodi:docname="pvt_ednrending_2.svg"
+   inkscape:export-filename="pvt_ednrending_2.png"
+   inkscape:export-xdpi="300"
+   inkscape:export-ydpi="300"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     inkscape:zoom="1.0167041"
+     inkscape:cx="326.54536"
+     inkscape:cy="174.58374"
+     inkscape:window-width="1920"
+     inkscape:window-height="1009"
+     inkscape:window-x="-8"
+     inkscape:window-y="40"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="layer1" />
+  <defs
+     id="defs1" />
+  <g
+     inkscape:label="background"
+     inkscape:groupmode="layer"
+     id="layer1"
+     transform="translate(0.50032088,-132.72644)">
+    <rect
+       style="fill:#ffffff;stroke:#000000;stroke-width:0.149692"
+       id="rect1"
+       width="214.3082"
+       height="51.271015"
+       x="-0.42547488"
+       y="132.80128" />
+  </g>
+  <g
+     inkscape:groupmode="layer"
+     id="layer3"
+     inkscape:label="plot"
+     transform="translate(0.50032088,-132.72644)">
+    <line
+       x1="0.55606949"
+       y1="134.47205"
+       x2="212.22273"
+       y2="134.47205"
+       stroke="#d0d0d0"
+       id="line17"
+       style="stroke-width:0.264583" />
+    <text
+       x="0.55606949"
+       y="140.82205"
+       font-size="4.23333px"
+       font-weight="bold"
+       id="text18"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">Four checks on the same LSSO outer folds (train on selection subjects, test on held-out subjects)</text>
+    <text
+       x="4.789403"
+       y="147.70122"
+       font-size="3.70417px"
+       font-weight="bold"
+       fill="#555555"
+       id="text19"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">Check</text>
+    <text
+       x="148.72273"
+       y="147.70122"
+       font-size="3.70417px"
+       font-weight="bold"
+       fill="#555555"
+       id="text20"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">A shared day effect predicts</text>
+    <line
+       x1="4.789403"
+       y1="149.28871"
+       x2="209.5769"
+       y2="149.28871"
+       stroke="#d0d0d0"
+       id="line20"
+       style="stroke-width:0.264583" />
+    <text
+       x="4.789403"
+       y="154.58038"
+       font-size="3.70417px"
+       font-weight="bold"
+       id="text21"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">1</text>
+    <text
+       x="10.081067"
+       y="154.58038"
+       font-size="3.70417px"
+       id="text22"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">PVT S1 vs S3, held-out balanced accuracy</text>
+    <text
+       x="148.72273"
+       y="154.58038"
+       font-size="3.70417px"
+       id="text23"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">above 0.5</text>
+    <text
+       x="4.789403"
+       y="160.40121"
+       font-size="3.70417px"
+       font-weight="bold"
+       id="text24"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">2</text>
+    <text
+       x="10.081067"
+       y="160.40121"
+       font-size="3.70417px"
+       id="text25"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">MATB → PVT: the MATB S1/S3 classifier tested on the held-out subject’s PVT</text>
+    <text
+       x="148.72273"
+       y="160.40121"
+       font-size="3.70417px"
+       id="text26"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">above 0.5</text>
+    <text
+       x="4.789403"
+       y="166.22205"
+       font-size="3.70417px"
+       font-weight="bold"
+       id="text27"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">3</text>
+    <text
+       x="10.081067"
+       y="166.22205"
+       font-size="3.70417px"
+       id="text28"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">Cosine of the MATB and PVT LDA weight vectors, same fold</text>
+    <text
+       x="148.72273"
+       y="166.22205"
+       font-size="3.70417px"
+       id="text29"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">clearly above 0 (chance 0)</text>
+    <text
+       x="4.789403"
+       y="172.04288"
+       font-size="3.70417px"
+       font-weight="bold"
+       id="text30"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">4</text>
+    <text
+       x="10.081067"
+       y="172.04288"
+       font-size="3.70417px"
+       id="text31"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">Day pairs S1–S2, S2–S3, S1–S3 on both tasks</text>
+    <text
+       x="148.72273"
+       y="172.04288"
+       font-size="3.70417px"
+       id="text32"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">PVT as separable as MATB</text>
+    <text
+       x="4.789403"
+       y="178.39288"
+       font-size="3.70417px"
+       font-style="italic"
+       fill="#555555"
+       id="text33"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">Learning predicts instead: MATB above PVT, transfer near 0.5, S1–S3 above the adjacent pairs.</text>
+    <line
+       x1="0.55606949"
+       y1="182.62622"
+       x2="212.22273"
+       y2="182.62622"
+       stroke="#d0d0d0"
+       id="line33"
+       style="stroke-width:0.264583" />
+  </g>
+</svg>

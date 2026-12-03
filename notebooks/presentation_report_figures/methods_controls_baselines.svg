@@ -1,0 +1,692 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="1450"
+   height="720"
+   viewBox="0 0 1450 720"
+   version="1.1"
+   font-family="'EB Garamond', Garamond, Georgia, serif"
+   fill="#222222"
+   id="svg90"
+   sodipodi:docname="methods_controls_baselines.svg"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview90"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="1.5850977"
+     inkscape:cx="1047.2541"
+     inkscape:cy="481.0429"
+     inkscape:window-width="1920"
+     inkscape:window-height="1009"
+     inkscape:window-x="-8"
+     inkscape:window-y="40"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg90" />
+  <defs
+     id="defs2">
+    <marker
+       id="arrowInk"
+       viewBox="0 0 10 10"
+       refX="9"
+       refY="5"
+       markerWidth="7"
+       markerHeight="7"
+       orient="auto-start-reverse">
+      <path
+         d="M0,0 L10,5 L0,10 z"
+         fill="#222222"
+         id="path1" />
+    </marker>
+    <marker
+       id="arrowGrey"
+       viewBox="0 0 10 10"
+       refX="9"
+       refY="5"
+       markerWidth="7"
+       markerHeight="7"
+       orient="auto-start-reverse">
+      <path
+         d="M0,0 L10,5 L0,10 z"
+         fill="#555555"
+         id="path2" />
+    </marker>
+  </defs>
+  <rect
+     x="0"
+     y="0"
+     width="1450"
+     height="720"
+     fill="#ffffff"
+     id="rect2"
+     sodipodi:insensitive="true" />
+  <!-- ===================================================== panel A: PVT control and detrending -->
+  <text
+     x="40"
+     y="52"
+     font-size="22px"
+     font-weight="bold"
+     id="text3"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">A. PVT Detrending</text>
+  <!-- day strip -->
+  <rect
+     x="40"
+     y="70"
+     width="320"
+     height="100"
+     rx="6"
+     fill="#FFFFFF"
+     stroke="#D0D0D0"
+     id="rect4" />
+  <text
+     x="54"
+     y="94"
+     font-size="16"
+     font-weight="bold"
+     id="text4"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">S1 (week 1)</text>
+  <rect
+     x="54"
+     y="104"
+     width="166"
+     height="54"
+     rx="4"
+     fill="#4C78A8"
+     id="rect5" />
+  <text
+     x="137"
+     y="127"
+     font-size="17"
+     font-weight="bold"
+     fill="#FFFFFF"
+     text-anchor="middle"
+     id="text5"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">MATB</text>
+  <text
+     x="137"
+     y="148"
+     font-size="13"
+     fill="#FFFFFF"
+     text-anchor="middle"
+     id="text6"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">easy / medium / difficult</text>
+  <rect
+     x="232"
+     y="104"
+     width="114"
+     height="54"
+     rx="4"
+     fill="#E4E4E4"
+     id="rect6" />
+  <text
+     x="289"
+     y="127"
+     font-size="17"
+     font-weight="bold"
+     text-anchor="middle"
+     id="text7"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">PVT</text>
+  <text
+     x="289"
+     y="148"
+     font-size="13"
+     text-anchor="middle"
+     id="text8"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">control task</text>
+  <line
+     x1="368"
+     y1="124"
+     x2="512"
+     y2="124"
+     stroke="#555555"
+     stroke-width="1.5"
+     marker-end="url(#arrowGrey)"
+     id="line8" />
+  <text
+     x="440"
+     y="112"
+     font-size="13"
+     fill="#555555"
+     text-anchor="middle"
+     id="text9"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">1 week → S2 → 1 week</text>
+  <text
+     x="440"
+     y="143"
+     font-size="13"
+     fill="#555555"
+     text-anchor="middle"
+     id="text10"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">of MATB practice</text>
+  <rect
+     x="520"
+     y="70"
+     width="320"
+     height="100"
+     rx="6"
+     fill="#FFFFFF"
+     stroke="#D0D0D0"
+     id="rect10" />
+  <text
+     x="534"
+     y="94"
+     font-size="16"
+     font-weight="bold"
+     id="text11"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">S3 (week 3)</text>
+  <rect
+     x="534"
+     y="104"
+     width="166"
+     height="54"
+     rx="4"
+     fill="#4C78A8"
+     id="rect11" />
+  <text
+     x="617"
+     y="127"
+     font-size="17"
+     font-weight="bold"
+     fill="#FFFFFF"
+     text-anchor="middle"
+     id="text12"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">MATB</text>
+  <text
+     x="617"
+     y="148"
+     font-size="13"
+     fill="#FFFFFF"
+     text-anchor="middle"
+     id="text13"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">easy / medium / difficult</text>
+  <rect
+     x="712"
+     y="104"
+     width="114"
+     height="54"
+     rx="4"
+     fill="#E4E4E4"
+     id="rect13" />
+  <text
+     x="769"
+     y="127"
+     font-size="17"
+     font-weight="bold"
+     text-anchor="middle"
+     id="text14"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">PVT</text>
+  <text
+     x="769"
+     y="148"
+     font-size="13"
+     text-anchor="middle"
+     id="text15"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">control task</text>
+  <text
+     x="40"
+     y="194"
+     font-size="14"
+     id="text16"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">Same day, same cap for both tasks. PVT = press a button when a stimulus appears: almost nothing to learn,</text>
+  <text
+     x="40"
+     y="212"
+     font-size="14"
+     id="text17"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">so whatever separates its S1 and S3 epochs is a day effect (arousal, cap placement, impedance, habituation).</text>
+  <!-- checks -->
+  <line
+     x1="40"
+     y1="226"
+     x2="840"
+     y2="226"
+     stroke="#D0D0D0"
+     id="line17" />
+  <text
+     x="40"
+     y="250"
+     font-size="16"
+     font-weight="bold"
+     id="text18"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">Four checks on the same LSSO outer folds (train on selection subjects, test on held-out subjects)</text>
+  <text
+     x="56"
+     y="276"
+     font-size="14"
+     font-weight="bold"
+     fill="#555555"
+     id="text19"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">Check</text>
+  <text
+     x="600"
+     y="276"
+     font-size="14"
+     font-weight="bold"
+     fill="#555555"
+     id="text20"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">A shared day effect predicts</text>
+  <line
+     x1="56"
+     y1="282"
+     x2="830"
+     y2="282"
+     stroke="#D0D0D0"
+     id="line20" />
+  <text
+     x="56"
+     y="302"
+     font-size="14"
+     font-weight="bold"
+     id="text21"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">1</text>
+  <text
+     x="76"
+     y="302"
+     font-size="14"
+     id="text22"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">PVT S1 vs S3, held-out balanced accuracy</text>
+  <text
+     x="600"
+     y="302"
+     font-size="14"
+     id="text23"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">above 0.5</text>
+  <text
+     x="56"
+     y="324"
+     font-size="14"
+     font-weight="bold"
+     id="text24"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">2</text>
+  <text
+     x="76"
+     y="324"
+     font-size="14"
+     id="text25"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">MATB → PVT: the MATB S1/S3 classifier tested on the held-out subject’s PVT</text>
+  <text
+     x="600"
+     y="324"
+     font-size="14"
+     id="text26"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">above 0.5</text>
+  <text
+     x="56"
+     y="346"
+     font-size="14"
+     font-weight="bold"
+     id="text27"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">3</text>
+  <text
+     x="76"
+     y="346"
+     font-size="14"
+     id="text28"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">Cosine of the MATB and PVT LDA weight vectors, same fold</text>
+  <text
+     x="600"
+     y="346"
+     font-size="14"
+     id="text29"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">clearly above 0 (chance 0)</text>
+  <text
+     x="56"
+     y="368"
+     font-size="14"
+     font-weight="bold"
+     id="text30"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">4</text>
+  <text
+     x="76"
+     y="368"
+     font-size="14"
+     id="text31"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">Day pairs S1–S2, S2–S3, S1–S3 on both tasks</text>
+  <text
+     x="600"
+     y="368"
+     font-size="14"
+     id="text32"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">PVT as separable as MATB</text>
+  <text
+     x="56"
+     y="392"
+     font-size="14"
+     font-style="italic"
+     fill="#555555"
+     id="text33"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">Learning predicts instead: MATB above PVT, transfer near 0.5, S1–S3 above the adjacent pairs.</text>
+  <!-- detrending -->
+  <line
+     x1="40"
+     y1="408"
+     x2="840"
+     y2="408"
+     stroke="#D0D0D0"
+     id="line33" />
+  <text
+     x="40"
+     y="434"
+     font-size="16px"
+     font-weight="bold"
+     id="text34"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">PVT Detrending: remove the day shift shared with the PVT</text>
+  <text
+     x="56"
+     y="462"
+     font-size="14"
+     font-weight="bold"
+     id="text35"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">1</text>
+  <text
+     x="76"
+     y="462"
+     font-size="14"
+     id="text36"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">Day direction from the PVT of the training subjects only:</text>
+  <text
+     x="76"
+     y="482"
+     font-size="14px"
+     id="text37"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">d = mean over subjects of [ mean PVT(S3) − mean PVT(S1) ]</text>
+  <text
+     x="56"
+     y="508"
+     font-size="14"
+     font-weight="bold"
+     id="text38"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">2</text>
+  <text
+     x="76"
+     y="508"
+     font-size="14"
+     id="text39"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">Project it out of every MATB epoch, training and held-out:</text>
+  <text
+     x="76"
+     y="528"
+     font-size="14"
+     font-style="italic"
+     id="text40"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">x′ = x − (x · d) d</text>
+  <text
+     x="56"
+     y="554"
+     font-size="14"
+     font-weight="bold"
+     id="text41"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">3</text>
+  <text
+     x="76"
+     y="554"
+     font-size="14"
+     id="text42"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">Recomputed for every training set: each outer fold’s selection</text>
+  <text
+     x="76"
+     y="574"
+     font-size="14"
+     id="text43"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">subjects and each inner training split of the NSGA-II fitness</text>
+  <text
+     x="56"
+     y="600"
+     font-size="14"
+     font-weight="bold"
+     id="text44"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">4</text>
+  <text
+     x="76"
+     y="600"
+     font-size="14"
+     id="text45"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">MATB change orthogonal to d (where learning should show) is kept;</text>
+  <text
+     x="76"
+     y="620"
+     font-size="14"
+     id="text46"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">the shift shared with the PVT is removed</text>
+  <!-- projection sketch -->
+  <line
+     x1="584.11523"
+     y1="461.88104"
+     x2="698.11523"
+     y2="613.88104"
+     stroke="#555555"
+     stroke-width="1.2"
+     id="line46" />
+  <text
+     x="703.11523"
+     y="607.88104"
+     font-size="14px"
+     fill="#555555"
+     id="text47"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">⊥ d</text>
+  <line
+     x1="641.11523"
+     y1="537.88104"
+     x2="729.11523"
+     y2="471.88104"
+     stroke="#222222"
+     stroke-width="2"
+     marker-end="url(#arrowInk)"
+     id="line47" />
+  <text
+     x="735.11523"
+     y="469.88104"
+     font-size="16px"
+     font-weight="bold"
+     id="text48"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">d</text>
+  <line
+     x1="659.11523"
+     y1="436.88104"
+     x2="601.11523"
+     y2="479.88104"
+     stroke="#555555"
+     stroke-width="1.2"
+     stroke-dasharray="4, 3"
+     marker-end="url(#arrowGrey)"
+     id="line48" />
+  <circle
+     cx="659.11523"
+     cy="436.88104"
+     r="5.5"
+     fill="#4c78a8"
+     id="circle48" />
+  <text
+     x="667.11523"
+     y="433.88104"
+     font-size="16px"
+     font-style="italic"
+     id="text49"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">x</text>
+  <circle
+     cx="599.11523"
+     cy="481.88104"
+     r="5.5"
+     fill="#ffffff"
+     stroke="#4c78a8"
+     stroke-width="2"
+     id="circle49" />
+  <text
+     x="589.11523"
+     y="486.88104"
+     font-size="16px"
+     font-style="italic"
+     text-anchor="end"
+     id="text50"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">x′</text>
+  <circle
+     cx="641.11523"
+     cy="537.88104"
+     r="2.5"
+     fill="#555555"
+     id="circle50" />
+  <text
+     x="656.11523"
+     y="629.88104"
+     font-size="12px"
+     fill="#555555"
+     text-anchor="middle"
+     id="text51"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">keep only the part of x ⊥ d</text>
+  <!-- ===================================================== panel B: L1 logistic regression -->
+  <rect
+     x="880"
+     y="20"
+     width="550"
+     height="330"
+     rx="8"
+     fill="#F7F7F7"
+     stroke="#D0D0D0"
+     id="rect51" />
+  <text
+     x="900"
+     y="52"
+     font-size="22px"
+     font-weight="bold"
+     id="text52"
+     style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">B. L1 Regression as a Feature Selector</text>
+  <text
+     x="900"
+     y="80"
+     font-size="15"
+     font-weight="bold"
+     fill="#4C78A8"
+     id="text1"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">Test: can L1-penalised logistic regression replace NSGA-II as selector?</text>
+  <text
+     x="900"
+     y="100"
+     font-size="14px"
+     font-weight="bold"
+     id="text2"
+     style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">In every outer-fold (same folds and seed as NSGA-II):</text>
+  <text
+     x="900"
+     y="124"
+     font-size="14"
+     font-weight="bold"
+     id="text53"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">1</text>
+  <text
+     x="918"
+     y="124"
+     font-size="14px"
+     id="text54"
+     style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">Fit L1 logistic regression on the training split of the selection subjects</text>
+  <text
+     x="900"
+     y="150"
+     font-size="14px"
+     font-weight="bold"
+     id="text56"
+     style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">2</text>
+  <text
+     x="918"
+     y="150"
+     font-size="14px"
+     id="text57"
+     style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">Compute hypervolume score on training split of the selection subjects (as NSGA-II)</text>
+  <text
+     x="900"
+     y="176"
+     font-size="14px"
+     font-weight="bold"
+     id="text58"
+     style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">3</text>
+  <text
+     x="918"
+     y="176"
+     font-size="14px"
+     id="text59"
+     style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">Get the knee on validation split of the selection subjects (same rule as NSGA-II)</text>
+  <text
+     x="900"
+     y="202"
+     font-size="14"
+     font-weight="bold"
+     id="text60"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">4</text>
+  <text
+     x="918"
+     y="202"
+     font-size="14px"
+     id="text61"
+     style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">Train on all selection subjects, test held-out subject with (a) the L1 model itself</text>
+  <text
+     x="918"
+     y="220"
+     font-size="14"
+     id="text62"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">and (b) LDA refitted on the subset (the NSGA-II classifier: only the selector differs)</text>
+  <line
+     x1="900"
+     y1="234"
+     x2="1410"
+     y2="234"
+     stroke="#D0D0D0"
+     id="line62" />
+  <text
+     x="900"
+     y="256"
+     font-size="14px"
+     font-weight="bold"
+     id="text63"
+     style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">Compared (held-out BA = mean over held-out subjects, over folds and 5 seeds):</text>
+  <text
+     x="920"
+     y="276"
+     font-size="14px"
+     id="text64"
+     style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">• L1 + LDA, L1 model</text>
+  <text
+     x="920"
+     y="296"
+     font-size="14px"
+     id="text65"
+     style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">• NSGA-II knee (LDA fitness)</text>
+  <text
+     x="920"
+     y="316"
+     font-size="14px"
+     id="text66"
+     style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">• LDA with all 52 features</text>
+  <text
+     x="900"
+     y="338"
+     font-size="14"
+     font-style="italic"
+     fill="#555555"
+     id="text67"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">Held-out subjects are never used to fit, score or choose a subset.</text>
+  <!-- ===================================================== panel C: LDA vs SVM -->
+  <!-- caption -->
+  <text
+     x="24.214745"
+     y="656.79169"
+     font-size="14px"
+     font-weight="bold"
+     fill="#555555"
+     id="text90"
+     style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal"><tspan
+       sodipodi:role="line"
+       id="tspan67"
+       x="24.214745"
+       y="656.79169">Held-out subjects are never used for feature selection, the detrend direction, the knee or training; all three parts use the same outer folds as</tspan><tspan
+       sodipodi:role="line"
+       id="tspan68"
+       x="24.214745"
+       y="674.29169">NSGA-II.</tspan></text>
+</svg>

@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="217.26688mm"
+   height="31.335232mm"
+   viewBox="0 0 217.26688 31.335231"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
+   sodipodi:docname="pvt_ednrending_1.svg"
+   inkscape:export-filename="pvt_ednrending_1.png"
+   inkscape:export-xdpi="300"
+   inkscape:export-ydpi="300"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     inkscape:zoom="1.0167041"
+     inkscape:cx="415.06669"
+     inkscape:cy="136.2245"
+     inkscape:window-width="1920"
+     inkscape:window-height="1009"
+     inkscape:window-x="-8"
+     inkscape:window-y="40"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="layer1" />
+  <defs
+     id="defs1">
+    <marker
+       id="arrowGrey"
+       viewBox="0 0 10 10"
+       refX="9"
+       refY="5"
+       markerWidth="7"
+       markerHeight="7"
+       orient="auto-start-reverse">
+      <path
+         d="M 0,0 10,5 0,10 Z"
+         fill="#555555"
+         id="path2" />
+    </marker>
+  </defs>
+  <g
+     inkscape:groupmode="layer"
+     id="layer1"
+     inkscape:label="background"
+     transform="translate(-5.7791671,-108.62406)">
+    <rect
+       style="fill:#ffffff;stroke:#000000;stroke-width:0.136777"
+       id="rect1"
+       width="217.1301"
+       height="31.198454"
+       x="5.8475556"
+       y="108.69245" />
+    <rect
+       x="8.5979872"
+       y="111.11509"
+       width="84.666664"
+       height="26.458332"
+       rx="1.5875"
+       fill="#ffffff"
+       stroke="#d0d0d0"
+       id="rect4"
+       style="stroke-width:0.264583" />
+    <text
+       x="12.302154"
+       y="117.4651"
+       font-size="4.23333px"
+       font-weight="bold"
+       id="text4"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">S1 (week 1)</text>
+    <rect
+       x="12.302154"
+       y="120.11092"
+       width="43.920834"
+       height="14.287499"
+       rx="1.0583333"
+       fill="#4c78a8"
+       id="rect5"
+       style="stroke-width:0.264583" />
+    <text
+       x="34.262569"
+       y="126.19634"
+       font-size="4.49792px"
+       font-weight="bold"
+       fill="#ffffff"
+       text-anchor="middle"
+       id="text5"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">MATB</text>
+    <text
+       x="34.262569"
+       y="131.75258"
+       font-size="3.43958px"
+       fill="#ffffff"
+       text-anchor="middle"
+       id="text6"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">easy / medium / difficult</text>
+    <rect
+       x="59.397987"
+       y="120.11092"
+       width="30.1625"
+       height="14.287499"
+       rx="1.0583333"
+       fill="#e4e4e4"
+       id="rect6"
+       style="stroke-width:0.264583" />
+    <text
+       x="74.47924"
+       y="126.19634"
+       font-size="4.49792px"
+       font-weight="bold"
+       text-anchor="middle"
+       id="text7"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">PVT</text>
+    <text
+       x="74.47924"
+       y="131.75258"
+       font-size="3.43958px"
+       text-anchor="middle"
+       id="text8"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">control task</text>
+    <line
+       x1="95.381317"
+       y1="125.4026"
+       x2="133.48132"
+       y2="125.4026"
+       stroke="#555555"
+       stroke-width="0.396875"
+       marker-end="url(#arrowGrey)"
+       id="line8" />
+    <text
+       x="114.43132"
+       y="122.22759"
+       font-size="3.43958px"
+       fill="#555555"
+       text-anchor="middle"
+       id="text9"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">1 week → S2 → 1 week</text>
+    <text
+       x="114.43132"
+       y="130.42967"
+       font-size="3.43958px"
+       fill="#555555"
+       text-anchor="middle"
+       id="text10"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">of MATB practice</text>
+    <rect
+       x="135.59798"
+       y="111.11509"
+       width="84.666664"
+       height="26.458332"
+       rx="1.5875"
+       fill="#ffffff"
+       stroke="#d0d0d0"
+       id="rect10"
+       style="stroke-width:0.264583" />
+    <text
+       x="139.30215"
+       y="117.4651"
+       font-size="4.23333px"
+       font-weight="bold"
+       id="text11"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">S3 (week 3)</text>
+    <rect
+       x="139.30215"
+       y="120.11092"
+       width="43.920834"
+       height="14.287499"
+       rx="1.0583333"
+       fill="#4c78a8"
+       id="rect11"
+       style="stroke-width:0.264583" />
+    <text
+       x="161.26257"
+       y="126.19634"
+       font-size="4.49792px"
+       font-weight="bold"
+       fill="#ffffff"
+       text-anchor="middle"
+       id="text12"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">MATB</text>
+    <text
+       x="161.26257"
+       y="131.75258"
+       font-size="3.43958px"
+       fill="#ffffff"
+       text-anchor="middle"
+       id="text13"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">easy / medium / difficult</text>
+    <rect
+       x="186.39798"
+       y="120.11092"
+       width="30.1625"
+       height="14.287499"
+       rx="1.0583333"
+       fill="#e4e4e4"
+       id="rect13"
+       style="stroke-width:0.264583" />
+    <text
+       x="201.47923"
+       y="126.19634"
+       font-size="4.49792px"
+       font-weight="bold"
+       text-anchor="middle"
+       id="text14"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">PVT</text>
+    <text
+       x="201.47923"
+       y="131.75258"
+       font-size="3.43958px"
+       text-anchor="middle"
+       id="text15"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold';stroke-width:0.264583">control task</text>
+  </g>
+  <g
+     inkscape:groupmode="layer"
+     id="layer2"
+     inkscape:label="plot"
+     transform="translate(-5.7791671,-108.62406)" />
+</svg>

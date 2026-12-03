@@ -6,10 +6,10 @@
    version="1.1"
    id="svg492"
    sodipodi:docname="nested_validation_schemes.svg"
-   inkscape:version="1.2.2 (b0a8486541, 2022-12-01)"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
    inkscape:export-filename="nested_validation_schemes.png"
-   inkscape:export-xdpi="96"
-   inkscape:export-ydpi="96"
+   inkscape:export-xdpi="1000"
+   inkscape:export-ydpi="1000"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
    xmlns:xlink="http://www.w3.org/1999/xlink"
@@ -25,13 +25,13 @@
      inkscape:pagecheckerboard="0"
      inkscape:deskcolor="#d1d1d1"
      showgrid="false"
-     inkscape:zoom="1.8234483"
-     inkscape:cx="1226.2481"
-     inkscape:cy="415.69592"
+     inkscape:zoom="0.45586208"
+     inkscape:cx="831.39182"
+     inkscape:cy="525.37821"
      inkscape:window-width="1920"
-     inkscape:window-height="1030"
-     inkscape:window-x="0"
-     inkscape:window-y="24"
+     inkscape:window-height="1009"
+     inkscape:window-x="-8"
+     inkscape:window-y="40"
      inkscape:window-maximized="1"
      inkscape:current-layer="layer2" />
   <defs
@@ -100,7 +100,7 @@
        text-anchor="start"
        fill="#222222"
        id="text14"
-       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:32.6659px;font-family:'EB Garamond';-inkscape-font-specification:'EB Garamond Bold'">Nested cross-subject validation: LSSO/LSSO and LSSO/LOSO</text>
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:32.6659px;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">Nested cross-subject validation: LSSO/LSSO and LSSO/LOSO</text>
     <text
        x="91.65799"
        y="88"
@@ -110,7 +110,7 @@
        text-anchor="start"
        fill="#222222"
        id="text16"
-       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:'EB Garamond';-inkscape-font-specification:'EB Garamond Bold'">A. Outer loop: LSSO-5</text>
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">A. Outer loop: LSSO-5</text>
     <text
        x="109.019"
        y="110"
@@ -121,7 +121,7 @@
        fill="#555555"
        font-style="italic"
        id="text18"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">(same in both schemes)</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">(same in both schemes)</text>
     <text
        x="-330.95099"
        y="63.556"
@@ -132,7 +132,7 @@
        fill="#555555"
        id="text20"
        transform="rotate(-90)"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">subjects</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">subjects</text>
     <g
        id="g2819"
        transform="translate(0,20)">
@@ -643,7 +643,7 @@
        text-anchor="start"
        fill="#222222"
        id="text142"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">Each outer fold F holds out 1–2</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">Each outer fold F holds out 1–2</text>
     <text
        x="84.932037"
        y="524"
@@ -653,7 +653,7 @@
        text-anchor="start"
        fill="#222222"
        id="text144"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">subjects (red); the other 7–8 are</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">subjects (red); the other 7–8 are</text>
     <text
        x="96.027031"
        y="544"
@@ -663,7 +663,7 @@
        text-anchor="start"
        fill="#222222"
        id="text146"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">the selection subjects (blue).</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">the selection subjects (blue).</text>
     <text
        x="113.65301"
        y="564"
@@ -674,7 +674,7 @@
        fill="#555555"
        font-style="italic"
        id="text148"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">F1 is expanded in B →</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">F1 is expanded in B →</text>
     <text
        x="402"
        y="88"
@@ -684,7 +684,7 @@
        text-anchor="start"
        fill="#222222"
        id="text150"
-       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:'EB Garamond';-inkscape-font-specification:'EB Garamond Bold'">B. Inner loop of outer fold F1: selection subjects only</text>
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">B. Inner loop of outer fold F1: selection subjects only</text>
     <text
        x="402"
        y="110"
@@ -695,7 +695,7 @@
        fill="#555555"
        font-style="italic"
        id="text152"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">(the NSGA-II fitness: mean BA over the inner validation folds)</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">(the NSGA-II fitness: mean BA over the inner validation folds)</text>
     <text
        x="369.944"
        y="152"
@@ -705,7 +705,7 @@
        text-anchor="start"
        fill="#222222"
        id="text154"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">LSSO/LSSO</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">LSSO/LSSO</text>
     <text
        x="373.86301"
        y="172"
@@ -715,7 +715,7 @@
        text-anchor="start"
        fill="#555555"
        id="text156"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">inner LSSO-3</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">inner LSSO-3</text>
     <g
        id="g2860"
        transform="translate(0,20)">
@@ -1053,7 +1053,7 @@
        text-anchor="start"
        fill="#222222"
        id="text236"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">LSSO/LOSO</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">LSSO/LOSO</text>
     <text
        x="675.56104"
        y="172"
@@ -1063,7 +1063,7 @@
        text-anchor="start"
        fill="#555555"
        id="text238"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">inner LOSO</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">inner LOSO</text>
     <g
        id="g2941"
        transform="translate(0,20)">
@@ -1725,7 +1725,7 @@
        text-anchor="start"
        fill="#222222"
        id="text398"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">Inner train (blue) / inner validation (amber): every mask NSGA-II proposes is</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">Inner train (blue) / inner validation (amber): every mask NSGA-II proposes is</text>
     <text
        x="406.08401"
        y="524"
@@ -1735,7 +1735,7 @@
        text-anchor="start"
        fill="#222222"
        id="text400"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">trained and validated on these splits. LSSO-3: 3 fits per mask; LOSO: 7.</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">trained and validated on these splits. LSSO-3: 3 fits per mask; LOSO: 7.</text>
     <text
        x="390.642"
        y="544"
@@ -1745,7 +1745,7 @@
        text-anchor="start"
        fill="#222222"
        id="text402"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">Held-out subjects 5 and 6 (hatched) are locked: never seen in the inner loop.</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">Held-out subjects 5 and 6 (hatched) are locked: never seen in the inner loop.</text>
     <text
        x="1029.5079"
        y="90"
@@ -1755,7 +1755,7 @@
        text-anchor="start"
        fill="#222222"
        id="text404"
-       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:'EB Garamond';-inkscape-font-specification:'EB Garamond Bold'">C. What happens in each outer fold</text>
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">C. What happens in each outer fold</text>
     <rect
        x="960"
        y="120"
@@ -1782,7 +1782,7 @@
        text-anchor="start"
        fill="#222222"
        id="text410"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">1  NSGA-II search</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">1  NSGA-II search</text>
     <text
        x="984"
        y="166"
@@ -1792,7 +1792,7 @@
        text-anchor="start"
        fill="#555555"
        id="text412"
-       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:'EB Garamond';-inkscape-font-specification:'EB Garamond Bold'">fitness = (1 - BA, k) on selection subjects</text>
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">fitness = (1 - BA, k) on selection subjects</text>
     <line
        x1="1000"
        y1="180"
@@ -1828,7 +1828,7 @@
        text-anchor="start"
        fill="#222222"
        id="text420"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">2  Pareto front</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">2  Pareto front</text>
     <text
        x="984"
        y="246"
@@ -1838,7 +1838,7 @@
        text-anchor="start"
        fill="#555555"
        id="text422"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">best inner BA for every subset size k</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">best inner BA for every subset size k</text>
     <line
        x1="1000"
        y1="260"
@@ -1874,7 +1874,7 @@
        text-anchor="start"
        fill="#222222"
        id="text430"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">3  Knee</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">3  Knee</text>
     <text
        x="984"
        y="326"
@@ -1884,7 +1884,7 @@
        text-anchor="start"
        fill="#555555"
        id="text432"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">smallest k within 0.01 of the best inner BA</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">smallest k within 0.01 of the best inner BA</text>
     <line
        x1="1000"
        y1="340"
@@ -1920,7 +1920,7 @@
        text-anchor="start"
        fill="#222222"
        id="text440"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">4  Refit LDA</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">4  Refit LDA</text>
     <text
        x="984"
        y="406"
@@ -1930,7 +1930,7 @@
        text-anchor="start"
        fill="#555555"
        id="text442"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">knee mask, trained on all selection subjects</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">knee mask, trained on all selection subjects</text>
     <line
        x1="1000"
        y1="420"
@@ -1966,7 +1966,7 @@
        text-anchor="start"
        fill="#222222"
        id="text450"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">5  Test once</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">5  Test once</text>
     <text
        x="984"
        y="486"
@@ -1976,7 +1976,7 @@
        text-anchor="start"
        fill="#555555"
        id="text452"
-       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:'EB Garamond';-inkscape-font-specification:'EB Garamond Bold'">on the held-out subjects (held-out BA)</text>
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">on the held-out subjects (held-out BA)</text>
     <line
        x1="1000"
        y1="500"
@@ -2012,7 +2012,7 @@
        text-anchor="start"
        fill="#222222"
        id="text460"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">6  Repeat for F1–F5</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">6  Repeat for F1–F5</text>
     <text
        x="984"
        y="566"
@@ -2022,7 +2022,7 @@
        text-anchor="start"
        fill="#555555"
        id="text462"
-       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:'EB Garamond';-inkscape-font-specification:'EB Garamond Bold'">report mean held-out BA</text>
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">report mean held-out BA</text>
     <text
        x="1348"
        y="274"
@@ -2032,7 +2032,7 @@
        text-anchor="start"
        fill="#4C78A8"
        id="text464"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">selection</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">selection</text>
     <text
        x="1348"
        y="292"
@@ -2042,7 +2042,7 @@
        text-anchor="start"
        fill="#4C78A8"
        id="text466"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">subjects</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">subjects</text>
     <line
        x1="1344"
        y1="124"
@@ -2068,7 +2068,7 @@
        text-anchor="start"
        fill="#E45756"
        id="text472"
-       style="-inkscape-font-specification:'EB Garamond Bold';font-family:'EB Garamond';font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">held-out</text>
+       style="-inkscape-font-specification:'Garamond Bold';font-family:Garamond;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal">held-out</text>
     <rect
        x="92"
        y="632"
@@ -2086,7 +2086,7 @@
        text-anchor="start"
        fill="#222222"
        id="text476"
-       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:'EB Garamond';-inkscape-font-specification:'EB Garamond Bold'">selection / inner train</text>
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">selection / inner train</text>
     <rect
        x="338.60001"
        y="632"
@@ -2104,7 +2104,7 @@
        text-anchor="start"
        fill="#222222"
        id="text480"
-       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:'EB Garamond';-inkscape-font-specification:'EB Garamond Bold'">inner validation</text>
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">inner validation</text>
     <rect
        x="527.79999"
        y="632"
@@ -2122,7 +2122,7 @@
        text-anchor="start"
        fill="#222222"
        id="text484"
-       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:'EB Garamond';-inkscape-font-specification:'EB Garamond Bold'">held-out (outer test)</text>
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">held-out (outer test)</text>
     <rect
        x="758"
        y="632"
@@ -2141,7 +2141,7 @@
        text-anchor="start"
        fill="#222222"
        id="text488"
-       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:'EB Garamond';-inkscape-font-specification:'EB Garamond Bold'">locked (not in inner loop)</text>
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">locked (not in inner loop)</text>
     <text
        x="92"
        y="684"
@@ -2151,6 +2151,6 @@
        text-anchor="start"
        fill="#555555"
        id="text490"
-       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:'EB Garamond';-inkscape-font-specification:'EB Garamond Bold'">Box = all epochs of one subject (sessions S1 and S3; the class is the session). Subjects are never split between train and test; folds shown for seed 0.</text>
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-family:Garamond;-inkscape-font-specification:'Garamond Bold'">Box = all epochs of one subject (sessions S1 and S3; the class is the session). Subjects are never split between train and test; folds shown for seed 0.</text>
   </g>
 </svg>
