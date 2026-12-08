@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.9.23)  8 DEC 2026 12:54
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023/Debian) (preloaded format=pdflatex 2026.9.23)  8 DEC 2026 13:24
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -410,33 +410,35 @@ Package newfloat Info: \Hy@org@chapter = macro:[#1]#2->\NR@gettitle {#1}\NR@cha
 pter [{#1}]{#2}.
 Package newfloat Info: \algocf@original@chapter = undefined.
 )
+\plabbox=\box56
+
 (./figpanels.tex)
 (/usr/share/texlive/texmf-dist/tex/latex/l3backend/l3backend-pdftex.def
 File: l3backend-pdftex.def 2024-01-04 L3 backend support: PDF output (pdfTeX)
 \l__color_backend_stack_int=\count301
-\l__pdf_internal_box=\box56
+\l__pdf_internal_box=\box57
 )
 (./report.aux)
 \openout1 = `report.aux'.
 
-LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 50.
-LaTeX Font Info:    ... okay on input line 50.
-LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 50.
-LaTeX Font Info:    ... okay on input line 50.
-LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 50.
-LaTeX Font Info:    ... okay on input line 50.
-LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 50.
-LaTeX Font Info:    ... okay on input line 50.
-LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 50.
-LaTeX Font Info:    ... okay on input line 50.
-LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 50.
-LaTeX Font Info:    ... okay on input line 50.
-LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 50.
-LaTeX Font Info:    ... okay on input line 50.
-LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 50.
-LaTeX Font Info:    ... okay on input line 50.
-LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 50.
-LaTeX Font Info:    ... okay on input line 50.
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 62.
+LaTeX Font Info:    ... okay on input line 62.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 62.
+LaTeX Font Info:    ... okay on input line 62.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 62.
+LaTeX Font Info:    ... okay on input line 62.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 62.
+LaTeX Font Info:    ... okay on input line 62.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 62.
+LaTeX Font Info:    ... okay on input line 62.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 62.
+LaTeX Font Info:    ... okay on input line 62.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 62.
+LaTeX Font Info:    ... okay on input line 62.
+LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 62.
+LaTeX Font Info:    ... okay on input line 62.
+LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 62.
+LaTeX Font Info:    ... okay on input line 62.
 
 *geometry* driver: auto-detecting
 *geometry* detected driver: pdftex
@@ -476,7 +478,7 @@ LaTeX Font Info:    ... okay on input line 50.
 [Loading MPS to PDF converter (version 2006.09.02).]
 \scratchcounter=\count302
 \scratchdimen=\dimen194
-\scratchbox=\box57
+\scratchbox=\box58
 \nofMPsegments=\count303
 \nofMParguments=\count304
 \everyMPshowfont=\toks27
@@ -494,7 +496,7 @@ Package epstopdf-base Info: Redefining graphics rule for `.eps' on input line 4
 File: epstopdf-sys.cfg 2010/07/13 v1.3 Configuration of (r)epstopdf for TeX Liv
 e
 ))
-Package hyperref Info: Link coloring OFF on input line 50.
+Package hyperref Info: Link coloring OFF on input line 62.
 
 (./report.out) (./report.out)
 \@outlinefile=\write3
@@ -504,22 +506,22 @@ Package caption Info: Begin \AtBeginDocument code.
 Package caption Info: End \AtBeginDocument code.
 Package newfloat Info: Trying Plan B...
 
-Underfull \hbox (badness 1057) in paragraph at lines 67--73
+Underfull \hbox (badness 1057) in paragraph at lines 79--85
 \OT1/cmr/m/n/10 task to the pa-tient's cur-rent work-load and progress.
  []
 
-LaTeX Font Info:    Trying to load font information for U+msa on input line 86.
+LaTeX Font Info:    Trying to load font information for U+msa on input line 98.
 
 (/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsa.fd
 File: umsa.fd 2013/01/14 v3.01 AMS symbols A
 )
-LaTeX Font Info:    Trying to load font information for U+msb on input line 86.
+LaTeX Font Info:    Trying to load font information for U+msb on input line 98.
 
 
 (/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsb.fd
 File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 )
-Underfull \hbox (badness 1199) in paragraph at lines 83--90
+Underfull \hbox (badness 1199) in paragraph at lines 95--102
 \OT1/cmr/bx/n/10 Results: \OT1/cmr/m/n/10 The nested schemes matched a leave-on
 e-
  []
@@ -528,308 +530,298 @@ e-
 
 
 ] [2]
-<../notebooks/presentation_report_figures/Fig_1a_Grid_Search_Results.pdf, id=14
-3, 351.23218pt x 256.07669pt>
+<../notebooks/presentation_report_figures/Fig_1a_Grid_Search_Results.pdf, id=15
+0, 351.23218pt x 256.07669pt>
 File: ../notebooks/presentation_report_figures/Fig_1a_Grid_Search_Results.pdf G
 raphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_1a_Grid_Search_Results.pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_1a_Grid_S
-earch_Results.pdf  used on input line 239.
+earch_Results.pdf  used on input line 250.
 (pdftex.def)             Requested size: 192.13751pt x 135.86795pt.
 File: ../notebooks/presentation_report_figures/Fig_1a_Grid_Search_Results.pdf G
 raphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_1a_Grid_Search_Results.pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_1a_Grid_S
-earch_Results.pdf  used on input line 239.
+earch_Results.pdf  used on input line 250.
 (pdftex.def)             Requested size: 190.45833pt x 135.86795pt.
 File: ../notebooks/presentation_report_figures/Fig_1a_Grid_Search_Results.pdf G
 raphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_1a_Grid_Search_Results.pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_1a_Grid_S
-earch_Results.pdf  used on input line 244.
+earch_Results.pdf  used on input line 255.
 (pdftex.def)             Requested size: 120.50798pt x 58.41539pt.
 File: ../notebooks/presentation_report_figures/Fig_1a_Grid_Search_Results.pdf G
 raphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_1a_Grid_Search_Results.pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_1a_Grid_S
-earch_Results.pdf  used on input line 245.
+earch_Results.pdf  used on input line 256.
 (pdftex.def)             Requested size: 120.50798pt x 58.57607pt.
 <../notebooks/presentation_report_figures/Fig_1b_Grid_Result_5Seeds_Hypervolume
-.pdf, id=148, 455.78279pt x 256.07669pt>
+.pdf, id=155, 455.78279pt x 256.07669pt>
 File: ../notebooks/presentation_report_figures/Fig_1b_Grid_Result_5Seeds_Hyperv
 olume.pdf Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_1b_Grid_Result_5Seeds_Hypervo
 lume.pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_1b_Grid_R
-esult_5Seeds_Hypervolume.pdf  used on input line 250.
+esult_5Seeds_Hypervolume.pdf  used on input line 261.
 (pdftex.def)             Requested size: 208.00717pt x 114.18672pt.
 File: ../notebooks/presentation_report_figures/Fig_1b_Grid_Result_5Seeds_Hyperv
 olume.pdf Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_1b_Grid_Result_5Seeds_Hypervo
 lume.pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_1b_Grid_R
-esult_5Seeds_Hypervolume.pdf  used on input line 250.
+esult_5Seeds_Hypervolume.pdf  used on input line 261.
 (pdftex.def)             Requested size: 205.69885pt x 114.18672pt.
 File: ../notebooks/presentation_report_figures/Fig_1b_Grid_Result_5Seeds_Hyperv
 olume.pdf Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_1b_Grid_Result_5Seeds_Hypervo
 lume.pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_1b_Grid_R
-esult_5Seeds_Hypervolume.pdf  used on input line 255.
+esult_5Seeds_Hypervolume.pdf  used on input line 266.
 (pdftex.def)             Requested size: 204.6748pt x 106.95929pt.
 File: ../notebooks/presentation_report_figures/Fig_1b_Grid_Result_5Seeds_Hyperv
 olume.pdf Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_1b_Grid_Result_5Seeds_Hypervo
 lume.pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_1b_Grid_R
-esult_5Seeds_Hypervolume.pdf  used on input line 255.
+esult_5Seeds_Hypervolume.pdf  used on input line 266.
 (pdftex.def)             Requested size: 204.6748pt x 106.95929pt.
 <../notebooks/presentation_report_figures/Fig_1c_ParetoFront_Agreement.pdf, id=
-153, 455.78279pt x 256.07669pt>
+162, 455.78279pt x 256.07669pt>
 File: ../notebooks/presentation_report_figures/Fig_1c_ParetoFront_Agreement.pdf
  Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_1c_ParetoFront_Agreement.pdf>
 
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_1c_Pareto
-Front_Agreement.pdf  used on input line 274.
+Front_Agreement.pdf  used on input line 284.
 (pdftex.def)             Requested size: 126.78616pt x 8.31143pt.
 File: ../notebooks/presentation_report_figures/Fig_1c_ParetoFront_Agreement.pdf
  Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_1c_ParetoFront_Agreement.pdf>
 
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_1c_Pareto
-Front_Agreement.pdf  used on input line 275.
+Front_Agreement.pdf  used on input line 285.
 (pdftex.def)             Requested size: 139.61562pt x 91.7832pt.
 File: ../notebooks/presentation_report_figures/Fig_1c_ParetoFront_Agreement.pdf
  Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_1c_ParetoFront_Agreement.pdf>
 
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_1c_Pareto
-Front_Agreement.pdf  used on input line 275.
+Front_Agreement.pdf  used on input line 285.
 (pdftex.def)             Requested size: 115.94131pt x 91.7832pt.
 File: ../notebooks/presentation_report_figures/Fig_1c_ParetoFront_Agreement.pdf
  Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_1c_ParetoFront_Agreement.pdf>
 
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_1c_Pareto
-Front_Agreement.pdf  used on input line 276.
+Front_Agreement.pdf  used on input line 286.
 (pdftex.def)             Requested size: 115.95486pt x 91.0598pt.
 File: ../notebooks/presentation_report_figures/Fig_1c_ParetoFront_Agreement.pdf
  Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_1c_ParetoFront_Agreement.pdf>
 
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_1c_Pareto
-Front_Agreement.pdf  used on input line 277.
+Front_Agreement.pdf  used on input line 287.
 (pdftex.def)             Requested size: 139.58704pt x 71.54768pt.
 File: ../notebooks/presentation_report_figures/Fig_1c_ParetoFront_Agreement.pdf
  Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_1c_ParetoFront_Agreement.pdf>
 
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_1c_Pareto
-Front_Agreement.pdf  used on input line 277.
+Front_Agreement.pdf  used on input line 287.
 (pdftex.def)             Requested size: 115.4158pt x 70.82428pt.
 File: ../notebooks/presentation_report_figures/Fig_1c_ParetoFront_Agreement.pdf
  Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_1c_ParetoFront_Agreement.pdf>
 
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_1c_Pareto
-Front_Agreement.pdf  used on input line 278.
+Front_Agreement.pdf  used on input line 288.
 (pdftex.def)             Requested size: 115.4158pt x 70.82428pt.
-<../notebooks/presentation_report_figures/Fig_1d_Topomap_RCG_Barplot.pdf, id=16
-1, 455.78279pt x 256.07669pt>
+<../notebooks/presentation_report_figures/Fig_1d_Topomap_RCG_Barplot.pdf, id=17
+0, 455.78279pt x 256.07669pt>
 File: ../notebooks/presentation_report_figures/Fig_1d_Topomap_RCG_Barplot.pdf G
 raphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_1d_Topomap_RCG_Barplot.pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_1d_Topoma
-p_RCG_Barplot.pdf  used on input line 283.
+p_RCG_Barplot.pdf  used on input line 293.
 (pdftex.def)             Requested size: 152.65776pt x 196.57448pt.
 File: ../notebooks/presentation_report_figures/Fig_1d_Topomap_RCG_Barplot.pdf G
 raphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_1d_Topomap_RCG_Barplot.pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_1d_Topoma
-p_RCG_Barplot.pdf  used on input line 288.
+p_RCG_Barplot.pdf  used on input line 298.
 (pdftex.def)             Requested size: 117.50984pt x 187.90244pt.
 File: ../notebooks/presentation_report_figures/Fig_1d_Topomap_RCG_Barplot.pdf G
 raphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_1d_Topomap_RCG_Barplot.pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_1d_Topoma
-p_RCG_Barplot.pdf  used on input line 288.
+p_RCG_Barplot.pdf  used on input line 298.
 (pdftex.def)             Requested size: 116.53104pt x 184.28871pt.
 <../notebooks/presentation_report_figures/Fig_2a_session_effect_explained.pdf, 
-id=165, 455.78279pt x 256.07669pt>
+id=174, 455.78279pt x 256.07669pt>
 File: ../notebooks/presentation_report_figures/Fig_2a_session_effect_explained.
 pdf Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_2a_session_effect_explained.p
 df>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_2a_sessio
-n_effect_explained.pdf  used on input line 307.
+n_effect_explained.pdf  used on input line 316.
 (pdftex.def)             Requested size: 212.20215pt x 194.27094pt.
 File: ../notebooks/presentation_report_figures/Fig_2a_session_effect_explained.
 pdf Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_2a_session_effect_explained.p
 df>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_2a_sessio
-n_effect_explained.pdf  used on input line 313.
-(pdftex.def)             Requested size: 212.20215pt x 94.95639pt.
+n_effect_explained.pdf  used on input line 323.
+(pdftex.def)             Requested size: 212.20215pt x 95.58992pt.
 File: ../notebooks/presentation_report_figures/Fig_2a_session_effect_explained.
 pdf Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_2a_session_effect_explained.p
 df>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_2a_sessio
-n_effect_explained.pdf  used on input line 318.
+n_effect_explained.pdf  used on input line 328.
 (pdftex.def)             Requested size: 212.20215pt x 111.69957pt.
 <../notebooks/presentation_report_figures/Fig_2b_session_effect_mitigation.pdf,
- id=169, 455.78279pt x 256.07669pt>
+ id=178, 455.78279pt x 256.07669pt>
 File: ../notebooks/presentation_report_figures/Fig_2b_session_effect_mitigation
 .pdf Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_2b_session_effect_mitigation.
 pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_2b_sessio
-n_effect_mitigation.pdf  used on input line 335.
+n_effect_mitigation.pdf  used on input line 345.
 (pdftex.def)             Requested size: 212.20215pt x 203.33995pt.
 File: ../notebooks/presentation_report_figures/Fig_2b_session_effect_mitigation
 .pdf Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_2b_session_effect_mitigation.
 pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_2b_sessio
-n_effect_mitigation.pdf  used on input line 341.
-(pdftex.def)             Requested size: 212.20215pt x 92.33177pt.
+n_effect_mitigation.pdf  used on input line 352.
+(pdftex.def)             Requested size: 212.20215pt x 95.77094pt.
 File: ../notebooks/presentation_report_figures/Fig_2b_session_effect_mitigation
 .pdf Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_2b_session_effect_mitigation.
 pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_2b_sessio
-n_effect_mitigation.pdf  used on input line 346.
+n_effect_mitigation.pdf  used on input line 357.
 (pdftex.def)             Requested size: 212.20215pt x 111.42807pt.
 <../notebooks/presentation_report_figures/Fig_3a_sparse_lr_comparison.pdf, id=1
-75, 455.78279pt x 256.07669pt>
+84, 455.78279pt x 256.07669pt>
 File: ../notebooks/presentation_report_figures/Fig_3a_sparse_lr_comparison.pdf 
 Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_3a_sparse_lr_comparison.pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_3a_sparse
-_lr_comparison.pdf  used on input line 361.
+_lr_comparison.pdf  used on input line 372.
 (pdftex.def)             Requested size: 62.15224pt x 41.91145pt.
 File: ../notebooks/presentation_report_figures/Fig_3a_sparse_lr_comparison.pdf 
 Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_3a_sparse_lr_comparison.pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_3a_sparse
-_lr_comparison.pdf  used on input line 361.
+_lr_comparison.pdf  used on input line 372.
 (pdftex.def)             Requested size: 140.1206pt x 124.30447pt.
 File: ../notebooks/presentation_report_figures/Fig_3a_sparse_lr_comparison.pdf 
 Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_3a_sparse_lr_comparison.pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_3a_sparse
-_lr_comparison.pdf  used on input line 366.
+_lr_comparison.pdf  used on input line 377.
 (pdftex.def)             Requested size: 211.99315pt x 124.30447pt.
 File: ../notebooks/presentation_report_figures/Fig_3a_sparse_lr_comparison.pdf 
 Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_3a_sparse_lr_comparison.pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_3a_sparse
-_lr_comparison.pdf  used on input line 371.
+_lr_comparison.pdf  used on input line 382.
 (pdftex.def)             Requested size: 392.96812pt x 122.66467pt.
 <../notebooks/presentation_report_figures/Fig_3b_baselines_random_mask_comparis
-on.pdf, id=180, 297.02968pt x 256.07669pt>
+on.pdf, id=189, 297.02968pt x 256.07669pt>
 File: ../notebooks/presentation_report_figures/Fig_3b_baselines_random_mask_com
 parison.pdf Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_3b_baselines_random_mask_comp
 arison.pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_3b_baseli
-nes_random_mask_comparison.pdf  used on input line 376.
+nes_random_mask_comparison.pdf  used on input line 387.
 (pdftex.def)             Requested size: 145.89085pt x 86.72377pt.
 File: ../notebooks/presentation_report_figures/Fig_3b_baselines_random_mask_com
 parison.pdf Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_3b_baselines_random_mask_comp
 arison.pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_3b_baseli
-nes_random_mask_comparison.pdf  used on input line 381.
+nes_random_mask_comparison.pdf  used on input line 392.
 (pdftex.def)             Requested size: 138.62225pt x 95.39693pt.
 File: ../notebooks/presentation_report_figures/Fig_3b_baselines_random_mask_com
 parison.pdf Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_3b_baselines_random_mask_comp
 arison.pdf>
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_3b_baseli
-nes_random_mask_comparison.pdf  used on input line 386.
+nes_random_mask_comparison.pdf  used on input line 397.
 (pdftex.def)             Requested size: 142.94092pt x 95.39693pt.
 <../notebooks/presentation_report_figures/Fig_4a_Classifier_Comparison.pdf, id=
-184, 455.78279pt x 256.07669pt>
+193, 455.78279pt x 256.07669pt>
 File: ../notebooks/presentation_report_figures/Fig_4a_Classifier_Comparison.pdf
  Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_4a_Classifier_Comparison.pdf>
 
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_4a_Classi
-fier_Comparison.pdf  used on input line 408.
+fier_Comparison.pdf  used on input line 419.
 (pdftex.def)             Requested size: 139.92393pt x 91.44159pt.
 File: ../notebooks/presentation_report_figures/Fig_4a_Classifier_Comparison.pdf
  Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_4a_Classifier_Comparison.pdf>
 
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_4a_Classi
-fier_Comparison.pdf  used on input line 413.
+fier_Comparison.pdf  used on input line 424.
 (pdftex.def)             Requested size: 139.92393pt x 90.35855pt.
 File: ../notebooks/presentation_report_figures/Fig_4a_Classifier_Comparison.pdf
  Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_4a_Classifier_Comparison.pdf>
 
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_4a_Classi
-fier_Comparison.pdf  used on input line 418.
-(pdftex.def)             Requested size: 285.55588pt x 131.85637pt.
+fier_Comparison.pdf  used on input line 429.
+(pdftex.def)             Requested size: 285.55588pt x 144.35526pt.
 File: ../notebooks/presentation_report_figures/Fig_4a_Classifier_Comparison.pdf
  Graphic file (type pdf)
 <use ../notebooks/presentation_report_figures/Fig_4a_Classifier_Comparison.pdf>
 
 Package pdftex.def Info: ../notebooks/presentation_report_figures/Fig_4a_Classi
-fier_Comparison.pdf  used on input line 424.
-(pdftex.def)             Requested size: 227.92023pt x 206.86882pt.
+fier_Comparison.pdf  used on input line 435.
+(pdftex.def)             Requested size: 227.92023pt x 209.89607pt.
  [3] [4 <../notebooks/presentation_report_figures/Fig_1a_Grid_Search_Results.pd
 f> <../notebooks/presentation_report_figures/Fig_1b_Grid_Result_5Seeds_Hypervol
-ume.pdf>] [5 <../notebooks/presentation_report_figures/Fig_1c_ParetoFront_Agree
-ment.pdf> <../notebooks/presentation_report_figures/Fig_1d_Topomap_RCG_Barplot.
-pdf>]
-Underfull \hbox (badness 1383) in paragraph at lines 512--520
+ume.pdf>]
+Underfull \hbox (badness 1383) in paragraph at lines 522--530
 \OT1/cmr/m/n/10 front much more than the within-subject fronts did
  []
 
-
-Underfull \hbox (badness 1147) in paragraph at lines 530--530
-[]\OT1/cmr/bx/n/12 The MATB and the PVT con-trol
- []
-
+[5 <../notebooks/presentation_report_figures/Fig_1c_ParetoFront_Agreement.pdf> 
+<../notebooks/presentation_report_figures/Fig_1d_Topomap_RCG_Barplot.pdf>]
 [6 <../notebooks/presentation_report_figures/Fig_2a_session_effect_explained.pd
-f>] [7 <../notebooks/presentation_report_figures/Fig_2b_session_effect_mitigati
-on.pdf>]
-Underfull \hbox (badness 1496) in paragraph at lines 573--573
-[]\OT1/cmr/bx/n/12 Knee ef-fi-ciency and trans-fer come
- []
-
-[8 <../notebooks/presentation_report_figures/Fig_3a_sparse_lr_comparison.pdf> <
-../notebooks/presentation_report_figures/Fig_3b_baselines_random_mask_compariso
-n.pdf>]
-Underfull \hbox (badness 1173) in paragraph at lines 663--668
+f> <../notebooks/presentation_report_figures/Fig_2b_session_effect_mitigation.p
+df>] [7 <../notebooks/presentation_report_figures/Fig_3a_sparse_lr_comparison.p
+df> <../notebooks/presentation_report_figures/Fig_3b_baselines_random_mask_comp
+arison.pdf>] [8 <../notebooks/presentation_report_figures/Fig_4a_Classifier_Com
+parison.pdf>]
+Underfull \hbox (badness 1173) in paragraph at lines 711--716
 \OT1/cmr/m/n/10 The COG-BCI database is openly avail-able on Zen-
  []
 
 
-Underfull \hbox (badness 2941) in paragraph at lines 663--668
+Underfull \hbox (badness 2941) in paragraph at lines 711--716
 \OT1/cmr/m/n/10 odo (record 7413650) [[]]. The anal-y-sis code is
  []
 
 
-Underfull \hbox (badness 2469) in paragraph at lines 663--668
+Underfull \hbox (badness 2469) in paragraph at lines 711--716
 \OT1/cmr/m/n/10 writ-ten in Python with NumPy, SciPy and scikit-
  []
 
 
-Underfull \hbox (badness 6252) in paragraph at lines 663--668
+Underfull \hbox (badness 6252) in paragraph at lines 711--716
 \OT1/cmr/m/n/10 learn [[]]; NSGA-II, the val-i-da-tion schemes and
  []
 
 
-Underfull \hbox (badness 8075) in paragraph at lines 663--668
+Underfull \hbox (badness 8075) in paragraph at lines 711--716
 \OT1/cmr/m/n/10 the base-lines were im-ple-mented for this project.
  []
 
-[9 <../notebooks/presentation_report_figures/Fig_4a_Classifier_Comparison.pdf>]
-(./report.bbl
+(./report.bbl [9]
 Underfull \hbox (badness 1509) in paragraph at lines 186--190
 []\OT1/cmr/m/n/7 Ledoit O, Wolf M.  A well-conditioned es-ti-ma-tor for large-
  []
@@ -840,38 +832,37 @@ LaTeX2e <2023-11-01> patch level 1
 L3 programming layer <2024-01-22>
  ***********
 Package rerunfilecheck Info: File `report.out' has not changed.
-(rerunfilecheck)             Checksum: DC978912A26B3D1C72D558651CA2F7EB;3405.
+(rerunfilecheck)             Checksum: 7C1740EEE7127938BA76BC252A7D0811;2290.
  ) 
 Here is how much of TeX's memory you used:
  13437 strings out of 476106
- 214185 string characters out of 5793933
- 1961975 words of memory out of 5000000
- 35203 multiletter control sequences out of 15000+600000
- 566571 words of font info for 69 fonts, out of 8000000 for 9000
+ 214166 string characters out of 5793933
+ 1959975 words of memory out of 5000000
+ 35204 multiletter control sequences out of 15000+600000
+ 565963 words of font info for 67 fonts, out of 8000000 for 9000
  59 hyphenation exceptions out of 8191
- 79i,11n,82p,1192b,628s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 79i,12n,82p,1192b,546s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx10.pfb></us
 r/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx12.pfb></usr/shar
-e/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx8.pfb></usr/share/texli
-ve/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx9.pfb></usr/share/texlive/texm
-f-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb></usr/share/texlive/texmf-dist
-/fonts/type1/public/amsfonts/cm/cmmi10.pfb></usr/share/texlive/texmf-dist/fonts
-/type1/public/amsfonts/cm/cmmi6.pfb></usr/share/texlive/texmf-dist/fonts/type1/
-public/amsfonts/cm/cmmi7.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/
-amsfonts/cm/cmmi9.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfont
-s/cm/cmr10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cm
-r12.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr7.pfb>
-</usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr9.pfb></usr/sh
-are/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></usr/share/te
-xlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy5.pfb></usr/share/texlive/t
-exmf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb></usr/share/texlive/texmf-di
-st/fonts/type1/public/amsfonts/cm/cmsy9.pfb></usr/share/texlive/texmf-dist/font
-s/type1/public/amsfonts/cm/cmtt10.pfb></usr/share/texlive/texmf-dist/fonts/type
-1/public/amsfonts/cm/cmtt8.pfb>
-Output written on report.pdf (10 pages, 3139006 bytes).
+e/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx9.pfb></usr/share/texli
+ve/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb></usr/share/texlive/tex
+mf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></usr/share/texlive/texmf-dis
+t/fonts/type1/public/amsfonts/cm/cmmi6.pfb></usr/share/texlive/texmf-dist/fonts
+/type1/public/amsfonts/cm/cmmi7.pfb></usr/share/texlive/texmf-dist/fonts/type1/
+public/amsfonts/cm/cmmi9.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/
+amsfonts/cm/cmr10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfont
+s/cm/cmr12.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cm
+r7.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr9.pfb><
+/usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></usr/s
+hare/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy5.pfb></usr/share/te
+xlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb></usr/share/texlive/t
+exmf-dist/fonts/type1/public/amsfonts/cm/cmsy9.pfb></usr/share/texlive/texmf-di
+st/fonts/type1/public/amsfonts/cm/cmtt10.pfb></usr/share/texlive/texmf-dist/fon
+ts/type1/public/amsfonts/cm/cmtt8.pfb>
+Output written on report.pdf (10 pages, 3132092 bytes).
 PDF statistics:
- 1987 PDF objects out of 2073 (max. 8388607)
- 722 compressed objects within 8 object streams
- 70 named destinations out of 1000 (max. 500000)
- 352 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 1991 PDF objects out of 2073 (max. 8388607)
+ 726 compressed objects within 8 object streams
+ 71 named destinations out of 1000 (max. 500000)
+ 360 words of extra memory for PDF output out of 10000 (max. 10000000)
 
