@@ -1,0 +1,73 @@
+{
+  "dataset": "smartphone_interaction",
+  "outliers": "none",
+  "seed": 0,
+  "selectors": [
+    "lda",
+    "svm"
+  ],
+  "classifiers": [
+    "lda",
+    "mlp",
+    "svm",
+    "rbf"
+  ],
+  "subsets": [
+    "all",
+    "sparse",
+    "min_error"
+  ],
+  "sparse_tolerance": 0.05,
+  "outer_folds_held_out": [
+    [
+      1,
+      4
+    ],
+    [
+      2,
+      5
+    ],
+    [
+      3,
+      6
+    ]
+  ],
+  "n_classes": 2,
+  "class_names": {
+    "0": "smartphone use",
+    "1": "video viewing"
+  },
+  "grids": {
+    "lda": {},
+    "mlp": {
+      "h": [
+        5,
+        10,
+        20
+      ]
+    },
+    "svm": {
+      "C": [
+        0.1,
+        1.0,
+        10.0
+      ],
+      "gamma": [
+        0.01,
+        0.1,
+        1.0
+      ]
+    },
+    "rbf": {
+      "m": [
+        3,
+        5,
+        10
+      ]
+    }
+  },
+  "nsga2_runs": {
+    "lda": "/home/engineering.ualberta.ca/abdurrau/Documents/AlbertaGoogleDrive/Alberta/Applied Computational Intelligence for Engineers/Project/results/nsga2/smartphone_interaction/none/lda_seed0",
+    "svm": "/home/engineering.ualberta.ca/abdurrau/Documents/AlbertaGoogleDrive/Alberta/Applied Computational Intelligence for Engineers/Project/results/nsga2/smartphone_interaction/none/svm_seed0"
+  }
+}

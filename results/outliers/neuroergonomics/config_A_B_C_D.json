@@ -1,0 +1,26 @@
+{
+  "dataset": "neuroergonomics",
+  "parts": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "subjects": [
+    1,
+    2,
+    3
+  ],
+  "tracks": [
+    "none",
+    "mahalanobis_beta",
+    "mahalanobis_chi2",
+    "knn_top5"
+  ],
+  "seeds": 2,
+  "pop": 12,
+  "gen": 3,
+  "workers": 8,
+  "classifier": "svm",
+  "out": "/home/engineering.ualberta.ca/abdurrau/Documents/AlbertaGoogleDrive/Alberta/Applied Computational Intelligence for Engineers/Project/results/outliers/neuroergonomics"
+}

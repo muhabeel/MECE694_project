@@ -1,0 +1,8 @@
+k,ba,ba_sd_subjects,outer_cv_ba,features
+1,0.7058333333333332,0.1192016265735404,0.6888888888888888,rel_temporal_gamma
+2,0.7777777777777778,0.0699647177396941,,rel_frontal_theta rel_temporal_gamma
+3,0.8497222222222223,0.07837124771965674,0.8150000000000001,abs_frontal_beta rel_temporal_gamma rel_parietal_alpha
+4,0.8713888888888889,0.08200844957971792,0.88125,abs_frontal_gamma rel_frontal_theta rel_central_delta rel_temporal_gamma
+5,0.9105555555555555,0.09087367435818818,0.7641666666666667,abs_central_gamma abs_occipital_alpha abs_occipital_beta rel_frontal_gamma rel_central_delta
+6,0.9491666666666667,0.05860057830583059,0.8852777777777777,abs_frontal_alpha abs_central_beta rel_central_gamma rel_temporal_gamma rel_occipital_theta rel_occipital_gamma
+10,0.9711111111111111,0.027023081126700706,0.9841666666666666,abs_frontal_alpha abs_central_beta abs_central_gamma abs_occipital_beta rel_frontal_gamma rel_central_delta rel_central_gamma rel_temporal_gamma rel_occipital_theta rel_occipital_gamma

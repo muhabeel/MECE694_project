@@ -1,0 +1,203 @@
+{
+  "config": {
+    "dataset": "neuroergonomics",
+    "classifier": "svm",
+    "classifier_params": {
+      "C": 1.0,
+      "gamma": "scale"
+    },
+    "pop": 12,
+    "gen": 3,
+    "seed": 0,
+    "workers": 6,
+    "outliers": "none",
+    "detector_kwargs": {},
+    "outer_folds_held_out": [
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        6
+      ]
+    ],
+    "subjects": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  "feature_names": [
+    "abs_frontal_delta",
+    "abs_frontal_theta",
+    "abs_frontal_alpha",
+    "abs_frontal_beta",
+    "abs_frontal_gamma",
+    "abs_central_delta",
+    "abs_central_theta",
+    "abs_central_alpha",
+    "abs_central_beta",
+    "abs_central_gamma",
+    "abs_temporal_delta",
+    "abs_temporal_theta",
+    "abs_temporal_alpha",
+    "abs_temporal_beta",
+    "abs_temporal_gamma",
+    "abs_parietal_delta",
+    "abs_parietal_theta",
+    "abs_parietal_alpha",
+    "abs_parietal_beta",
+    "abs_parietal_gamma",
+    "abs_occipital_delta",
+    "abs_occipital_theta",
+    "abs_occipital_alpha",
+    "abs_occipital_beta",
+    "abs_occipital_gamma",
+    "rel_frontal_delta",
+    "rel_frontal_theta",
+    "rel_frontal_alpha",
+    "rel_frontal_beta",
+    "rel_frontal_gamma",
+    "rel_central_delta",
+    "rel_central_theta",
+    "rel_central_alpha",
+    "rel_central_beta",
+    "rel_central_gamma",
+    "rel_temporal_delta",
+    "rel_temporal_theta",
+    "rel_temporal_alpha",
+    "rel_temporal_beta",
+    "rel_temporal_gamma",
+    "rel_parietal_delta",
+    "rel_parietal_theta",
+    "rel_parietal_alpha",
+    "rel_parietal_beta",
+    "rel_parietal_gamma",
+    "rel_occipital_delta",
+    "rel_occipital_theta",
+    "rel_occipital_alpha",
+    "rel_occipital_beta",
+    "rel_occipital_gamma"
+  ],
+  "knee_k": 15,
+  "knee_features": [
+    "abs_frontal_theta",
+    "abs_frontal_alpha",
+    "abs_frontal_beta",
+    "abs_central_delta",
+    "abs_central_alpha",
+    "abs_temporal_delta",
+    "abs_temporal_gamma",
+    "abs_parietal_delta",
+    "abs_parietal_beta",
+    "abs_parietal_gamma",
+    "abs_occipital_theta",
+    "abs_occipital_alpha",
+    "rel_central_gamma",
+    "rel_temporal_delta",
+    "rel_temporal_beta"
+  ],
+  "pareto_subsets": {
+    "1": [
+      "abs_temporal_alpha"
+    ],
+    "2": [
+      "abs_central_theta",
+      "rel_central_gamma"
+    ],
+    "3": [
+      "abs_central_alpha",
+      "abs_parietal_beta",
+      "abs_occipital_gamma"
+    ],
+    "4": [
+      "abs_central_alpha",
+      "abs_parietal_beta",
+      "abs_occipital_gamma",
+      "rel_parietal_alpha"
+    ],
+    "5": [
+      "abs_temporal_gamma",
+      "abs_parietal_delta",
+      "abs_parietal_theta",
+      "abs_parietal_gamma",
+      "rel_central_gamma"
+    ],
+    "9": [
+      "abs_frontal_theta",
+      "abs_frontal_beta",
+      "abs_central_delta",
+      "abs_temporal_gamma",
+      "abs_parietal_delta",
+      "abs_parietal_theta",
+      "abs_parietal_gamma",
+      "abs_occipital_theta",
+      "rel_central_gamma"
+    ],
+    "13": [
+      "abs_frontal_theta",
+      "abs_frontal_beta",
+      "abs_central_delta",
+      "abs_central_beta",
+      "abs_temporal_gamma",
+      "abs_parietal_delta",
+      "abs_parietal_theta",
+      "abs_parietal_gamma",
+      "abs_occipital_theta",
+      "rel_frontal_delta",
+      "rel_central_gamma",
+      "rel_temporal_beta",
+      "rel_parietal_beta"
+    ],
+    "15": [
+      "abs_frontal_theta",
+      "abs_frontal_alpha",
+      "abs_frontal_beta",
+      "abs_central_delta",
+      "abs_central_alpha",
+      "abs_temporal_delta",
+      "abs_temporal_gamma",
+      "abs_parietal_delta",
+      "abs_parietal_beta",
+      "abs_parietal_gamma",
+      "abs_occipital_theta",
+      "abs_occipital_alpha",
+      "rel_central_gamma",
+      "rel_temporal_delta",
+      "rel_temporal_beta"
+    ]
+  },
+  "baselines_ba": {
+    "all 50": 0.63944817300522,
+    "25 absolute": 0.6482102908277404,
+    "25 relative": 0.5298284862043251
+  },
+  "baselines": {
+    "all 50": [
+      50,
+      0.63944817300522
+    ],
+    "25 absolute": [
+      25,
+      0.6482102908277404
+    ],
+    "25 relative": [
+      25,
+      0.5298284862043251
+    ]
+  },
+  "n_classes": 3,
+  "class_names": {
+    "0": "easy",
+    "1": "medium",
+    "2": "difficult"
+  }
+}

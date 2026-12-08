@@ -1,0 +1,182 @@
+{
+  "config": {
+    "dataset": "smartphone_interaction",
+    "classifier": "mlp",
+    "classifier_params": {
+      "h": 10
+    },
+    "pop": 12,
+    "gen": 3,
+    "seed": 0,
+    "workers": 6,
+    "outliers": "none",
+    "detector_kwargs": {},
+    "outer_folds_held_out": [
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        5
+      ],
+      [
+        3,
+        6
+      ]
+    ],
+    "subjects": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  "feature_names": [
+    "abs_frontal_delta",
+    "abs_frontal_theta",
+    "abs_frontal_alpha",
+    "abs_frontal_beta",
+    "abs_frontal_gamma",
+    "abs_central_delta",
+    "abs_central_theta",
+    "abs_central_alpha",
+    "abs_central_beta",
+    "abs_central_gamma",
+    "abs_temporal_delta",
+    "abs_temporal_theta",
+    "abs_temporal_alpha",
+    "abs_temporal_beta",
+    "abs_temporal_gamma",
+    "abs_parietal_delta",
+    "abs_parietal_theta",
+    "abs_parietal_alpha",
+    "abs_parietal_beta",
+    "abs_parietal_gamma",
+    "abs_occipital_delta",
+    "abs_occipital_theta",
+    "abs_occipital_alpha",
+    "abs_occipital_beta",
+    "abs_occipital_gamma",
+    "rel_frontal_delta",
+    "rel_frontal_theta",
+    "rel_frontal_alpha",
+    "rel_frontal_beta",
+    "rel_frontal_gamma",
+    "rel_central_delta",
+    "rel_central_theta",
+    "rel_central_alpha",
+    "rel_central_beta",
+    "rel_central_gamma",
+    "rel_temporal_delta",
+    "rel_temporal_theta",
+    "rel_temporal_alpha",
+    "rel_temporal_beta",
+    "rel_temporal_gamma",
+    "rel_parietal_delta",
+    "rel_parietal_theta",
+    "rel_parietal_alpha",
+    "rel_parietal_beta",
+    "rel_parietal_gamma",
+    "rel_occipital_delta",
+    "rel_occipital_theta",
+    "rel_occipital_alpha",
+    "rel_occipital_beta",
+    "rel_occipital_gamma",
+    "gsr_scl",
+    "gsr_scr_rate",
+    "ppg_hr",
+    "ppg_rmssd"
+  ],
+  "knee_k": 10,
+  "knee_features": [
+    "abs_frontal_alpha",
+    "abs_central_beta",
+    "abs_central_gamma",
+    "abs_occipital_beta",
+    "rel_frontal_gamma",
+    "rel_central_delta",
+    "rel_central_gamma",
+    "rel_temporal_gamma",
+    "rel_occipital_theta",
+    "rel_occipital_gamma"
+  ],
+  "pareto_subsets": {
+    "1": [
+      "rel_temporal_gamma"
+    ],
+    "2": [
+      "rel_frontal_theta",
+      "rel_temporal_gamma"
+    ],
+    "3": [
+      "abs_frontal_beta",
+      "rel_temporal_gamma",
+      "rel_parietal_alpha"
+    ],
+    "4": [
+      "abs_frontal_gamma",
+      "rel_frontal_theta",
+      "rel_central_delta",
+      "rel_temporal_gamma"
+    ],
+    "5": [
+      "abs_central_gamma",
+      "abs_occipital_alpha",
+      "abs_occipital_beta",
+      "rel_frontal_gamma",
+      "rel_central_delta"
+    ],
+    "6": [
+      "abs_frontal_alpha",
+      "abs_central_beta",
+      "rel_central_gamma",
+      "rel_temporal_gamma",
+      "rel_occipital_theta",
+      "rel_occipital_gamma"
+    ],
+    "10": [
+      "abs_frontal_alpha",
+      "abs_central_beta",
+      "abs_central_gamma",
+      "abs_occipital_beta",
+      "rel_frontal_gamma",
+      "rel_central_delta",
+      "rel_central_gamma",
+      "rel_temporal_gamma",
+      "rel_occipital_theta",
+      "rel_occipital_gamma"
+    ]
+  },
+  "baselines_ba": {
+    "all 54": 0.9688888888888889,
+    "25 absolute": 0.9791666666666666,
+    "25 relative": 0.9625,
+    "4 physiological": 0.7174999999999999
+  },
+  "baselines": {
+    "all 54": [
+      54,
+      0.9688888888888889
+    ],
+    "25 absolute": [
+      25,
+      0.9791666666666666
+    ],
+    "25 relative": [
+      25,
+      0.9625
+    ],
+    "4 physiological": [
+      4,
+      0.7174999999999999
+    ]
+  },
+  "n_classes": 2,
+  "class_names": {
+    "0": "smartphone use",
+    "1": "video viewing"
+  }
+}
