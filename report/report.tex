@@ -15,6 +15,8 @@
 \usepackage{caption}
 \usepackage{subcaption}
 \usepackage{placeins}
+\usepackage{stfloats} % allows [b] for full-width floats
+\renewcommand{\bottomfraction}{0.5}
 \captionsetup{font=small,labelfont=bf,figurename=Fig.}
 \setlist{nosep,leftmargin=*}
 \setlength{\columnsep}{0.25in}
@@ -245,68 +247,18 @@ report each subject's best validation accuracy averaged over subjects.
 % \FloatBarrier before the data statement keeps every figure ahead of the references.
 \begin{figure*}[tbp]
       \centering
-      \begin{subfigure}[b]{0.755\textwidth}
-            \centering
-            \plab{a}{\pnl{1a_grid_prof}{height=1.88in}}\hfill\pnl{1a_grid_diff}{height=1.88in}
-            \phantomcaption\label{fig:grid}
-      \end{subfigure}\hfill
-      \begin{subfigure}[b]{0.23\textwidth}
-            \centering
-            \plab{b}{\pnl{1a_run_prof}{width=\linewidth}}\\[2pt]
-            \pnl{1a_run_diff}{width=\linewidth}
-            \phantomcaption\label{fig:runtime}
-      \end{subfigure}\\[4pt]
-      \begin{subfigure}{\textwidth}
-            \centering
-            \plab{c}{\pnl{1b_hv_prof}{height=1.58in}}\hspace{0.3in}\pnl{1b_hv_diff}{height=1.58in}
-            \phantomcaption\label{fig:hvgain}
-      \end{subfigure}\\[4pt]
-      \begin{subfigure}{\textwidth}
-            \centering
-            \plab{d}{\pnl{1b_bar_prof}{height=1.48in}}\hspace{0.3in}\pnl{1b_bar_diff}{height=1.48in}
-            \phantomcaption\label{fig:hvbar}
-      \end{subfigure}
-      \caption{Grid search, runtime and convergence of the validation schemes; proficiency is on the left (top in
-            b) and difficulty on the right (bottom in b). (a) Score of the grid settings with $p_m=1/P$ (green) and
-            with $p_m\in\{0.3,0.5,0.7\}$ (grey); boxes span the settings, dots are single settings, and the difference
-            of the medians is printed on the right; scores are defined per scheme (Sec.~\ref{sec:cv}) and compare
-            settings within a scheme only. (b) Runtime of a run with $p_m=1/P$, mean $\pm$ SD over
-            the three values of $p_c$. Panels a and b: seed 0, $\mu=50$, $G=25$. (c) Hypervolume gain over
-            generation 0 in percentage points, mean and $\pm1$ SD over five seeds, and (d) hypervolume at generation
-            0 (hatched) and generation 100 (solid), with the final setting ($p_c=0.5$, $p_m=1/P$, $\mu=50$).}
+      \includegraphics[width=\textwidth]{figures/Fig1.pdf}
+      % sub-labels (a) grid, (b) EEG selection, (c) ECG selection; zero-width so they only set the counters
+      \begin{subfigure}{0pt}\phantomcaption\label{fig:grid}\end{subfigure}%
+      \begin{subfigure}{0pt}\phantomcaption\label{fig:selEEG}\end{subfigure}%
+      \begin{subfigure}{0pt}\phantomcaption\label{fig:selECG}\end{subfigure}
+      \caption{Grid search and feature selection; proficiency on top, difficulty below. (a) Score of the grid
+            settings with $p_m=1/P$ (green) and $p_m\in\{0.3,0.5,0.7\}$ (grey), seed 0, $\mu=50$, $G=25$; the
+            difference of the medians is printed on the right. (b) Selection frequency of the absolute band powers in
+            the front subsets, mapped onto the five scalp regions. (c) Selection frequency of heart rate and RMSSD
+            (dots: seeds; marker: mean $\pm$ SD), with the most selected EEG feature in grey. (b, c): $p_c=0.5$,
+            $p_m=1/P$, $\mu=50$, $G=100$, five seeds (within: one).}
       \label{fig:fig1}
-\end{figure*}
-
-\begin{figure*}[tbp]
-      \centering
-      \begin{subfigure}{\textwidth}
-            \centering
-            \pnl{1c_legend}{height=0.115in}\\[3pt]
-            \plab{a}{\pnl{1c_prof_rho}{height=1.27in}}\hspace{10pt}\pnl{1c_prof_kap}{height=1.27in}\hspace{10pt}%
-            \pnl{1c_prof_knee}{height=1.26in}\\[2pt]
-            \pnl{1c_diff_rho}{height=0.99in}\hspace{10pt}\pnl{1c_diff_kap}{height=0.98in}\hspace{10pt}%
-            \pnl{1c_diff_knee}{height=0.98in}
-            \phantomcaption\label{fig:agree}
-      \end{subfigure}\\[4pt]
-      \begin{subfigure}[b]{0.38\textwidth}
-            \centering
-            \plab{b}{\pnl{1d_topo}{height=2.72in}}
-            \phantomcaption\label{fig:selEEG}
-      \end{subfigure}\hfill
-      \begin{subfigure}[b]{0.6\textwidth}
-            \centering
-            \plab{c}{\pnl{1d_ecg1}{height=2.6in}}\hspace{0.25in}\pnl{1d_ecg5}{height=2.55in}
-            \phantomcaption\label{fig:selECG}
-      \end{subfigure}
-      \caption{Agreement of the Pareto fronts and the features they select; proficiency on top, difficulty below.
-            (a) Agreement with the LOSO front of the same grid setting ($p_m=1/P$, one dot per $p_c$). Left: Spearman correlation of the feature selection frequencies. Middle: overlap of front
-            subsets with the LOSO subset of the closest size beyond chance ($\kappa$: 0 for random subsets, 1 for
-            identical ones). Right: the same for the knee subsets. (b) Selection frequency of the absolute band
-            powers, the share of front subsets that contain a feature, averaged over folds and seeds and mapped onto
-            the five scalp regions (the temporal region is drawn on both sides). (c) Selection frequency of the ECG
-            features with one seed (left) and five seeds (right); the colours of the schemes differ between the two
-            panels.}
-      \label{fig:fig2}
 \end{figure*}
 
 \begin{figure*}[tbp]
@@ -491,55 +443,116 @@ fitness and the refits, with LSSO/LSSO, $\mu=50$, $G=50$, seeds 0 and 1 and both
 hyperparameters stay fixed inside the search, because tuning them for every mask would multiply its cost.
 
 % =====================================================================
-\section{Results and Discussion}\label{sec:results}
+\section{Experiments and Results}\label{sec:results}
 
 Unless stated otherwise, accuracies are balanced accuracies on held-out subjects, given as mean $\pm$ SD over
 seeds (chance 0.5 for proficiency and $1/3$ for difficulty), and tests are two-sided Wilcoxon signed-rank tests over
 the nine held-out subjects.
 
-\subsection{Nested versus LOSO validation}\label{sec:res_nested}
+\begin{table*}[!b]
+      \centering\footnotesize
+      \caption{Validation schemes; best value per metric and objective in bold. (a) Fixed parameters ($p_m=1/P$,
+            $p_c=0.5$, $\mu=50$, $G=100$), mean$_{\pm\mathrm{SD}}$ or median$_{\mathrm{min}\text{--}\mathrm{max}}$ over
+            5 seeds; hypervolume on the optimised (inner) fitness; held-out BA and size $k$ at the per-fold knee;
+            runtime of one grid run ($G=25$). All 52 features: held-out BA 0.725 / 0.558. (b) Agreement with the LOSO
+            front (grid, seed 0, $p_m=1/P$; mean$_{\mathrm{min}\text{--}\mathrm{max}}$ over $p_c$): $\rho$, Spearman
+            correlation of selection frequencies; $\kappa$, chance-corrected Jaccard overlap of equal-size (front) or
+            knee subsets.}
+      \begin{subtable}[t]{0.55\textwidth}
+            \centering
+            \caption{Performance, convergence and cost}\label{tab:schemes}
+            \setlength{\tabcolsep}{5pt}
+            \begin{tabular}{@{}lcccc@{}}
+                  \toprule
+                  Scheme       & Hypervolume                 & Held-out BA                 & Knee $k$                  & Runtime (s)             \\
+                  \midrule
+                  \multicolumn{5}{@{}l}{\emph{Proficiency (S1 vs.\ S3)}}                                                                                    \\
+                  LSSO/LSSO    & $\mathbf{0.791}_{\pm0.008}$ & $\mathbf{0.739}_{\pm0.019}$ & $8_{6\text{--}9}$         & $75_{\pm7}$             \\
+                  LSSO/LOSO    & $0.788_{\pm0.002}$          & $0.734_{\pm0.018}$          & $\mathbf{7}_{7\text{--}8}$ & $197_{\pm12}$           \\
+                  LOSO (final) & $0.786_{\pm0.001}$          & ---                         & $\mathbf{7}_{7\text{--}9}$ & $61_{\pm3}$             \\
+                  Within       & ---                         & ---                         & ---                       & $\mathbf{48}_{\pm4}$    \\
+                  \midrule
+                  \multicolumn{5}{@{}l}{\emph{Difficulty (easy / medium / difficult)}}                                                                     \\
+                  LSSO/LSSO    & $\mathbf{0.595}_{\pm0.002}$ & $\mathbf{0.560}_{\pm0.011}$ & $8_{6\text{--}8}$         & $113_{\pm9}$            \\
+                  LSSO/LOSO    & $0.588_{\pm0.001}$          & $0.555_{\pm0.008}$          & $\mathbf{7}_{6\text{--}8}$ & $305_{\pm22}$           \\
+                  LOSO (final) & $0.585_{\pm0.001}$          & ---                         & $\mathbf{7}_{7\text{--}8}$ & $92_{\pm6}$             \\
+                  Within       & ---                         & ---                         & ---                       & $\mathbf{66}_{\pm6}$    \\
+                  \bottomrule
+            \end{tabular}
+      \end{subtable}\hfill
+      \begin{subtable}[t]{0.42\textwidth}
+            \centering
+            \caption{Agreement with the LOSO (final) front}\label{tab:agreement}
+            \setlength{\tabcolsep}{3.5pt}
+            \begin{tabular}{@{}lccc@{}}
+                  \toprule
+                  Scheme    & $\rho$                                & $\kappa_{\text{front}}$               & $\kappa_{\text{knee}}$                \\
+                  \midrule
+                  \multicolumn{4}{@{}l}{\emph{Proficiency (S1 vs.\ S3)}}                                                                                    \\
+                  LSSO/LSSO & $\mathbf{0.46}_{0.41\text{--}0.50}$  & $\mathbf{0.46}_{0.38\text{--}0.52}$  & $0.29_{0.28\text{--}0.31}$            \\
+                  LSSO/LOSO & $0.41_{0.28\text{--}0.50}$           & $0.43_{0.34\text{--}0.51}$           & $\mathbf{0.30}_{0.23\text{--}0.34}$   \\
+                  Within    & $0.07_{0.03\text{--}0.13}$           & $0.09_{0.07\text{--}0.10}$           & $0.04_{0.02\text{--}0.06}$            \\
+                  \midrule
+                  \multicolumn{4}{@{}l}{\emph{Difficulty (easy / medium / difficult)}}                                                                     \\
+                  LSSO/LSSO & $0.33_{0.28\text{--}0.39}$           & $0.25_{0.23\text{--}0.26}$           & $0.26_{0.24\text{--}0.30}$            \\
+                  LSSO/LOSO & $\mathbf{0.40}_{0.36\text{--}0.46}$  & $\mathbf{0.29}_{0.26\text{--}0.32}$  & $\mathbf{0.27}_{0.21\text{--}0.31}$   \\
+                  Within    & $0.12_{0.07\text{--}0.16}$           & $0.08_{0.07\text{--}0.09}$           & $0.08_{0.06\text{--}0.10}$            \\
+                  \bottomrule
+            \end{tabular}
+      \end{subtable}
+      \label{tab:validation}`'
+\end{table*}
 
-In the grid search (seed 0, $\mu=50$, $G=25$), mutation with $p_m=1/P$ scored higher than the larger mutation
-rates in every scheme and for both targets (Fig.~\ref{fig:grid}). For proficiency it raised the median score
-by 0.047 under LSSO/LSSO (0.756 against 0.709), by 0.031 under LSSO/LOSO (0.741 against 0.710), by 0.020 under
-LOSO (0.799 against 0.779) and by 0.002 within subjects (0.971 against 0.969). For difficulty the gains were at most
-0.008, with scores near 0.55 for the nested schemes, 0.60 for LOSO and 0.72 within subjects. At $p_m=1/P$ the three
-crossover rates differed by at most 0.014. A run with $p_m=1/P$ took 75\,s under LSSO/LSSO, 197\,s under
-LSSO/LOSO, 61\,s under LOSO and 48\,s within subjects for proficiency, and 113, 305, 92 and 66\,s for difficulty
-(Fig.~\ref{fig:runtime}). LSSO/LSSO therefore cost about 1.2 times a LOSO search, and LSSO/LOSO about 3.3 times.
+\subsection{Comparison of Validation Schemes}\label{sec:res_nested}
+A grid search with one seed over the mutation and crossover probabilities (fixed: $\mu=50$,
+$G=25$) showed that the mutation probability has more effect on the performance
+(Fig.~\ref{fig:grid}); combinations with $p_m = 1/P$ had a higher median score across validation
+schemes and classification objectives. With $p_m = 1/P$, we observe a 2--5 percentage-point increase in
+the median balanced accuracy of the cross-subject validation schemes for the proficiency classification
+objective (0.2 points within subject), and 0--0.8 points for the difficulty classification objective.
 
-With the chosen setting, five seeds and 100 generations, the three cross-subject searches converged in the same way
-(Figs.~\ref{fig:hvgain} and~\ref{fig:hvbar}). For proficiency the hypervolume rose from 0.721 to 0.791 under LSSO/LSSO, from 0.722 to 0.788
-under LSSO/LOSO and from 0.724 to 0.786 under LOSO; for difficulty it rose from 0.549 to 0.595, from 0.547 to 0.588
-and from 0.549 to 0.585. Between 79\% and 86\% of the gain came in the first 20 generations, and the last 50
-generations added at most 0.3 percentage points. At the fold knees, LSSO/LSSO reached $0.739\pm0.019$ for
-proficiency and LSSO/LOSO $0.734\pm0.018$, with median knees of 6--9 and 7--8 features. All 52 features reached
-$0.725\pm0.017$ on the same folds (averaged over the nine held-out subjects; 0.719 when averaged over folds like
-the knees). For difficulty the knees reached $0.560\pm0.011$ and $0.555\pm0.008$ with 6--8 features, level with all
-52 features ($0.558\pm0.008$) and well above chance. The LOSO search placed its knee at 7--9 features for
-proficiency and 7--8 for difficulty.
+The within-subject validation scheme is inherently biased. We therefore repeat the
+NSGA-II plus LDA classification for the cross-subject validation schemes---with fixed parameters:
+$p_m=1/P$, $p_c=0.5$, $\mu=50$, $G=100$---across 5 seeds. We observe that the cross-subject
+schemes converge in their optimistic hypervolume (see Appendix), and the nested schemes in their unbiased
+(held-out) performance with similar knees; however, the LSSO/LOSO combination
+has an exceptionally high runtime compared to the other validation schemes (Tab.~\ref{tab:schemes}).
+Additionally, significant gains in the hypervolume of the cross-subject validation schemes occur
+in the first $20$ generation steps; steps beyond generation $50$ add at most 0.3 percentage points.
 
-The fronts of the nested schemes resembled the LOSO front much more than the within-subject fronts did
-(Fig.~\ref{fig:agree}; grid runs with $p_m=1/P$, one point per $p_c$). For proficiency, the rank correlation
-between a scheme's feature selection frequencies and those of the LOSO front was 0.41--0.50 for LSSO/LSSO and
-0.28--0.50 for LSSO/LOSO, against 0.03--0.13 within subjects. Front subsets overlapped with the LOSO subsets of the
-same size beyond chance with $\kappa=0.38$--0.52 and 0.34--0.51 (within subjects 0.08--0.10), and the knee subsets
-with $\kappa=0.28$--0.31 and 0.23--0.34 (within subjects 0.02--0.06). The difficulty fronts agreed less, in the same
-order: $\rho=0.29$--0.39 and 0.36--0.46 against 0.07--0.16, subset $\kappa=0.23$--0.26 and 0.26--0.32 against
-0.07--0.09, and knee $\kappa=0.24$--0.30 and 0.21--0.31 against 0.06--0.10.
+We next evaluate the agreement of the Pareto fronts and knees of the nested and within-subject
+validation schemes with the LOSO scheme. Using the artifacts of the single-seed grid search, we compute
+the rank correlation of feature selection frequencies (Spearman's $\rho$) and the overlap of feature
+subsets beyond chance (chance-corrected Jaccard index, $\kappa$) between pairs of validation schemes.
+The Pareto fronts of the nested schemes agree much more with LOSO than those of the within-subject
+scheme in both classification objectives (Tab.~\ref{tab:agreement}). Analysing the selection frequency of
+features for each scheme across the seeds of the fixed-parameter runs ($p_m=1/P$, $p_c=0.5$, $\mu=50$,
+$G=100$), the leading EEG features are selected consistently across seeds for both classification
+objectives (Fig.~\ref{fig:selEEG}). Heart rate is selected consistently across seeds for the difficulty
+classification objective (in 53--65\% of the front subsets), whereas the proficiency classification
+objective relies on RMSSD, selected less often and less consistently (23--49\%) (Fig.~\ref{fig:selECG}).
 
-The cross-subject schemes also chose the same features (Figs.~\ref{fig:selEEG} and~\ref{fig:selECG}, five seeds). For proficiency, absolute
-temporal $\beta$ power was in every front subset of all three schemes, absolute central $\beta$ in 81--93\% and
-absolute central $\delta$ in 54--68\%; the within-subject fronts (one seed) chose them far less often. For
-difficulty, the most frequent EEG features were absolute parietal $\gamma$ (77--98\%, not mapped in
-Fig.~\ref{fig:selEEG}), absolute occipital $\theta$ (61--83\%) and absolute occipital $\beta$ (44--75\%). Among the
-ECG features, RMSSD entered 23--49\% of the proficiency subsets and heart rate at most 2\%, whereas for difficulty
-heart rate entered 50--65\% and RMSSD at most 4\%. With a single seed the ECG frequencies varied more between
-schemes, RMSSD for proficiency ranging from 0.07 to 0.48.
+% The fronts of the nested schemes resembled the LOSO front much more than the within-subject fronts did
+% (Fig.~\ref{fig:agree}; grid runs with $p_m=1/P$, one point per $p_c$). For proficiency, the rank correlation
+% between a scheme's feature selection frequencies and those of the LOSO front was 0.41--0.50 for LSSO/LSSO and
+% 0.28--0.50 for LSSO/LOSO, against 0.03--0.13 within subjects. Front subsets overlapped with the LOSO subsets of the
+% same size beyond chance with $\kappa=0.38$--0.52 and 0.34--0.51 (within subjects 0.08--0.10), and the knee subsets
+% with $\kappa=0.28$--0.31 and 0.23--0.34 (within subjects 0.02--0.06). The difficulty fronts agreed less, in the same
+% order: $\rho=0.29$--0.39 and 0.36--0.46 against 0.07--0.16, subset $\kappa=0.23$--0.26 and 0.26--0.32 against
+% 0.07--0.09, and knee $\kappa=0.24$--0.30 and 0.21--0.31 against 0.06--0.10.
 
-For RQ1, keeping the test subjects out of the selection changed neither the held-out accuracy nor the selected
-features relative to LOSO, and LSSO/LSSO needed only about 1.2 times the runtime of LOSO. The within-subject search scored highest
-but chose features that the cross-subject schemes did not share; Sec.~\ref{sec:dayeffect} shows what they encode.
+% The cross-subject schemes also chose the same features (Figs.~\ref{fig:selEEG} and~\ref{fig:selECG}, five seeds). For proficiency, absolute
+% temporal $\beta$ power was in every front subset of all three schemes, absolute central $\beta$ in 81--93\% and
+% absolute central $\delta$ in 54--68\%; the within-subject fronts (one seed) chose them far less often. For
+% difficulty, the most frequent EEG features were absolute parietal $\gamma$ (77--98\%, not mapped in
+% Fig.~\ref{fig:selEEG}), absolute occipital $\theta$ (61--83\%) and absolute occipital $\beta$ (44--75\%). Among the
+% ECG features, RMSSD entered 23--49\% of the proficiency subsets and heart rate at most 2\%, whereas for difficulty
+% heart rate entered 50--65\% and RMSSD at most 4\%. With a single seed the ECG frequencies varied more between
+% schemes, RMSSD for proficiency ranging from 0.07 to 0.48.
+
+% For RQ1, keeping the test subjects out of the selection changed neither the held-out accuracy nor the selected
+% features relative to LOSO, and LSSO/LSSO needed only about 1.2 times the runtime of LOSO. The within-subject search scored highest
+% but chose features that the cross-subject schemes did not share; Sec.~\ref{sec:dayeffect} shows what they encode.
 
 \subsection{Session effect shared with the control task}\label{sec:dayeffect}
 
@@ -717,7 +730,7 @@ baseline.
 % =====================================================================
 \scriptsize
 \setlength{\bibsep}{0pt plus 0.3pt}
-\bibliographystyle{vancouver}
+\bibliographystyle{unsrtnat}
 \bibliography{references}
 
 % =====================================================================
@@ -916,5 +929,4 @@ day pattern of the within-subject classifier, but the link to behaviour remains 
 \end{figure*}
 
 \fi
-
 \end{document}
