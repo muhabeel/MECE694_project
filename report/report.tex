@@ -263,102 +263,36 @@ report each subject's best validation accuracy averaged over subjects.
 
 \begin{figure*}[tbp]
       \centering
-      \begin{subfigure}[t]{0.405\textwidth}
-            \vspace{0pt}\centering
-            \plab{a}{\pnl{2a_pairs}{width=\linewidth}}
-            \phantomcaption\label{fig:pairs}
-      \end{subfigure}\hspace{0.06\textwidth}%
-      \begin{minipage}[t]{0.405\textwidth}
-            \vspace{0pt}
-            \begin{subfigure}{\linewidth}
-                  \centering
-                  \plab{b}{\pnl{2a_cross}{width=\linewidth}}
-                  \phantomcaption\label{fig:cross}
-            \end{subfigure}\\[3pt]
-            \begin{subfigure}{\linewidth}
-                  \centering
-                  \plab{c}{\pnl{2a_cos}{width=\linewidth}}
-                  \phantomcaption\label{fig:cos}
-            \end{subfigure}
-      \end{minipage}
-      \caption{Day-separating signatures shared by the MATB and the PVT control (knee subsets, seed 0, nine
-            subjects). (a) BA for each pair of sessions on the MATB and the PVT, per subject (small symbols) and
-            mean $\pm$ SD. (b) BA of a classifier trained on one task and tested on the other task of the held-out
-            subject (within: the same subject's held-out half); orange line: classifier trained on the test task.
-            (c) Cosine between the MATB and PVT LDA weight vectors of the same subject or fold (blue) and of
-            different ones (grey).}
+      \includegraphics[width=\textwidth]{figures/Fig2.pdf}
+      % sub-labels (a) day pairs, (b) detrending day pairs, (c) cross-task transfer and weight cosines
+      \begin{subfigure}{0pt}\phantomcaption\label{fig:pairs}\end{subfigure}%
+      \begin{subfigure}{0pt}\phantomcaption\label{fig:mpairs}\end{subfigure}%
+      \begin{subfigure}{0pt}\phantomcaption\label{fig:cross}\label{fig:cos}\label{fig:mcross}\label{fig:mcos}\end{subfigure}
+      \caption{Session (day) effects (knee subsets, seed 0, nine subjects). (a) BA for each pair of sessions on the
+            MATB and the PVT; small symbols: subjects, large: mean $\pm$ SD. (b) MATB day pairs without detrending
+            (baseline), after PVT detrending and with relative power only, under LSSO/LOSO (left) and LSSO/LSSO
+            (right). (c) Top: BA of a classifier trained on one task and tested on the other (within: the same
+            subject's held-out half; orange line: classifier trained on the test task). Middle: cosine between the
+            MATB and PVT LDA weights of the same subject or fold and of different ones. Bottom: cross-task BA under
+            LSSO/LSSO with baseline, PVT-detrended and relative-power features.}
       \label{fig:fig3}
 \end{figure*}
 
 \begin{figure*}[tbp]
       \centering
-      \begin{subfigure}[t]{0.405\textwidth}
-            \vspace{0pt}\centering
-            \plab{a}{\pnl{2b_pairs}{width=\linewidth}}
-            \phantomcaption\label{fig:mpairs}
-      \end{subfigure}\hspace{0.06\textwidth}%
-      \begin{minipage}[t]{0.405\textwidth}
-            \vspace{0pt}
-            \begin{subfigure}{\linewidth}
-                  \centering
-                  \plab{b}{\pnl{2b_cross}{width=\linewidth}}
-                  \phantomcaption\label{fig:mcross}
-            \end{subfigure}\\[3pt]
-            \begin{subfigure}{\linewidth}
-                  \centering
-                  \plab{c}{\pnl{2b_cos}{width=\linewidth}}
-                  \phantomcaption\label{fig:mcos}
-            \end{subfigure}
-      \end{minipage}
-      \caption{The day-separating signature without detrending (baseline), after PVT detrending and with relative power
-            only (knee subsets, seed 0, nine subjects). (a) MATB day pairs under LSSO/LOSO (left) and LSSO/LSSO
-            (right). (b) Cross-task BA and (c) cosine between the MATB and PVT LDA weight vectors under LSSO/LSSO.
-            Symbols as in Fig.~\ref{fig:fig3}.}
-      \label{fig:fig4}
-\end{figure*}
-
-\begin{figure*}[tbp]
-      \centering
-      \begin{subfigure}[b]{0.445\textwidth}
-            \centering
-            \raisebox{0.55in}{\pnl{3a_curve_legend}{width=0.86in}}\hspace{2pt}\plab{a}{\pnl{3a_curve}{height=1.72in}}
-            \phantomcaption\label{fig:l1curve}
-      \end{subfigure}\hfill
-      \begin{subfigure}[b]{0.535\textwidth}
-            \centering
-            \plab{b}{\pnl{3a_knee}{height=1.72in}}
-            \phantomcaption\label{fig:l1knee}
-      \end{subfigure}\\[4pt]
-      \begin{subfigure}{\textwidth}
-            \centering
-            \plab{c}{\pnl{3a_diag}{width=0.75\textwidth}}
-            \phantomcaption\label{fig:l1diag}
-      \end{subfigure}\\[4pt]
-      \begin{subfigure}[b]{0.34\textwidth}
-            \centering
-            \plab{d}{\pnl{3b_hv}{height=1.2in}}
-            \phantomcaption\label{fig:rhv}
-      \end{subfigure}\hfill
-      \begin{subfigure}[b]{0.31\textwidth}
-            \centering
-            \plab{e}{\pnl{3b_bar}{height=1.32in}}
-            \phantomcaption\label{fig:rbar}
-      \end{subfigure}\hfill
-      \begin{subfigure}[b]{0.33\textwidth}
-            \centering
-            \plab{f}{\pnl{3b_knee}{height=1.32in}}
-            \phantomcaption\label{fig:rknee}
-      \end{subfigure}
-      \caption{What the NSGA-II search adds (proficiency, LSSO-5 outer and LSSO-3 inner folds, five seeds).
-            (a) Held-out BA of each fold's best subset with at most $k$ features for NSGA-II and the L1 path, mean
-            over seeds ($\pm1$ SD band), with the knees marked; dashed: after PVT detrending. (b) Knee size against
-            held-out BA at the knee, per fold and seed (small symbols) and mean $\pm$ SD of five seeds. (c) The L1
-            knees, one point per fold and seed: held-out BA of LDA refitted on the subset against the L1 model
-            (left), knee size against the chosen $C$ (middle), and held-out BA against the inner BA used to choose
-            $C$ (right). (d--f) NSGA-II (LSSO/LSSO) against random search with the same budget of 5050 masks per
-            fold: hypervolume gain over generation 0 (d), hypervolume at generations 0 and 100 (e), and held-out BA
-            at the knee against the mean number of features in the fold knees (f; bars: range over folds for one
-            seed, $\pm1$ SD over seeds for the mean).}
+      \includegraphics[width=\textwidth]{figures/Fig3.pdf}
+      % sub-labels (a)-(e)
+      \begin{subfigure}{0pt}\phantomcaption\label{fig:l1curve}\end{subfigure}%
+      \begin{subfigure}{0pt}\phantomcaption\label{fig:l1knee}\end{subfigure}%
+      \begin{subfigure}{0pt}\phantomcaption\label{fig:l1diag}\end{subfigure}%
+      \begin{subfigure}{0pt}\phantomcaption\label{fig:rhv}\label{fig:rbar}\end{subfigure}%
+      \begin{subfigure}{0pt}\phantomcaption\label{fig:rknee}\end{subfigure}
+      \caption{NSGA-II against sparse (L1) and random selection (proficiency, LSSO/LSSO, five seeds). (a) Held-out
+            BA of each fold's best subset with at most $k$ features, without (solid) and with (dashed) PVT
+            detrending; markers: knees. (b) Held-out BA and size of the fold knees (small) and their mean $\pm$ SD
+            over seeds (large). (c) L1 model against LDA refitted on the same L1 subset. (d) Hypervolume at
+            generation 0 (hatched) and at the end (solid) for NSGA-II and a random search with the same budget.
+            (e) Held-out BA and size of the knees of NSGA-II and the random search (per seed and mean $\pm$ SD).}
       \label{fig:fig5}
 \end{figure*}
 
@@ -554,82 +488,143 @@ objective relies on RMSSD, selected less often and less consistently (23--49\%) 
 % features relative to LOSO, and LSSO/LSSO needed only about 1.2 times the runtime of LOSO. The within-subject search scored highest
 % but chose features that the cross-subject schemes did not share; Sec.~\ref{sec:dayeffect} shows what they encode.
 
-\subsection{Session effect shared with the control task}\label{sec:dayeffect}
+\subsection{Session Effects In Proficiency Classification}\label{sec:dayeffect}
+As discussed in Sec.~\ref{sec:pvt}, we compare the held-out accuracy for pairs of sessions (days) across
+validation schemes in both tasks (Fig.~\ref{fig:pairs}). The within-subject scheme separates every pair of
+sessions in both tasks (0.95--0.99). The nested (cross-subject) schemes separate sessions to a lesser extent:
+S1--S3, expected to have the highest discriminability, reaches 0.73--0.74 on the MATB and 0.58--0.59 on the
+PVT, S1--S2 0.51--0.59 and S2--S3 only 0.45--0.48, as subjects should already be close to proficient by the
+second session.
 
+When models trained on one task are tested on the other (Fig.~\ref{fig:cross}), MATB-trained models of the
+nested schemes transfer well to the PVT (0.69--0.72,
+$p\le0.03$), and less in the opposite direction (0.63, above chance but $p=0.055$). The within-subject scheme
+transfers better in both directions (0.80--0.87), but its MATB and PVT LDA weights are similar only within a
+subject (cosine 0.36), not across subjects (0.02; Fig.~\ref{fig:cos}). For the nested schemes, the MATB and
+PVT weights are as similar between different folds as within the same fold (0.41--0.50), so part of what the
+cross-subject classifier reads as proficiency is a day change shared by people and by both tasks.
 
-Within subjects, the classifiers separated every pair of sessions on both tasks (Fig.~\ref{fig:pairs}; knee
-subsets, seed 0). They reached 0.968 (S1--S2), 0.954 (S2--S3) and 0.965 (S1--S3) on the MATB, and 0.975, 0.963 and
-0.988 on the PVT. A task with nothing to learn was thus as separable as the MATB, and on the MATB adjacent
-sessions were as separable as S1 and S3 ($p=0.73$). Under the nested schemes, only MATB S1--S3 stayed clearly above
-chance, with 0.736 under LSSO/LSSO and 0.730 under LSSO/LOSO ($p=0.004$ against 0.5 and against the adjacent
-pairs), while the adjacent pairs fell to 0.47--0.59. PVT S1--S3 fell to 0.577 and 0.590 ($p=0.65$ and 0.43), below
-the MATB but not significantly so ($p=0.055$ and 0.074).
+These effects concern only proficiency classification, whose labels are the sessions, so any day shift is
+learned with the label. For difficulty classification, every level is pooled across sessions, so a day shift
+is shared by all classes and is not confounded with the label.
 
-The cross-task tests show that the two tasks still share part of their day signal (Figs.~\ref{fig:cross} and~\ref{fig:cos}).
-Within subjects, a subject's MATB classifier separated the same subject's PVT sessions with 0.868, and the PVT
-classifier the MATB sessions with 0.802 (all nine subjects above 0.5, $p=0.004$). The MATB and PVT weight vectors of
-the same subject had a mean cosine of 0.36, against 0.02 between different subjects (Mann--Whitney $p<10^{-4}$),
-so each person's day signature was their own. Across subjects, the fold's MATB classifier separated the held-out
-subject's PVT sessions with 0.716 under LSSO/LSSO (8 of 9 subjects above 0.5, $p=0.020$), better than the PVT
-classifier of the same fold (0.577), and with 0.689 under LSSO/LOSO ($p=0.027$). In the other direction, the PVT
-classifier reached 0.627 and 0.626 on the MATB ($p=0.055$ for both). The cosine between the MATB and PVT weight
-vectors of a fold was 0.41 under LSSO/LSSO and 0.50 under LSSO/LOSO, and it was the same between different folds
-(0.41 and 0.49), so the shared direction did not depend on which subjects trained the classifiers. Within
-subjects, the classifier thus reads each person's own recording day; across subjects, part of what it reads as
-proficiency is a day change common to people and to both tasks.
+% Within subjects, the classifiers separated every pair of sessions on both tasks (Fig.~\ref{fig:pairs}; knee
+% subsets, seed 0). They reached 0.968 (S1--S2), 0.954 (S2--S3) and 0.965 (S1--S3) on the MATB, and 0.975, 0.963 and
+% 0.988 on the PVT. A task with nothing to learn was thus as separable as the MATB, and on the MATB adjacent
+% sessions were as separable as S1 and S3 ($p=0.73$). Under the nested schemes, only MATB S1--S3 stayed clearly above
+% chance, with 0.736 under LSSO/LSSO and 0.730 under LSSO/LOSO ($p=0.004$ against 0.5 and against the adjacent
+% pairs), while the adjacent pairs fell to 0.47--0.59. PVT S1--S3 fell to 0.577 and 0.590 ($p=0.65$ and 0.43), below
+% the MATB but not significantly so ($p=0.055$ and 0.074).
+
+% The cross-task tests show that the two tasks still share part of their day signal (Figs.~\ref{fig:cross} and~\ref{fig:cos}).
+% Within subjects, a subject's MATB classifier separated the same subject's PVT sessions with 0.868, and the PVT
+% classifier the MATB sessions with 0.802 (all nine subjects above 0.5, $p=0.004$). The MATB and PVT weight vectors of
+% the same subject had a mean cosine of 0.36, against 0.02 between different subjects (Mann--Whitney $p<10^{-4}$),
+% so each person's day signature was their own. Across subjects, the fold's MATB classifier separated the held-out
+% subject's PVT sessions with 0.716 under LSSO/LSSO (8 of 9 subjects above 0.5, $p=0.020$), better than the PVT
+% classifier of the same fold (0.577), and with 0.689 under LSSO/LOSO ($p=0.027$). In the other direction, the PVT
+% classifier reached 0.627 and 0.626 on the MATB ($p=0.055$ for both). The cosine between the MATB and PVT weight
+% vectors of a fold was 0.41 under LSSO/LSSO and 0.50 under LSSO/LOSO, and it was the same between different folds
+% (0.41 and 0.49), so the shared direction did not depend on which subjects trained the classifiers. Within
+% subjects, the classifier thus reads each person's own recording day; across subjects, part of what it reads as
+% proficiency is a day change common to people and to both tasks.
+
+\begin{table}[!htbp]
+      \centering\footnotesize
+      \caption{Cost of PVT detrending (LSSO/LSSO, proficiency; $p_c=0.5$, $p_m=1/P$, $\mu=50$, $G=100$;
+            mean$_{\pm\mathrm{SD}}$ over 5 seeds). Knee $k$: per-seed median, min--max over seeds. All 52: held-out BA
+            with all features. HV: final hypervolume, mean over folds. Best value in bold.}
+      \label{tab:detrend}
+      \setlength{\tabcolsep}{3.5pt}
+      \begin{tabular}{@{}lcccc@{}}
+            \toprule
+            Features       & Held-out BA                 & Knee $k$             & All 52          & HV             \\
+            \midrule
+            Baseline       & $\mathbf{0.739}_{\pm0.019}$ & $\mathbf{6\text{--}9}$ & $\mathbf{0.725}$ & $\mathbf{0.791}$ \\
+            PVT detrending & $0.624_{\pm0.037}$          & $11\text{--}14$      & $0.680$         & $0.745$        \\
+            \bottomrule
+      \end{tabular}
+\end{table}
 
 \subsection{Effect of PVT detrending}\label{sec:detrend_results}
+Unless stated otherwise, results in this subsection are for LSSO/LSSO, which matches the held-out accuracy of
+LSSO/LOSO at less than half its runtime (Tab.~\ref{tab:schemes}). As mentioned in Sec.~\ref{sec:pvt}, we project
+the session-to-session shift of the PVT epochs, learned strictly from the same training fold, out of the MATB
+epochs. With detrending, MATB$\rightarrow$PVT transfer drops from 0.716 to 0.539 (Fig.~\ref{fig:mcross}), and
+the cosine of the cross-task LDA weights falls from 0.41 to the same level on the same and on different folds
+(0.24 and 0.25; Fig.~\ref{fig:mcos}). MATB S1--S3 separation falls from 0.736 to 0.566, no longer above chance;
+under LSSO/LOSO a residual remains (0.617, $p=0.027$; Fig.~\ref{fig:mpairs}). Using relative band powers alone
+removes the MATB S1--S3 difference too (0.544) but keeps the day signal: the PVT stays separable (0.649), and
+transfer (0.600) and weight cosine (0.37) barely change. Across five seeds, detrending lowers the held-out
+accuracy from 0.739 to 0.624 and enlarges the knee from 6--9 to 11--14 features (Tab.~\ref{tab:detrend}). Most of
+the cross-subject proficiency signal is therefore shared with the PVT; the residual may contain learning, but
+because the projection may also remove task-general changes, these data cannot attribute it to learning.
 
-Projecting the PVT day direction out of the MATB features (Sec.~\ref{sec:pvt}) removed most of the cross-task
-transfer and much of the MATB accuracy with it (Fig.~\ref{fig:fig4}). Under LSSO/LOSO, MATB S1--S3 at the fold
-knees fell from 0.730 to 0.617 (Fig.~\ref{fig:mpairs}). It stayed above chance ($p=0.027$) and above the adjacent pairs ($p=0.008$), which
-remained at 0.50--0.57. Under LSSO/LSSO it fell from 0.736 to 0.566 and was no longer above chance ($p=0.30$).
-Using only the 24 relative band powers lowered MATB S1--S3 further, to 0.555 and 0.544 ($p=0.16$ and 0.20), while
-the PVT stayed separable with the same features (0.662 and 0.649), so the relative powers kept a day signal and
-lost most of the MATB difference.
+% Projecting the PVT day direction out of the MATB features (Sec.~\ref{sec:pvt}) removed most of the cross-task
+% transfer and much of the MATB accuracy with it (Fig.~\ref{fig:fig4}). Under LSSO/LOSO, MATB S1--S3 at the fold
+% knees fell from 0.730 to 0.617 (Fig.~\ref{fig:mpairs}). It stayed above chance ($p=0.027$) and above the adjacent pairs ($p=0.008$), which
+% remained at 0.50--0.57. Under LSSO/LSSO it fell from 0.736 to 0.566 and was no longer above chance ($p=0.30$).
+% Using only the 24 relative band powers lowered MATB S1--S3 further, to 0.555 and 0.544 ($p=0.16$ and 0.20), while
+% the PVT stayed separable with the same features (0.662 and 0.649), so the relative powers kept a day signal and
+% lost most of the MATB difference.
 
-After detrending, the MATB classifier no longer transferred to the PVT (0.539, 6 of 9 subjects above 0.5,
-$p=0.50$; Fig.~\ref{fig:mcross}), and the cosine between the MATB and PVT weights dropped from 0.41 to
-0.24 (Fig.~\ref{fig:mcos}) (range $-0.11$ to 0.45). With relative power only, the transfer stayed at 0.600 ($p=0.055$) and the cosine at
-0.37. The PVT$\to$MATB transfer was unchanged (0.627), as expected, because detrending alters only the MATB
-classifiers.
+% After detrending, the MATB classifier no longer transferred to the PVT (0.539, 6 of 9 subjects above 0.5,
+% $p=0.50$; Fig.~\ref{fig:mcross}), and the cosine between the MATB and PVT weights dropped from 0.41 to
+% 0.24 (Fig.~\ref{fig:mcos}) (range $-0.11$ to 0.45). With relative power only, the transfer stayed at 0.600 ($p=0.055$) and the cosine at
+% 0.37. The PVT$\to$MATB transfer was unchanged (0.627), as expected, because detrending alters only the MATB
+% classifiers.
 
-The five-seed searches confirm the cost (LSSO/LSSO, not shown in the figures). With detrending, the held-out
-accuracy at the fold knees fell from $0.739\pm0.019$ to $0.624\pm0.037$, the median knee grew from 6--9 to 11--14
-features, all 52 features fell from 0.725 to 0.680, and the final hypervolume fell from 0.791 to 0.745. Most of
-the cross-subject proficiency signal is therefore shared with the PVT (RQ2). The residual MATB signal under
-LSSO/LOSO may contain learning, but the PVT is a different task, so the projection may also remove task-general
-changes, and these data cannot attribute the residual to learning.
+% The five-seed searches confirm the cost (LSSO/LSSO, not shown in the figures). With detrending, the held-out
+% accuracy at the fold knees fell from $0.739\pm0.019$ to $0.624\pm0.037$, the median knee grew from 6--9 to 11--14
+% features, all 52 features fell from 0.725 to 0.680, and the final hypervolume fell from 0.791 to 0.745. Most of
+% the cross-subject proficiency signal is therefore shared with the PVT (RQ2). The residual MATB signal under
+% LSSO/LOSO may contain learning, but the PVT is a different task, so the projection may also remove task-general
+% changes, and these data cannot attribute the residual to learning.
 
+
+\begin{table}[!htbp]
+      \centering\footnotesize
+      \caption{NSGA-II against sparse, random and fixed feature sets (proficiency, LSSO/LSSO, no detrending;
+            mean$_{\pm\mathrm{SD}}$ over 5 seeds). $k$: knee size, mean over folds; held-out BA averaged over each
+            fold's held-out subjects, then over folds (hence 0.719 for all 52 features here, 0.725 in
+            Tab.~\ref{tab:schemes}); $k\le3$: best subset with at most three features. Best value in bold.}
+      \label{tab:baselines}
+      \setlength{\tabcolsep}{4pt}
+      \begin{tabular}{@{}lccc@{}}
+            \toprule
+            Selector                      & $k$                      & Held-out BA                 & $k\le3$          \\
+            \midrule
+            NSGA-II                       & $\mathbf{7.5}_{\pm0.7}$  & $0.739_{\pm0.019}$          & $\mathbf{0.740}$ \\
+            Random search (same budget)   & $9.6_{\pm2.0}$           & $0.733_{\pm0.015}$          & ---              \\
+            L1 + LDA refit                & $13.8_{\pm4.8}$          & $0.709_{\pm0.023}$          & $0.699$          \\
+            L1 logistic regression        & $13.8_{\pm4.8}$          & $0.720_{\pm0.024}$          & $0.713$          \\
+            \midrule
+            All features                  & 52                       & $0.719_{\pm0.013}$          & ---              \\
+            Absolute band powers          & 25                       & $\mathbf{0.743}$            & ---              \\
+            Relative band powers          & 25                       & $0.610$                     & ---              \\
+            ECG (HR, RMSSD)               & 2                        & $0.499$                     & ---              \\
+            \bottomrule
+      \end{tabular}
+\end{table}
 
 \subsection{NSGA-II versus sparse and random selection}\label{sec:l1_results}
+We compare NSGA-II with two baselines on the same LSSO/LSSO folds and seeds (Sec.~\ref{sec:baselines}):
+L1-penalised logistic regression, scored with the L1 model itself and with LDA refitted on its subset, and a
+random search with the evaluation budget of NSGA-II (Tab.~\ref{tab:baselines}).
 
+NSGA-II finds smaller and more accurate subsets than the L1 path (Figs.~\ref{fig:l1curve} and~\ref{fig:l1knee}):
+its knees hold 7.5 features and reach 0.739, against 13.8 features and 0.709--0.720 for L1, which is no better
+than all 52 features (0.719). With at most three features, NSGA-II already reaches 0.740. The L1 model and LDA
+refitted on its subset score almost the same (Pearson $r=0.96$; Fig.~\ref{fig:l1diag}), so the gap lies in the
+subsets L1 chooses, not in the classifier. After PVT detrending, the L1 knees grow to about 30 features and fall
+below all 52 features (0.658 against 0.677).
 
-NSGA-II found smaller and more accurate subsets than L1-penalised logistic regression on the same folds
-(Figs.~\ref{fig:l1curve} and~\ref{fig:l1knee}). Over five seeds, the NSGA-II knees held $7.5\pm0.7$ features on average and reached
-$0.739\pm0.019$. The L1 knees held $13.8\pm4.8$ features and reached $0.709\pm0.023$ with LDA refitted on them and
-$0.720\pm0.024$ with the L1 model itself, against $0.719\pm0.013$ for all 52 features averaged the same way. With
-at most three features NSGA-II already reached 0.740, against 0.699 and 0.713 for the L1 subsets; with one feature
-all three gave 0.715. After PVT detrending the L1 knees grew to $29.6\pm3.8$ features and fell to 0.658 and 0.656,
-below all 52 features (0.677).
-
-Three checks locate the difference (Fig.~\ref{fig:l1diag}). LDA refitted on an L1 subset and the L1 model
-scored almost the same on the held-out subjects (Pearson $r=0.96$, mean difference $-0.004$), so the gap to
-NSGA-II lies in the subsets and not in the classifier. The size of an L1 knee followed the chosen $C$ almost
-exactly (Spearman $\rho=0.96$, $C$ between 0.001 and 0.09), so the L1 path offers one subset per size, in an order
-fixed by a single penalised model. Finally, the inner accuracy used to choose $C$ did not predict the held-out
-accuracy ($\rho=0.12$, $p=0.41$).
-
-A random search with the same evaluation budget isolates what the evolutionary operators add
-(Figs.~\ref{fig:rhv}--\ref{fig:rknee}). Its hypervolume rose from 0.701 to 0.763, against 0.721 to 0.791 for NSGA-II, and its
-knees reached 0.778 on the selection subjects, against 0.803. On the held-out subjects the difference was smaller:
-$0.733\pm0.015$ with $9.6\pm2.0$ features for random search and $0.739\pm0.019$ with $7.5\pm0.7$ features for
-NSGA-II. NSGA-II had the higher held-out accuracy in four of the five seeds and the smaller knee in four of five.
-Of the fixed feature groups scored on the same folds, the 25 absolute band powers reached 0.743, the 25 relative
-band powers 0.610 and the two ECG features 0.499. The search, not the classifier, gives NSGA-II its smaller knees
-(RQ3). Its held-out advantage over random search is small, and its knee matched the 25 absolute band powers with
-under a third as many features, so the main benefit of the search is a smaller subset at the same accuracy.
-
+The random search isolates what the evolutionary operators add. Its hypervolume rises from 0.701 to 0.763,
+against 0.721 to 0.791 for NSGA-II (Fig.~\ref{fig:rhv}), but on the held-out subjects the gap is small: 0.733
+with 9.6 features against 0.739 with 7.5 (Fig.~\ref{fig:rknee}), with NSGA-II ahead in four of the five seeds on
+both. The 25 absolute band powers reach the same accuracy (0.743) with over three times as many features. The
+search, not the classifier, therefore gives NSGA-II its smaller knees (RQ3); its main benefit is a smaller subset
+at the same accuracy, not a higher accuracy.
 
 \subsection{Linear versus non-linear classifiers}\label{sec:clf_results}
 
