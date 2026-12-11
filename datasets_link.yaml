@@ -1,5 +1,5 @@
 smartphone_interaction: 
-  download: true
+  download: false
   command: uv run nemar-py download on007537 -o .
   link: https://nemar.org/dataset/on007537
 
@@ -8,7 +8,7 @@ neuroergonomics_train:
   link: https://zenodo.org/records/4917218
 
 neuroergonomics_val:
-  download: true
+  download: false
   link: https://zenodo.org/records/5055046
 
 arousal_decision:
@@ -17,5 +17,5 @@ arousal_decision:
 
 cog_bci:
   download: true
-  command: uv run python ../../scripts/download_zenodo.py https://zenodo.org/records/7413650 "sub-0[1-6].zip" "*.pdf" "*.txt" "*.mat"
+  command: uv run python ../../scripts/download_zenodo.py https://zenodo.org/records/7413650 "sub-0[1-9].zip" "*.pdf" "*.txt" "*.mat"
   link: https://zenodo.org/records/7413650

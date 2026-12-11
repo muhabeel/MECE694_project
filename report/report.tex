@@ -822,11 +822,12 @@ validated across subjects and checked against a same-day task that has nothing t
 % =====================================================================
 
 \FloatBarrier
-\section*{Availability of data and materials}\label{sec:run}
-The COG-BCI database is openly available on Zenodo (record 7413650) \citep{cogbcizenodo}. NSGA-II, the validation schemes and the
-baselines were implemented for this project. \code{experiments/run_nsga2.py} runs the feature selection,
-\code{experiments/day_confound_cross.py} the session checks and \code{experiments/sparse_lr_baseline.py} the L1
-baseline.
+\section*{Code Running}\label{sec:run}
+{\raggedright Clone the repository with \code{git clone}
+\href{https://github.com/muhabeel/MECE694_project}{\code{https://github.com/muhabeel/MECE694_project.git}} and
+follow the instructions in the \hyperref[app:code]{appendix ``Running the Code''} or in the repository's
+\href{https://github.com/muhabeel/MECE694_project/blob/main/README.md}{\code{README.md}}, which list
+the same commands. The COG-BCI data are openly available on Zenodo (record 7413650) \citep{cogbcizenodo}.\par}
 
 % =====================================================================
 \scriptsize
@@ -885,6 +886,7 @@ baseline.
 \end{center}\medskip
 
 
+\phantomsection
 \section*{Appendix: Running the Code}\label{app:code}
 \small
 The code is in the submitted folder (Python 3.12). All commands run from the project root; results go to
