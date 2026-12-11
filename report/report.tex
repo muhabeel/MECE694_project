@@ -298,35 +298,15 @@ report each subject's best validation accuracy averaged over subjects.
 
 \begin{figure*}[tbp]
       \centering
-      \begin{minipage}[t]{0.545\textwidth}
-            \vspace{0pt}\centering
-            \begin{subfigure}[b]{0.49\linewidth}
-                  \centering
-                  \plab{a}{\pnl{4a_prof}{width=\linewidth}}
-                  \phantomcaption\label{fig:cprof}
-            \end{subfigure}\hfill
-            \begin{subfigure}[b]{0.49\linewidth}
-                  \centering
-                  \plab{b}{\pnl{4a_diff}{width=\linewidth}}
-                  \phantomcaption\label{fig:cdiff}
-            \end{subfigure}\\[4pt]
-            \begin{subfigure}{\linewidth}
-                  \centering
-                  \plab{c}{\pnl{4a_topo}{width=\linewidth}}
-                  \phantomcaption\label{fig:ctopo}
-            \end{subfigure}
-      \end{minipage}\hfill
-      \begin{subfigure}[t]{0.435\textwidth}
-            \vspace{0pt}\centering
-            \plabin{d}{\pnl{4a_conf}{width=\linewidth}}
-            \phantomcaption\label{fig:cconf}
-      \end{subfigure}
-      \caption{LDA against an RBF-kernel SVM as the fitness classifier (LSSO-5 outer and LSSO-3 inner folds,
-            $p_c=0.5$, $p_m=1/P$, $\mu=50$, $G=50$, two seeds). Held-out BA at the knee against the mean knee size, as in
-            Fig.~\ref{fig:rknee}, for proficiency (a) and difficulty (b). (c) Selection frequency of the absolute band powers chosen most often
-            by either classifier: $\delta$ and $\beta$ for proficiency (i), $\theta$, $\beta$ and $\gamma$ for
-            difficulty (ii). (d) Confusion matrices of the knee classifiers on the held-out
-            epochs, in percent of the true class, for proficiency (top) and difficulty (bottom).}
+      \includegraphics[width=\textwidth]{figures/Fig4.pdf}
+      % sub-labels (a) selection topomaps, (b) confusion matrices
+      \begin{subfigure}{0pt}\phantomcaption\label{fig:ctopo}\end{subfigure}%
+      \begin{subfigure}{0pt}\phantomcaption\label{fig:cconf}\end{subfigure}
+      \caption{LDA against an RBF-kernel SVM as the fitness classifier (LSSO/LSSO, $p_c=0.5$, $p_m=1/P$, $\mu=50$,
+            $G=50$, two seeds). (a) Selection frequency of the most selected absolute band powers in the front
+            subsets, mapped onto the scalp regions; (i) proficiency, (ii) difficulty. (b) Confusion matrices of the
+            knee classifiers on the held-out subjects, summed over folds and seeds; rows: true class (each row sums
+            to 100\%).}
       \label{fig:clf}
 \end{figure*}
 
@@ -626,53 +606,122 @@ both. The 25 absolute band powers reach the same accuracy (0.743) with over thre
 search, not the classifier, therefore gives NSGA-II its smaller knees (RQ3); its main benefit is a smaller subset
 at the same accuracy, not a higher accuracy.
 
+\begin{table}[!htbp]
+      \centering\footnotesize
+      \caption{LDA against an RBF-kernel SVM as the fitness classifier (LSSO/LSSO, $G=50$;
+            mean$_{\pm\mathrm{SD}}$ over 2 seeds). Knee $k$: mean knee size over folds and seeds; All 52: held-out
+            BA with all features. Best value per objective in bold.}
+      \label{tab:clf}
+      \setlength{\tabcolsep}{4pt}
+      \begin{tabular}{@{}llccc@{}}
+            \toprule
+            Objective   & Classifier & Knee $k$       & Held-out BA                 & All 52           \\
+            \midrule
+            Proficiency & LDA        & $\mathbf{7.5}$ & $0.742_{\pm0.023}$          & $0.732$          \\
+                        & SVM        & $7.9$          & $\mathbf{0.767}_{\pm0.002}$ & $\mathbf{0.747}$ \\
+            \midrule
+            Difficulty  & LDA        & $6.6$          & $0.557_{\pm0.013}$          & $0.558$          \\
+                        & SVM        & $\mathbf{6.1}$ & $\mathbf{0.563}_{\pm0.016}$ & $\mathbf{0.572}$ \\
+            \bottomrule
+      \end{tabular}
+\end{table}
+
 \subsection{Linear versus non-linear classifiers}\label{sec:clf_results}
+We compare LDA with an RBF-kernel SVM as the classifier inside the NSGA-II fitness (Sec.~\ref{sec:classifiers}).
+The SVM changes the held-out accuracy by just a bit (Tab.~\ref{tab:clf}): for proficiency its knees reach 0.767 against
+0.742 for LDA, a difference about as large as the spread between the two LDA seeds (0.726 and 0.758), and for
+difficulty the two are level (0.563 and 0.557), with similar knee sizes throughout.
 
-Replacing LDA with an RBF-kernel SVM in the fitness changed the held-out accuracy little (Figs.~\ref{fig:cprof} and~\ref{fig:cdiff};
-two seeds, $G=50$). For proficiency the SVM knees reached $0.767\pm0.002$ with 7.9 features and the LDA knees
-$0.742\pm0.023$ with 7.5, a difference about as large as the spread between the two LDA seeds (0.726 and 0.758).
-With all 52 features the SVM reached 0.747 and LDA 0.732. For difficulty the two were level, with $0.563\pm0.016$
-and 6.1 features for the SVM and $0.557\pm0.013$ and 6.6 features for LDA (all 52 features: 0.572 and 0.558).
+Both classifiers choose largely the same features (Fig.~\ref{fig:ctopo}; rank correlation of selection
+frequencies 0.69 for proficiency and 0.60 for difficulty): absolute temporal $\beta$, central $\beta$ and central
+$\delta$ for proficiency, and absolute parietal $\gamma$, followed by occipital $\beta$ and $\theta$, for
+difficulty. The SVM selects RMSSD more often for proficiency (0.63 against 0.22).
 
-Both classifiers chose largely the same features (Fig.~\ref{fig:ctopo}); the rank correlation of their selection
-frequencies was 0.69 for proficiency and 0.60 for difficulty. For proficiency both put absolute temporal $\beta$ in
-every subset, and absolute central $\beta$ (0.88 and 0.81) and central $\delta$ (0.59 and 0.55) in most of them,
-while the SVM chose RMSSD more often (0.63 against 0.22). For difficulty both favoured absolute parietal $\gamma$
-(0.68 and 0.88), followed by occipital $\beta$ and $\theta$.
-
-The confusion matrices of the knee classifiers (Fig.~\ref{fig:cconf}) show where the errors lie. For proficiency,
-LDA recognised 73\% of S1 and 78\% of S3 epochs, and the SVM 80\% and 75\%. For difficulty, both recognised the easy
-(68\%) and difficult (63\% and 67\%) levels, but the medium level was at chance (33\% and 31\%) and was taken for
-either neighbour about equally often. A non-linear boundary thus changed neither the selected features nor the
-accuracy beyond the spread between seeds, and the cheaper LDA remains a reasonable fitness classifier.
+The confusion matrices (Fig.~\ref{fig:cconf}) show where the errors lie. For proficiency, both classifiers
+recognise S1 and S3 about equally well (LDA 73\% and 78\%, SVM 80\% and 75\%). For difficulty, both recognise the
+easy (68\%) and difficult (63--67\%) levels, but the medium level is at chance (31--33\%) and is taken for either
+neighbour about equally often. A non-linear boundary thus changes neither the selected features nor the accuracy
+beyond the spread between seeds, and the cheaper LDA remains a reasonable fitness classifier.
 
 
 % =====================================================================
 
 
+\section{Discussion}\label{sec:discussion}
+
+\paragraph{Validation schemes (RQ1).} The nested schemes reproduce the hypervolume, knee accuracy and selected
+features of the LOSO search, while the within-subject fronts barely agree with it (Sec.~\ref{sec:res_nested}).
+Keeping the test subjects out of the selection therefore costs little: LSSO/LSSO gives an unbiased held-out
+estimate at about 1.2 times the runtime of LOSO, whereas the 2.6 times cost of LSSO/LOSO buys nothing, and
+$p_m=1/P$ with about 50 generations is enough. The parameters, however, come from a one-seed grid with $G=25$,
+agreement is measured against the LOSO front, which is itself optimistic, and nine subjects give only five small
+outer folds, so differences below the seed spread (about 0.02) cannot be resolved. Future work should repeat the
+comparison on all COG-BCI subjects with several outer partitions.
+
+\paragraph{Session effects (RQ2).} Within-subject models separate every pair of sessions on both tasks, including
+the PVT, which has nothing to learn, so they read each person's recording day (Sec.~\ref{sec:dayeffect}). Across
+subjects, MATB-trained models transfer to the PVT with weights that do not depend on the training subjects, so
+part of the cross-subject signal is a day shift shared by people. Within-subject proficiency accuracies can thus
+be day effects, and a proficiency decoder needs a no-learning control. In our data the session is at once the
+day and the label, the label is a session number rather than measured skill, and the checks use one seed. Future
+work should label proficiency from behaviour, such as tracking error, or record a control block in every session.
+
+\paragraph{PVT detrending (RQ2).} Removing the PVT shift removes the cross-task transfer and most of the MATB
+S1--S3 separation, with a residual only under LSSO/LOSO, and relative band power keeps the day signal
+(Sec.~\ref{sec:detrend_results}). The cross-subject proficiency signal that remains is weak and needs larger
+subsets, and normalising the features is no substitute for a control task. The projection removes a single
+linear mean shift estimated from the training subjects' PVT, and because the PVT is a different task it may also
+remove task-general changes, such as arousal or familiarity with the setup. Future work should estimate the day
+direction from a neutral block recorded in every session and project out a small subspace rather than one
+direction.
+
+\paragraph{Selection methods (RQ3).} NSGA-II finds subsets about half the size of the L1 subsets at equal or
+higher accuracy, and a random search with the same budget comes close in accuracy but with larger subsets
+(Sec.~\ref{sec:l1_results}); the absolute band powers alone are as accurate. The search thus buys compactness and
+a better front rather than accuracy: a subset of about seven features needs fewer sensors, and claims for an
+evolutionary selector should be checked against a random search of the same budget. The held-out differences lie
+within the seed spread, the inner cross-validation on seven or eight subjects is noisy, and the size objective
+counts features rather than electrodes. Future work should add the electrode (region) count as an extra
+objective alongside accuracy and subset size, and use more seeds.
+
+\paragraph{Classifiers (RQ3).} The RBF-kernel SVM changes neither the accuracy beyond the seed spread nor the
+selected features, and for difficulty the errors concentrate on the medium level (Sec.~\ref{sec:clf_results}).
+The features, not the classifier, limit the accuracy, so the cheaper LDA is adequate inside the fitness, and
+difficulty behaves as a graded rather than a categorical target. The SVM was not tuned ($C=1$, default kernel
+width), was run with two seeds and $G=50$, and its confusion matrices are pooled over folds and seeds. Future work
+should tune the SVM in an inner loop on the knee subsets only, where it is cheap, and model difficulty as an
+ordinal target.
+
+More generally, future work could search for both targets at once, with two fitness objectives (proficiency and
+difficulty accuracy) combined with the feature-subset size and/or the electrode (region) count; a shared Pareto
+front would show whether proficiency and workload rely on the same features.
+
 \section{Conclusions}\label{sec:conclusion}
 
-Nested cross-subject validation agreed with a LOSO search in hypervolume, held-out accuracy and selected
-features while keeping the test subjects out of the selection, at about 1.2 times its cost (RQ1). Within-subject models separated every pair of sessions on both tasks
-because they learned each person's own day signature. Across subjects, the S1-vs-S3 classifier also separated the
-PVT sessions (0.72), and MATB accuracy fell to 0.57--0.62 once the PVT shift was projected out; the residual above
-chance under LSSO/LOSO cannot be attributed to learning with these data (RQ2). NSGA-II reached a slightly higher held-out accuracy
-than L1-based selection (0.74 against 0.71--0.72) with about half the features (7.5 against 13.8). The gain comes
-from the search, and an SVM changed accuracy by at most 0.025 (RQ3).
+We compared nested cross-subject validation schemes with a LOSO search and found that they agree in hypervolume,
+held-out accuracy and selected features, while keeping the test subjects out of the selection at about 1.2 times
+the cost of LOSO (RQ1). On new subjects, the knee subsets reached a balanced accuracy of 0.74 for proficiency and
+0.56 for difficulty (chance 0.5 and 0.33). Within-subject models separated every pair of sessions on both tasks,
+because they learned each person's own day signature. Across subjects, a MATB-trained S1-vs-S3 classifier also
+separated the held-out subjects' PVT sessions (0.72), and MATB accuracy fell to 0.57--0.62 once the PVT shift was
+projected out; the residual above chance under LSSO/LOSO cannot be attributed to learning with these data (RQ2).
+NSGA-II reached a slightly higher held-out accuracy than L1-based selection (0.74 against 0.71--0.72) with about
+half the features (7.5 against 13.8), but a random search with the same budget came close in accuracy, so the
+search mainly buys a smaller subset; replacing LDA with an SVM changed accuracy by at most 0.025 (RQ3).
 
 The most informative features for proficiency were absolute temporal and central $\beta$ and central $\delta$
-power with RMSSD, and for difficulty absolute parietal $\gamma$, occipital $\theta$ and occipital $\beta$ power
-with heart rate. Difficulty can thus be decoded in a new person from about seven features (BA 0.56 for three
-classes, chance 0.33), although the medium level was poorly separated (31--33\% correct).
+power with RMSSD, although part of the signal they carry is the session shift shared with the PVT. For difficulty
+they were absolute parietal $\gamma$, occipital $\theta$ and occipital $\beta$ power with heart rate, so difficulty
+can be decoded in a new person from about seven features, although the medium level was poorly separated
+(31--33\% correct).
 
-The study is limited to nine healthy adults, three sessions and a cognitive--motor proxy task rather than stroke
-therapy, a one-seed grid search and a two-seed SVM check; detrending with a task other than the MATB may remove
-task-general changes along with the day. Next steps are more seeds and all available subjects, a
-no-learning control block recorded with the same sensors in every rehabilitation session, proficiency decoding
-from day-detrended features checked against behavioural learning curves, and the roughly seven-feature knee
-subsets as a few-electrode montage inside a robot's adaptation loop. Before an EEG proficiency score drives a
-rehabilitation robot, it should be validated across subjects and checked against a same-day task that has nothing
-to learn.
+These findings are limited by nine healthy adults, three sessions and a cognitive--motor proxy task rather than
+rehabilitation, by a one-seed grid search, single-seed session checks and a two-seed SVM comparison, and by a
+session label that is a day rather than a measured skill; detrending with the PVT may also remove task-general
+changes along with the day. Future work should use all available subjects and more seeds, to label proficiency
+from behaviour or record a no-learning control block in every session, and to add the electrode count and both
+targets as objectives of one search. Before an EEG proficiency score drives a rehabilitation robot, it should be
+validated across subjects and checked against a same-day task that has nothing to learn.
 
 % =====================================================================
 
@@ -714,6 +763,7 @@ to learn.
 % across folds \citep{kuncheva2007}; use session 2 as an intermediate check of whether predictions track learning.
 
 % =====================================================================
+
 \FloatBarrier
 \section*{Availability of data and materials}\label{sec:run}
 The COG-BCI database is openly available on Zenodo (record 7413650) \citep{cogbcizenodo}. The analysis code is
