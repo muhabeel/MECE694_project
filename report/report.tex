@@ -160,32 +160,56 @@ sessions as well as the MATB sessions, it is reading the day. We asked three que
 % =====================================================================
 \section{Methods}\label{sec:methods}
 
-\subsection{Data and features}\label{sec:prep}
+\subsection{Dataset}\label{sec:prep}
 
 COG-BCI \citep{hinss2023,cogbcizenodo} recorded 29 participants in three sessions one week apart. Each session
 includes three 5-min runs of the MATB-II \citep{santiago2011} at the easy, medium and difficult levels and a PVT of
-90 trials \citep{dinges1985}. We used subjects 1--9, the 62 EEG channels that all of them have and the ECG lead,
-sampled at 500\,Hz. For the proficiency target the class of an epoch is its session, S1 (novice) or S3
+90 trials \citep{dinges1985}. For computational ease, we used subjects 1--9 alone while using the 62 
+EEG channels that all of them have and the ECG lead, sampled at 500\,Hz. 
+
+For the proficiency target the class of an epoch is its session, S1 (novice) or S3
 (proficient); the three MATB levels are pooled, so both classes contain every level in the same proportion, and
 session~2 is never used for training. The difficulty target classifies the MATB level (chance $1/3$) with sessions
 1--3 pooled, so that each class contains every recording day. Tracking error and reaction time were kept only to
 check the labels.
 
-Each run was filtered on its own, so no filter crosses a run boundary: a 50-Hz notch ($Q=30$) and a 1--40\,Hz
-fourth-order Butterworth band-pass, both zero phase, then polyphase resampling to 250\,Hz. A channel was marked bad
-in a session when the robust $z$-score of its log-variance (median and $1.4826\times$MAD) exceeded 3 in magnitude,
-or when it was flat. The union of a subject's bad channels over its sessions was left out of that subject's average
-reference and region averages, so both classes use the same channels; a subject left with no good channel in a
-region would have been excluded, which did not happen. The EEG was cut into non-overlapping 2-s epochs (500
-samples), about 150 per MATB run. For the PVT we kept only the epochs containing a stimulus, about 90 per session
+\subsection{Preprocessing}\label{sec:preprocessing}
+Each run was filtered on its own, so no filter crosses a run boundary: a 50-Hz notch and a 
+zero-phase 1--40,Hz band-pass, then resampling to 250,Hz to reduce computational cost of 
+signal processing.
+
+Next, flat channels and channels with robust z-score above 3 in magnitude were flagged as bad 
+channels. The ribust z-score is computed as shown below:
+\begin{equation}\label{eq:robust_z_score}
+      z = \frac{\text{log\_variance} - \text{median}}
+      {1.4826 \times \text{MAD}}
+\end{equation}
+where MAD is the median absolute deviation. The robust z-score is adopted bacause the mean from the 
+standard z-score can bu pulled (shifted) by the values of extremely noisy channels. To ensure 
+all classes uses the same channel, the union of a subject's bad channels over its sessions was left 
+out over that subject's average reference and region averages. Let $\mathcal{G}_s$ be the 
+channels of subject $s$ that were good in every session. Each run was re-referenced to
+the average of these channels,
+\begin{equation}\label{eq:car}
+      \tilde{x}_c(t) = x_c(t) - \frac{1}{|\mathcal{G}_s|}\sum_{j\in\mathcal{G}_s} x_j(t),
+\end{equation}
+where $x_c(t)$ is channel $c$ at sample $t$. The EEG signal was then cut into non-overlapping 
+2-s epochs (500 samples), about 150 per MATB run. 
+For the PVT we kept only the epochs containing a stimulus, about 90 per session
 (one trial each).
 
-The power spectral density was estimated between 1 and 40\,Hz with Welch's method \citep{welch1967} (1-s Hann
-windows, 50\% overlap, three segments per epoch, 1-Hz resolution), and band power is its mean in the $\delta$ (1--4\,Hz), $\theta$ (4--8\,Hz), $\alpha$ (8--13\,Hz), $\beta$
-(13--30\,Hz) and $\gamma$ (30--40\,Hz) bands. An absolute feature is the $\log_{10}$ band power averaged over the
-channels of a region: frontal (16 channels), central (13), temporal (8), parietal (16) or occipital (8); TP10 only
-enters the reference. A relative feature divides each band by the sum of the five bands, per channel, before the
-logarithm and the region average. This gives 25 absolute and 25 relative band powers. The ECG was band-passed to
+\subsection{Feature Extraction}\label{sec:feature_extraction}
+For each 2-s epoch, the power spectral density was estimated between 1 and 40\,Hz with Welch's 
+method \citep{welch1967}, and band power is computed as its mean in the $\delta$ 
+(1--4\,Hz), $\theta$ (4--8\,Hz), $\alpha$ (8--13\,Hz), $\beta$
+(13--30\,Hz) and $\gamma$ (30--40\,Hz) bands. An absolute band power is computed as the 
+$\log_{10}$ band power averaged over the
+channels of a region: frontal (16 channels), central (13), temporal (8), parietal (16) or 
+occipital (8). Also, a relative band power which divides each band by the sum of the five bands 
+per channel is computed before the logarithm and region average. This gives 25 absolute and 25 
+relative band powers. 
+
+The ECG was band-passed to
 5--30\,Hz (zero phase) with its sign set so that R-peaks point upward; R-peaks are maxima at least 0.33\,s apart
 with a prominence of at least 1.5 SD, and inter-beat intervals outside 0.33--1.5\,s were discarded. Heart rate and
 the RMSSD of successive intervals \citep{taskforce1996} were computed in a 20-s window centred on each epoch that
@@ -196,11 +220,12 @@ epochs only. Analyses that include session~2 use all three
 sessions for the $z$-score.
 
 \subsection{Nested cross-subject validation}\label{sec:cv}
-
-A within-subject split (first half of each run against the second) measures how well a classifier separates one
-person's recording days. LOSO validation tests on a new person, but when NSGA-II selects features by LOSO accuracy
-over all subjects, every subject serves as test data during the selection, and the accuracy of the chosen subset is
-biased upward \citep{ambroise2002,varma2006,cawley2010}. We therefore nest the search in an outer loop whose test
+For the profeiciency classification, a within-subject split (first half of each run against the 
+second) effectively measures how well a classifier separates one
+person's recording days, learning day-signatures specific to the person and may not generalise well to other 
+people. While LOSO validation tests on a new person, NSGA-II selection of features by LOSO accuracy over 
+all subjects biases the repported score upwards \citep{ambroise2002,varma2006,cawley2010}. We 
+therefore nest the search in an outer loop whose test
 subjects never take part in it. The outer loop shuffles the nine subjects (seeded) into five groups, four of two and
 one of one (leave-several-subjects-out, LSSO-5), and holds each group out once. The inner loop splits the remaining
 seven or eight selection subjects into three groups (LSSO-3) or one subject at a time (LOSO), giving the schemes
@@ -215,19 +240,23 @@ subjects, tested on the inner-validation subjects and averaged over the inner fo
 recall over the $C$ classes, $\BA=\frac1C\sum_c M_{cc}/\sum_{c'}M_{cc'}$ for the confusion matrix $M$; it does not
 reward predicting the larger class, and its chance level is $1/C$ \citep{brodersen2010}. The fitness classifier is
 shrinkage LDA with the Ledoit--Wolf covariance \citep{blankertz2011,ledoit2004}, which stays well conditioned with 52
-correlated features; plain LDA with all 52 features fell to chance level across subjects \TODO{add the plain vs.\
-shrinkage LDA comparison}. Our NumPy implementation uses
+correlated features; plain LDA with all 52 features fell to chance level across subjects. 
+
+\subsection{NSGA-II}\label{sec:NSGA-II}
+Our NumPy implementation uses
 binary tournaments on non-domination rank and crowding distance, uniform crossover with probability $p_c$, bit-flip
 mutation with probability $p_m$ per bit, and elitist survival ($\mu+\mu$) over the de-duplicated parents and
 children; a mask left empty gets one random bit switched on. Fitness values are cached per mask, and every
 classifier is deterministic, so a mask always receives the same score. The bit density of each initial mask is drawn from $U(0.05,0.5)$, so the first population spans many
 subset sizes. Convergence is tracked by the hypervolume of the population \citep{zitzler1999} with reference point
-$(1,P+1)$, normalised by the area of the reference box. A grid search (seed 0, $\mu=50$, $G=25$) over
+$(1,P+1)$, normalised by the area of the reference box. 
+
+A grid search (seed 0, $\mu=50$, $G=25$) over
 $p_c\in\{0.3,0.5,0.7\}$ and $p_m\in\{1/P,0.3,0.5,0.7\}$ scored each nested scheme by its held-out accuracy averaged
 over subset sizes, the LOSO search by its best LOSO accuracy and the within-subject search by the mean best
 validation accuracy. With $p_m\ge0.3$, mutation flips on average 16 or more of the 52 bits of every
-child and the search behaves like random sampling; $p_m=1/P$ also scored highest in every scheme
-(Sec.~\ref{sec:res_nested}). All final runs use $p_c=0.5$, $p_m=1/P$, $\mu=50$ and $G=100$ with five seeds, which set the
+child and the search behaves like random sampling.Post grid-search, all final runs use $p_c=0.5$, 
+$p_m=1/P$, $\mu=50$ and $G=100$ with five seeds, which set the
 NSGA-II random stream and the assignment of subjects to folds.
 
 In each outer fold, NSGA-II runs on the selection subjects, and its Pareto front holds the non-dominated mask of each
@@ -241,7 +270,7 @@ search over all nine subjects with the same knee rule, whose accuracy is a selec
 search per subject with the mean accuracy of half~1$\to$half~2 and half~2$\to$half~1 as fitness, for which we
 report each subject's best validation accuracy averaged over subjects.
 
-\subsection{Control-task detrending}\label{sec:pvt}
+\subsection{Testing for Session-Effects}\label{sec:session_effects_test}
 
 % Results figures (Figs. 1--6) are defined here so that each can start a page that still has text below it;
 % \FloatBarrier before the data statement keeps every figure ahead of the references.
@@ -311,9 +340,11 @@ report each subject's best validation accuracy averaged over subjects.
 \end{figure*}
 
 
-Whatever separates the PVT's S1 and S3 epochs is an effect of the recording day, such as cap placement, impedance
-or arousal, since the PVT shares the sessions and the cap with the MATB but has nothing to learn; its epochs pass
-through the same pipeline. On the LSSO outer folds we ran four checks: (1) PVT S1 vs.\ S3 held-out
+We treat whatever separates the PVT's S1 and S3 epochs as an effect of the recording day, such as cap placement, impedance
+or arousal. Since the PVT shares the sessions and the cap with the MATB but has nothing to learn; its epochs pass
+through the same pipeline. 
+
+On the LSSO outer folds we ran four checks: (1) PVT S1 vs.\ S3 held-out
 accuracy; (2) the fold's MATB S1-vs-S3 classifier tested on the held-out subject's PVT epochs; (3) the cosine
 between the MATB and PVT LDA weight vectors of a fold; and (4) held-out accuracy for the day pairs S1--S2, S2--S3
 and S1--S3 on both tasks. A day effect shared across people predicts values above chance in checks 1--3 and a PVT
@@ -322,6 +353,7 @@ the adjacent pairs. Each check uses all 52 features and the knee subset of an NS
 and fold. Accuracies over the nine held-out subjects are compared with two-sided Wilcoxon signed-rank tests
 \citep{wilcoxon1945}.
 
+\subsection{Control-task detrending}\label{sec:pvt}
 Detrending removes the PVT session shift from the MATB features. For a set $T$ of training subjects,
 \begin{equation}\label{eq:daydir}
       \mathbf d_T=\frac{\mathbf u_T}{\lVert\mathbf u_T\rVert},\qquad
@@ -333,19 +365,26 @@ keeps the part of the MATB change orthogonal to $\mathbf d_T$, where learning sh
 recomputed for every training set (each outer fold's selection subjects and each inner training split) from the
 training subjects' PVT only, so the held-out subjects influence neither the direction nor the search. It is applied to all 52
 features before the mask, so NSGA-II searches the detrended features, and the same detrending is used in the four
-checks and in the L1 baseline; it applies to the session target only. As a simpler alternative we kept only the 24 relative band powers without frontal $\gamma$,
+checks and in the L1 baseline; it applies to the session target only.
+
+As a simpler alternative we kept only the 24 relative band powers without frontal $\gamma$,
 which is prone to muscle artefacts, since a ratio of band powers cancels overall amplitude changes between days.
 
 \subsection{Baselines}\label{sec:baselines}
 
-L1-penalised logistic regression \citep{tibshirani1996} sets many weights to zero, so sweeping its inverse penalty
-$C$ (40 log-spaced values from $10^{-4}$ to 10; liblinear solver \citep{pedregosa2011}) gives a path of subsets. On
-the same outer folds and seeds as NSGA-II, the L1 model was fitted for each $C$ on the selection subjects, and its
+L1-penalised logistic regression \citep{tibshirani1996} sets many weights to zero effectively acting 
+as a feature selector, so sweeping its inverse penalty gives a path of subsets; we evlaute these subsets 
+comparing using a logistic regression modelm, then comparing to LDA on the same subsets and LDA 
+with NSGA-II as the feature selector. 
+
+On the same outer folds and seeds as NSGA-II, the L1 model was fitted for each $C$ on the selection subjects, and its
 non-zero weights gave the subset. Each $C$ was scored by refitting on the inner LSSO-3 splits, the knee was chosen
 with the NSGA-II rule, and the knee was tested on the held-out subjects with the L1 model and with LDA refitted on
 the subset; the latter differs from NSGA-II only in the selector. We ran the comparison with and without PVT
 detrending. The L1 path has no randomness, so the seed only changes the fold assignment, and held-out accuracy is
-averaged over each fold's held-out subjects and then over the folds. A random search with the budget of NSGA-II, $\mu(G+1)=5050$ masks per fold drawn like its initial
+averaged over each fold's held-out subjects and then over the folds. 
+
+A random search with the budget of NSGA-II, $\mu(G+1)=5050$ masks per fold drawn like its initial
 population, went through the same front, knee rule and held-out test, and fixed feature groups (25 absolute, 25
 relative, two ECG, all 52) were scored on the same folds. The difference between the random search
 and the NSGA-II run of the same seed measures what selection, crossover and mutation add.
@@ -428,7 +467,7 @@ objective (0.2 points within subject), and 0--0.8 points for the difficulty clas
 The within-subject validation scheme is inherently biased. We therefore repeat the
 NSGA-II plus LDA classification for the cross-subject validation schemes---with fixed parameters:
 $p_m=1/P$, $p_c=0.5$, $\mu=50$, $G=100$---across 5 seeds. We observe that the cross-subject
-schemes converge in their optimistic hypervolume (see Appendix), and the nested schemes in their unbiased
+schemes converge in their optimistic hypervolume (Fig.~\ref{fig:app_hv}), and the nested schemes in their unbiased
 (held-out) performance with similar knees; however, the LSSO/LOSO combination
 has an exceptionally high runtime compared to the other validation schemes (Tab.~\ref{tab:schemes}).
 Additionally, significant gains in the hypervolume of the cross-subject validation schemes occur
@@ -439,7 +478,7 @@ validation schemes with the LOSO scheme. Using the artifacts of the single-seed 
 the rank correlation of feature selection frequencies (Spearman's $\rho$) and the overlap of feature
 subsets beyond chance (chance-corrected Jaccard index, $\kappa$) between pairs of validation schemes.
 The Pareto fronts of the nested schemes agree much more with LOSO than those of the within-subject
-scheme in both classification objectives (Tab.~\ref{tab:agreement}). Analysing the selection frequency of
+scheme in both classification objectives (Tab.~\ref{tab:agreement}, Fig.~\ref{fig:app_agree}). Analysing the selection frequency of
 features for each scheme across the seeds of the fixed-parameter runs ($p_m=1/P$, $p_c=0.5$, $\mu=50$,
 $G=100$), the leading EEG features are selected consistently across seeds for both classification
 objectives (Fig.~\ref{fig:selEEG}). Heart rate is selected consistently across seeds for the difficulty
@@ -596,11 +635,11 @@ NSGA-II finds smaller and more accurate subsets than the L1 path (Figs.~\ref{fig
 its knees hold 7.5 features and reach 0.739, against 13.8 features and 0.709--0.720 for L1, which is no better
 than all 52 features (0.719). With at most three features, NSGA-II already reaches 0.740. The L1 model and LDA
 refitted on its subset score almost the same (Pearson $r=0.96$; Fig.~\ref{fig:l1diag}), so the gap lies in the
-subsets L1 chooses, not in the classifier. After PVT detrending, the L1 knees grow to about 30 features and fall
+subsets L1 chooses, not in the classifier. After PVT detrending, the L1 knees grow to about 30 features (Fig.~\ref{fig:app_l1}) and fall
 below all 52 features (0.658 against 0.677).
 
 The random search isolates what the evolutionary operators add. Its hypervolume rises from 0.701 to 0.763,
-against 0.721 to 0.791 for NSGA-II (Fig.~\ref{fig:rhv}), but on the held-out subjects the gap is small: 0.733
+against 0.721 to 0.791 for NSGA-II (Figs.~\ref{fig:rhv} and~\ref{fig:app_rhv}), but on the held-out subjects the gap is small: 0.733
 with 9.6 features against 0.739 with 7.5 (Fig.~\ref{fig:rknee}), with NSGA-II ahead in four of the five seeds on
 both. The 25 absolute band powers reach the same accuracy (0.743) with over three times as many features. The
 search, not the classifier, therefore gives NSGA-II its smaller knees (RQ3); its main benefit is a smaller subset
@@ -630,7 +669,7 @@ at the same accuracy, not a higher accuracy.
 We compare LDA with an RBF-kernel SVM as the classifier inside the NSGA-II fitness (Sec.~\ref{sec:classifiers}).
 The SVM changes the held-out accuracy by just a bit (Tab.~\ref{tab:clf}): for proficiency its knees reach 0.767 against
 0.742 for LDA, a difference about as large as the spread between the two LDA seeds (0.726 and 0.758), and for
-difficulty the two are level (0.563 and 0.557), with similar knee sizes throughout.
+difficulty the two are level (0.563 and 0.557), with similar knee sizes throughout (Fig.~\ref{fig:app_clf}).
 
 Both classifiers choose largely the same features (Fig.~\ref{fig:ctopo}; rank correlation of selection
 frequencies 0.69 for proficiency and 0.60 for difficulty): absolute temporal $\beta$, central $\beta$ and central
@@ -663,7 +702,10 @@ the PVT, which has nothing to learn, so they read each person's recording day (S
 subjects, MATB-trained models transfer to the PVT with weights that do not depend on the training subjects, so
 part of the cross-subject signal is a day shift shared by people. Within-subject proficiency accuracies can thus
 be day effects, and a proficiency decoder needs a no-learning control. In our data the session is at once the
-day and the label, the label is a session number rather than measured skill, and the checks use one seed. Future
+day and the label, the label is a session number rather than measured skill, and the checks use one seed. The PVT
+is also only an approximate control: we chose it because its protocol is identical in every session and, as a
+stimulus--response reaction-time task rather than a cognitive-motor task like the MATB, we assume it has nothing
+to learn, although reaction times may still change with practice. Future
 work should label proficiency from behaviour, such as tracking error, or record a control block in every session.
 
 \paragraph{PVT detrending (RQ2).} Removing the PVT shift removes the cross-task transfer and most of the MATB
@@ -687,7 +729,9 @@ objective alongside accuracy and subset size, and use more seeds.
 \paragraph{Classifiers (RQ3).} The RBF-kernel SVM changes neither the accuracy beyond the seed spread nor the
 selected features, and for difficulty the errors concentrate on the medium level (Sec.~\ref{sec:clf_results}).
 The features, not the classifier, limit the accuracy, so the cheaper LDA is adequate inside the fitness, and
-difficulty behaves as a graded rather than a categorical target. The SVM was not tuned ($C=1$, default kernel
+difficulty behaves as a graded rather than a categorical target. Heart rate, selected consistently across seeds
+for difficulty but rarely for proficiency (Fig.~\ref{fig:selECG}), supports this, since it may rise with the
+workload of each level, whereas the RMSSD used for proficiency is selected less often and less consistently. The SVM was not tuned ($C=1$, default kernel
 width), was run with two seeds and $G=50$, and its confusion matrices are pooled over folds and seeds. Future work
 should tune the SVM in an inner loop on the knee subsets only, where it is cheap, and model difficulty as an
 ordinal target.
@@ -777,6 +821,56 @@ baseline.
 \setlength{\bibsep}{0pt plus 0.3pt}
 \bibliographystyle{unsrtnat}
 \bibliography{references}
+
+% =====================================================================
+% Supplementary figures (panels removed from Figs. 1-4), cropped from notebooks/presentation_report_figures
+\onecolumn
+\normalsize
+\appendix
+\renewcommand{\thefigure}{A\arabic{figure}}
+\setcounter{figure}{0}
+\section*{Appendix: Supplementary Figures}\label{app:figs}
+
+\begin{center}
+            \includegraphics[width=0.9\textwidth]{../notebooks/presentation_report_figures/Fig_1b_Grid_Result_5Seeds_Hypervolume.pdf}
+      \captionof{figure}{Convergence of NSGA-II (proficiency top, difficulty bottom; $p_c=0.5$, $p_m=1/P$, $\mu=50$, $G=100$,
+            five seeds). Left: hypervolume gain over generation 0 (mean, dashed $\pm1$ SD over seeds). Right:
+            hypervolume at generation 0 (hatched) and at the final generation (solid); dots: seeds.}
+      \label{fig:app_hv}
+\end{center}\medskip
+
+\begin{center}
+            \includegraphics[width=0.9\textwidth]{../notebooks/presentation_report_figures/Fig_1c_ParetoFront_Agreement.pdf}
+      \captionof{figure}{Agreement of each scheme's Pareto front with the LOSO front (proficiency top, difficulty bottom; grid
+            runs with $p_m=1/P$, one point per $p_c$). Left: Spearman $\rho$ of feature selection frequencies.
+            Middle: chance-corrected overlap $\kappa$ of the front subsets. Right: $\kappa$ of the knee subsets.}
+      \label{fig:app_agree}
+\end{center}\medskip
+
+\begin{center}
+            \includegraphics[width=0.9\textwidth,trim=155 0 0 132,clip]{../notebooks/presentation_report_figures/Fig_3a_sparse_lr_comparison.pdf}
+      \captionof{figure}{L1 selection diagnostics (proficiency, LSSO/LSSO, five seeds; filled: no PVT detrending, open:
+            PVT-detrended; one point per fold and seed). Left: knee subset size against the chosen penalty $C$.
+            Right: inner BA used to
+            choose $C$ against the held-out BA of LDA refitted on the L1 subset.}
+      \label{fig:app_l1}
+\end{center}\medskip
+
+\begin{center}
+            \begin{minipage}[b]{0.42\textwidth}
+                        \includegraphics[width=\linewidth,trim=0 135 159 24,clip]{../notebooks/presentation_report_figures/Fig_3b_baselines_random_mask_comparison.pdf}
+            \captionof{figure}{Hypervolume gain over generation 0 of NSGA-II (LSSO/LSSO) and of the random search with the
+                  same budget (``baselines''); mean, dashed $\pm1$ SD over five seeds (proficiency).}
+            \label{fig:app_rhv}
+      \end{minipage}\hfill
+      \begin{minipage}[b]{0.55\textwidth}
+                        \includegraphics[width=\linewidth,trim=0 151 165 0,clip]{../notebooks/presentation_report_figures/Fig_4a_Classifier_Comparison.pdf}
+            \captionof{figure}{Held-out BA and size of the knees with LDA and the RBF-kernel SVM as fitness classifier
+                  (LSSO/LSSO, $G=50$); small: one seed (bar: min--max over folds), large: mean of two seeds
+                  ($\pm1$ SD). (i) Proficiency, (ii) difficulty.}
+            \label{fig:app_clf}
+      \end{minipage}
+\end{center}\medskip
 
 % =====================================================================
 % Appendix commented out for the 10-page limit (restore by deleting \iffalse and \fi).
