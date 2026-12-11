@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="160mm" height="47.0mm" viewBox="0 0 1600 470">
+<defs>
+<marker id="ah" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto" markerUnits="strokeWidth">
+<path d="M0,0 L8,4 L0,8 z" fill="#333"/></marker>
+<pattern id="hat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<rect width="8" height="8" fill="#eeeeee"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="3"/></pattern>
+</defs>
+<rect width="1600" height="470" fill="#ffffff"/>
+<rect x="0" y="0" width="470" height="470" rx="0" fill="#eef4fa" stroke="none" stroke-width="0" />
+<rect x="480" y="0" width="570" height="470" rx="0" fill="#fff1f1" stroke="none" stroke-width="0" />
+<rect x="1060" y="0" width="540" height="470" rx="0" fill="#f5f3ff" stroke="none" stroke-width="0" />
+<text x="235" y="34" style="font-family:'EB Garamond',Garamond,serif;font-size:26px;font-weight:bold;fill:#222;text-anchor:middle;">(a) Data per subject</text>
+<text x="262" y="62" style="font-family:'EB Garamond',Garamond,serif;font-size:16px;font-weight:normal;fill:#222;text-anchor:middle;">proficiency: practice across sessions</text>
+<path d="M 80,74 L 455,74" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="144" y="100" style="font-family:'EB Garamond',Garamond,serif;font-size:19px;font-weight:bold;fill:#222;text-anchor:end;">S1</text>
+<text x="152" y="100" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#555;text-anchor:start;">week 1</text>
+<rect x="94" y="112" width="112" height="48" rx="6" fill="#dce6f2" stroke="none" stroke-width="0" />
+<text x="150" y="133" style="font-family:'EB Garamond',Garamond,serif;font-size:16px;font-weight:600;fill:#1f2d40;text-anchor:middle;">MATB easy</text>
+<text x="150" y="152" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f2d40;text-anchor:middle;">EEG + ECG, 5 min</text>
+<rect x="94" y="170" width="112" height="48" rx="6" fill="#9db9da" stroke="none" stroke-width="0" />
+<text x="150" y="191" style="font-family:'EB Garamond',Garamond,serif;font-size:16px;font-weight:600;fill:#1f2d40;text-anchor:middle;">MATB medium</text>
+<text x="150" y="210" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f2d40;text-anchor:middle;">EEG + ECG, 5 min</text>
+<rect x="94" y="228" width="112" height="48" rx="6" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="150" y="249" style="font-family:'EB Garamond',Garamond,serif;font-size:16px;font-weight:600;fill:#ffffff;text-anchor:middle;">MATB difficult</text>
+<text x="150" y="268" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#ffffff;text-anchor:middle;">EEG + ECG, 5 min</text>
+<rect x="94" y="300" width="112" height="36" rx="6" fill="#e3e3e3" stroke="none" stroke-width="0" />
+<text x="150" y="324" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:600;fill:#444;text-anchor:middle;">PVT · 90 trials</text>
+<text x="264" y="100" style="font-family:'EB Garamond',Garamond,serif;font-size:19px;font-weight:bold;fill:#222;text-anchor:end;">S2</text>
+<text x="272" y="100" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#555;text-anchor:start;">week 2</text>
+<rect x="214" y="112" width="112" height="48" rx="6" fill="#dce6f2" stroke="none" stroke-width="0" />
+<text x="270" y="133" style="font-family:'EB Garamond',Garamond,serif;font-size:16px;font-weight:600;fill:#1f2d40;text-anchor:middle;">MATB easy</text>
+<text x="270" y="152" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f2d40;text-anchor:middle;">EEG + ECG, 5 min</text>
+<rect x="214" y="170" width="112" height="48" rx="6" fill="#9db9da" stroke="none" stroke-width="0" />
+<text x="270" y="191" style="font-family:'EB Garamond',Garamond,serif;font-size:16px;font-weight:600;fill:#1f2d40;text-anchor:middle;">MATB medium</text>
+<text x="270" y="210" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f2d40;text-anchor:middle;">EEG + ECG, 5 min</text>
+<rect x="214" y="228" width="112" height="48" rx="6" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="270" y="249" style="font-family:'EB Garamond',Garamond,serif;font-size:16px;font-weight:600;fill:#ffffff;text-anchor:middle;">MATB difficult</text>
+<text x="270" y="268" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#ffffff;text-anchor:middle;">EEG + ECG, 5 min</text>
+<rect x="214" y="300" width="112" height="36" rx="6" fill="#e3e3e3" stroke="none" stroke-width="0" />
+<text x="270" y="324" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:600;fill:#444;text-anchor:middle;">PVT · 90 trials</text>
+<text x="384" y="100" style="font-family:'EB Garamond',Garamond,serif;font-size:19px;font-weight:bold;fill:#222;text-anchor:end;">S3</text>
+<text x="392" y="100" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#555;text-anchor:start;">week 3</text>
+<rect x="334" y="112" width="112" height="48" rx="6" fill="#dce6f2" stroke="none" stroke-width="0" />
+<text x="390" y="133" style="font-family:'EB Garamond',Garamond,serif;font-size:16px;font-weight:600;fill:#1f2d40;text-anchor:middle;">MATB easy</text>
+<text x="390" y="152" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f2d40;text-anchor:middle;">EEG + ECG, 5 min</text>
+<rect x="334" y="170" width="112" height="48" rx="6" fill="#9db9da" stroke="none" stroke-width="0" />
+<text x="390" y="191" style="font-family:'EB Garamond',Garamond,serif;font-size:16px;font-weight:600;fill:#1f2d40;text-anchor:middle;">MATB medium</text>
+<text x="390" y="210" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f2d40;text-anchor:middle;">EEG + ECG, 5 min</text>
+<rect x="334" y="228" width="112" height="48" rx="6" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="390" y="249" style="font-family:'EB Garamond',Garamond,serif;font-size:16px;font-weight:600;fill:#ffffff;text-anchor:middle;">MATB difficult</text>
+<text x="390" y="268" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#ffffff;text-anchor:middle;">EEG + ECG, 5 min</text>
+<rect x="334" y="300" width="112" height="36" rx="6" fill="#e3e3e3" stroke="none" stroke-width="0" />
+<text x="390" y="324" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:600;fill:#444;text-anchor:middle;">PVT · 90 trials</text>
+<path d="M 62,112 L 62,272" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="42" y="192" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#222;text-anchor:middle;" transform="rotate(-90 42 192)">easy <tspan style="font-family:DejaVu Sans;font-size:85%">→</tspan> difficult</text>
+<line x1="80" y1="290" x2="455" y2="290" stroke="#999" stroke-dasharray="6,5" stroke-width="1.5"/>
+<text x="262" y="362" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#444;text-anchor:middle;font-style:italic">PVT: same-day control with nothing to learn</text>
+<text x="235" y="400" style="font-family:'EB Garamond',Garamond,serif;font-size:17px;font-weight:normal;fill:#222;text-anchor:middle;">Subjects 1–9 · 62 EEG channels + ECG · 500 Hz</text>
+<text x="235" y="428" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:middle;">Proficiency: S1 vs S3 (levels pooled)</text>
+<text x="235" y="452" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:middle;">Difficulty: 3 levels (sessions pooled)</text>
+<text x="765" y="34" style="font-family:'EB Garamond',Garamond,serif;font-size:26px;font-weight:bold;fill:#222;text-anchor:middle;">(b) Preprocessing (each run separately)</text>
+<text x="560" y="62" style="font-family:'EB Garamond',Garamond,serif;font-size:18px;font-weight:bold;fill:#7a1f1f;text-anchor:middle;">EEG</text>
+<rect x="500" y="72" width="245" height="42" rx="6" fill="#b3a7ea" stroke="none" stroke-width="0" />
+<text x="622.5" y="90.3" style="font-family:'EB Garamond',Garamond,serif;font-size:18px;font-weight:600;fill:#1f1a40;text-anchor:middle;">Notch filter</text>
+<text x="622.5" y="109.3" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f1a40;text-anchor:middle;">50 Hz</text>
+<rect x="500" y="134" width="245" height="42" rx="6" fill="#b3a7ea" stroke="none" stroke-width="0" />
+<text x="622.5" y="152.3" style="font-family:'EB Garamond',Garamond,serif;font-size:18px;font-weight:600;fill:#1f1a40;text-anchor:middle;">Band-pass filter</text>
+<text x="622.5" y="171.3" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f1a40;text-anchor:middle;">1–40 Hz, zero phase</text>
+<path d="M 622.5,114 L 622.5,131" fill="none" stroke="#333" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="500" y="196" width="245" height="42" rx="6" fill="#b3a7ea" stroke="none" stroke-width="0" />
+<text x="622.5" y="214.3" style="font-family:'EB Garamond',Garamond,serif;font-size:18px;font-weight:600;fill:#1f1a40;text-anchor:middle;">Resample</text>
+<text x="622.5" y="233.3" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f1a40;text-anchor:middle;">500 <tspan style="font-family:DejaVu Sans;font-size:85%">→</tspan> 250 Hz</text>
+<path d="M 622.5,176 L 622.5,193" fill="none" stroke="#333" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="500" y="258" width="245" height="42" rx="6" fill="#b3a7ea" stroke="none" stroke-width="0" />
+<text x="622.5" y="276.3" style="font-family:'EB Garamond',Garamond,serif;font-size:18px;font-weight:600;fill:#1f1a40;text-anchor:middle;">Identify bad channels</text>
+<text x="622.5" y="295.3" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f1a40;text-anchor:middle;">flat or |robust z| > 3</text>
+<path d="M 622.5,238 L 622.5,255" fill="none" stroke="#333" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="785" y="72" width="245" height="42" rx="6" fill="#b3a7ea" stroke="none" stroke-width="0" />
+<text x="907.5" y="90.3" style="font-family:'EB Garamond',Garamond,serif;font-size:18px;font-weight:600;fill:#1f1a40;text-anchor:middle;">Pool across sessions</text>
+<text x="907.5" y="109.3" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f1a40;text-anchor:middle;">union of bad channels</text>
+<rect x="785" y="134" width="245" height="42" rx="6" fill="#b3a7ea" stroke="none" stroke-width="0" />
+<text x="907.5" y="152.3" style="font-family:'EB Garamond',Garamond,serif;font-size:18px;font-weight:600;fill:#1f1a40;text-anchor:middle;">Drop bad channels</text>
+<text x="907.5" y="171.3" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f1a40;text-anchor:middle;">same channels in all sessions</text>
+<path d="M 907.5,114 L 907.5,131" fill="none" stroke="#333" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="785" y="196" width="245" height="42" rx="6" fill="#b3a7ea" stroke="none" stroke-width="0" />
+<text x="907.5" y="214.3" style="font-family:'EB Garamond',Garamond,serif;font-size:18px;font-weight:600;fill:#1f1a40;text-anchor:middle;">Average re-reference</text>
+<text x="907.5" y="233.3" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f1a40;text-anchor:middle;">mean of good channels</text>
+<path d="M 907.5,176 L 907.5,193" fill="none" stroke="#333" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="785" y="258" width="245" height="42" rx="6" fill="#b3a7ea" stroke="none" stroke-width="0" />
+<text x="907.5" y="276.3" style="font-family:'EB Garamond',Garamond,serif;font-size:18px;font-weight:600;fill:#1f1a40;text-anchor:middle;">Cut 2-s epochs</text>
+<text x="907.5" y="295.3" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f1a40;text-anchor:middle;">MATB ≈150/run; PVT ≈90/session</text>
+<path d="M 907.5,238 L 907.5,255" fill="none" stroke="#333" stroke-width="2" marker-end="url(#ah)"/>
+<path d="M 745,279.0 L 765,279.0 L 765,56 L 907.5,56 L 907.5,70" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="560" y="335" style="font-family:'EB Garamond',Garamond,serif;font-size:18px;font-weight:bold;fill:#7a1f1f;text-anchor:middle;">ECG</text>
+<rect x="500" y="343" width="165" height="76" rx="6" fill="#b3a7ea" stroke="none" stroke-width="0" />
+<text x="582.5" y="377.95" style="font-family:'EB Garamond',Garamond,serif;font-size:17px;font-weight:600;fill:#1f1a40;text-anchor:middle;">Band-pass</text>
+<text x="582.5" y="396.95" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f1a40;text-anchor:middle;">5–30 Hz, zero phase</text>
+<rect x="688" y="343" width="165" height="76" rx="6" fill="#b3a7ea" stroke="none" stroke-width="0" />
+<text x="770.5" y="368.95" style="font-family:'EB Garamond',Garamond,serif;font-size:17px;font-weight:600;fill:#1f1a40;text-anchor:middle;">R-peaks</text>
+<text x="770.5" y="387.95" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f1a40;text-anchor:middle;"><tspan style="font-family:DejaVu Sans;font-size:85%">≥</tspan> 0.33 s apart,</text>
+<text x="770.5" y="405.95" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f1a40;text-anchor:middle;">prominence <tspan style="font-family:DejaVu Sans;font-size:85%">≥</tspan> 1.5 SD</text>
+<path d="M 665,381 L 686,381" fill="none" stroke="#333" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="876" y="343" width="165" height="76" rx="6" fill="#b3a7ea" stroke="none" stroke-width="0" />
+<text x="958.5" y="377.95" style="font-family:'EB Garamond',Garamond,serif;font-size:17px;font-weight:600;fill:#1f1a40;text-anchor:middle;">Inter-beat intervals</text>
+<text x="958.5" y="396.95" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f1a40;text-anchor:middle;">keep 0.33–1.5 s</text>
+<path d="M 853,381 L 874,381" fill="none" stroke="#333" stroke-width="2" marker-end="url(#ah)"/>
+<text x="1330" y="34" style="font-family:'EB Garamond',Garamond,serif;font-size:26px;font-weight:bold;fill:#222;text-anchor:middle;">(c) Feature extraction (each 2-s epoch)</text>
+<rect x="1110" y="54" width="440" height="50" rx="6" fill="#b3a7ea" stroke="none" stroke-width="0" />
+<text x="1330.0" y="76.3" style="font-family:'EB Garamond',Garamond,serif;font-size:18px;font-weight:600;fill:#1f1a40;text-anchor:middle;">Welch PSD <tspan style="font-family:DejaVu Sans;font-size:85%">→</tspan> band power</text>
+<text x="1330.0" y="95.3" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f1a40;text-anchor:middle;">δ 1–4 · θ 4–8 · α 8–13 · β 13–30 · γ 30–40 Hz</text>
+<rect x="1078" y="130" width="240" height="48" rx="6" fill="#b3a7ea" stroke="none" stroke-width="0" />
+<text x="1198.0" y="151.3" style="font-family:'EB Garamond',Garamond,serif;font-size:18px;font-weight:600;fill:#1f1a40;text-anchor:middle;">Absolute</text>
+<text x="1198.0" y="170.3" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f1a40;text-anchor:middle;">log10 band power</text>
+<rect x="1342" y="130" width="240" height="48" rx="6" fill="#b3a7ea" stroke="none" stroke-width="0" />
+<text x="1462.0" y="151.3" style="font-family:'EB Garamond',Garamond,serif;font-size:18px;font-weight:600;fill:#1f1a40;text-anchor:middle;">Relative</text>
+<text x="1462.0" y="170.3" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f1a40;text-anchor:middle;">band / <tspan style="font-family:DejaVu Sans;font-size:85%">Σ</tspan> 5 bands, log10</text>
+<path d="M 1230,104 L 1198,128" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<path d="M 1430,104 L 1462,128" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="1110" y="204" width="440" height="48" rx="6" fill="#b3a7ea" stroke="none" stroke-width="0" />
+<text x="1330.0" y="225.3" style="font-family:'EB Garamond',Garamond,serif;font-size:18px;font-weight:600;fill:#1f1a40;text-anchor:middle;">Region averaging</text>
+<text x="1330.0" y="244.3" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f1a40;text-anchor:middle;">frontal · central · temporal · parietal · occipital</text>
+<path d="M 1198,178 L 1230,202" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<path d="M 1462,178 L 1430,202" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="1455" y="282" style="font-family:'EB Garamond',Garamond,serif;font-size:16px;font-weight:bold;fill:#3b2f8f;text-anchor:middle;">ECG</text>
+<rect x="1330" y="290" width="250" height="56" rx="6" fill="#b3a7ea" stroke="none" stroke-width="0" />
+<text x="1455.0" y="315.3" style="font-family:'EB Garamond',Garamond,serif;font-size:18px;font-weight:600;fill:#1f1a40;text-anchor:middle;">HR + RMSSD</text>
+<text x="1455.0" y="334.3" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#1f1a40;text-anchor:middle;">20-s window around the epoch</text>
+<path d="M 1200,252 L 1200,378" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="1210" y="300" style="font-family:'EB Garamond',Garamond,serif;font-size:16px;font-weight:normal;fill:#222;text-anchor:start;">25 absolute</text>
+<text x="1210" y="320" style="font-family:'EB Garamond',Garamond,serif;font-size:16px;font-weight:normal;fill:#222;text-anchor:start;">+ 25 relative</text>
+<path d="M 1455,346 L 1455,378" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="1465" y="368" style="font-family:'EB Garamond',Garamond,serif;font-size:16px;font-weight:normal;fill:#222;text-anchor:start;">2</text>
+<rect x="1110" y="380" width="440" height="62" rx="6" fill="#5b4bc4" stroke="none" stroke-width="0" />
+<text x="1330.0" y="407.65" style="font-family:'EB Garamond',Garamond,serif;font-size:19px;font-weight:600;fill:#ffffff;text-anchor:middle;">z-score per subject (no labels)</text>
+<text x="1330.0" y="428.65" style="font-family:'EB Garamond',Garamond,serif;font-size:17px;font-weight:normal;fill:#ffffff;text-anchor:middle;">P = 52 features per epoch</text>
+<path d="M 467,215 L 480,235 L 467,255" fill="none" stroke="#555" stroke-width="4"/>
+<path d="M 1047,215 L 1060,235 L 1047,255" fill="none" stroke="#555" stroke-width="4"/>
+</svg>

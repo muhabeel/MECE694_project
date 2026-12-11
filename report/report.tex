@@ -11,6 +11,7 @@
 \usepackage{xcolor}
 \usepackage{enumitem}
 \usepackage[numbers,sort&compress]{natbib}
+\def\doi#1#2{}  % hide DOIs in the bibliography (page limit); #2 eats the period after each DOI
 \usepackage[hidelinks]{hyperref}
 \usepackage{caption}
 \usepackage{subcaption}
@@ -62,8 +63,7 @@
 
 \raggedbottom
 \begin{document}
-% title block spanning both columns (no contribution table: the project plan asks for member roles on the
-% presentation's title slide only)
+% title block spanning both columns, with the members' contributions (required on the first page)
 \twocolumn[{%
       \begin{center}
             {\Large\bfseries Multi-Objective Sensor and Feature Selection\\[2pt]
@@ -73,6 +73,16 @@
             {\large Emmanuel Olateju \qquad Muhammed Abdurrauf\par}
             \vspace{2pt}
             {\small MEC E 694: Applied Computational Intelligence for Engineers, University of Alberta\par}
+            \vspace{4pt}
+            {\footnotesize\setlength{\tabcolsep}{5pt}%
+            \begin{tabular}{lll}
+                  \toprule
+                  Member             & Contribution & Tasks \\
+                  \midrule
+                  Emmanuel Olateju   & 50\%         & Data processing, validation scheme, analysis; experiments, report and slides (shared) \\
+                  Muhammed Abdurrauf & 50\%         & NSGA-II algorithm, literature review; experiments, report and slides (shared) \\
+                  \bottomrule
+            \end{tabular}\par}
       \end{center}
       \vspace{2pt}
 }]
@@ -173,8 +183,16 @@ session~2 is never used for training. The difficulty target classifies the MATB 
 1--3 pooled, so that each class contains every recording day. Tracking error and reaction time were kept only to
 check the labels.
 
+\begin{figure*}[tbp]
+      \centering
+      \includegraphics[width=0.85\textwidth]{figures/Fig_methods_pipeline.pdf}
+      \caption{Data and processing per subject. (a) Three weekly sessions of MATB runs at three difficulty levels and
+            a PVT control. (b) Preprocessing of each run (EEG and ECG). (c) Features of each 2-s epoch.}
+      \label{fig:methods_pipe}
+\end{figure*}
+
 \subsection{Preprocessing}\label{sec:preprocessing}
-Each run was filtered on its own, so no filter crosses a run boundary: a 50-Hz notch and a 
+Each run was filtered on its own (Fig.~\ref{fig:methods_pipe}), so no filter crosses a run boundary: a 50-Hz notch and a 
 zero-phase 1--40,Hz band-pass, then resampling to 250,Hz to reduce computational cost of 
 signal processing.
 
@@ -194,9 +212,10 @@ the average of these channels,
       \tilde{x}_c(t) = x_c(t) - \frac{1}{|\mathcal{G}_s|}\sum_{j\in\mathcal{G}_s} x_j(t),
 \end{equation}
 where $x_c(t)$ is channel $c$ at sample $t$. The EEG signal was then cut into non-overlapping 
-2-s epochs (500 samples), about 150 per MATB run. 
+2-s epochs (500 samples), 149 per MATB run. 
 For the PVT we kept only the epochs containing a stimulus, about 90 per session
-(one trial each).
+(one trial each). In total, proficiency uses 8046 epochs (4023 per session), difficulty 12069 (4023 per level)
+and the PVT control 2415.
 
 \subsection{Feature Extraction}\label{sec:feature_extraction}
 For each 2-s epoch, the power spectral density was estimated between 1 and 40\,Hz with Welch's 
@@ -219,6 +238,14 @@ remove the very difference between the classes. A held-out subject is thus norma
 epochs only. Analyses that include session~2 use all three
 sessions for the $z$-score.
 
+\begin{figure*}[tbp]
+      \centering
+      \includegraphics[width=0.85\textwidth]{figures/Fig_methods_cv.pdf}
+      \caption{Nested cross-subject validation (seed-0 folds). Left: outer LSSO-5 folds; middle: inner folds of
+            outer fold F1 for LSSO/LSSO and LSSO/LOSO; right: steps in each outer fold.}
+      \label{fig:methods_cv}
+\end{figure*}
+
 \subsection{Nested cross-subject validation}\label{sec:cv}
 For the profeiciency classification, a within-subject split (first half of each run against the 
 second) effectively measures how well a classifier separates one
@@ -229,7 +256,7 @@ therefore nest the search in an outer loop whose test
 subjects never take part in it. The outer loop shuffles the nine subjects (seeded) into five groups, four of two and
 one of one (leave-several-subjects-out, LSSO-5), and holds each group out once. The inner loop splits the remaining
 seven or eight selection subjects into three groups (LSSO-3) or one subject at a time (LOSO), giving the schemes
-LSSO/LSSO and LSSO/LOSO. A subject's epochs always stay on one side of a split.
+LSSO/LSSO and LSSO/LOSO (Fig.~\ref{fig:methods_cv}). A subject's epochs always stay on one side of a split.
 
 NSGA-II \citep{deb2002} searches over binary masks $\bm\in\{0,1\}^P$ and minimises
 \begin{equation}\label{eq:obj}
@@ -281,12 +308,10 @@ report each subject's best validation accuracy averaged over subjects.
       \begin{subfigure}{0pt}\phantomcaption\label{fig:grid}\end{subfigure}%
       \begin{subfigure}{0pt}\phantomcaption\label{fig:selEEG}\end{subfigure}%
       \begin{subfigure}{0pt}\phantomcaption\label{fig:selECG}\end{subfigure}
-      \caption{Grid search and feature selection; proficiency on top, difficulty below. (a) Score of the grid
-            settings with $p_m=1/P$ (green) and $p_m\in\{0.3,0.5,0.7\}$ (grey), seed 0, $\mu=50$, $G=25$; the
-            difference of the medians is printed on the right. (b) Selection frequency of the absolute band powers in
-            the front subsets, mapped onto the five scalp regions. (c) Selection frequency of heart rate and RMSSD
-            (dots: seeds; marker: mean $\pm$ SD), with the most selected EEG feature in grey. (b, c): $p_c=0.5$,
-            $p_m=1/P$, $\mu=50$, $G=100$, five seeds (within: one).}
+      \caption{Grid search and feature selection; proficiency top, difficulty bottom. (a) Grid score with $p_m=1/P$
+            (green) and $p_m\ge0.3$ (grey); seed 0, $\mu=50$, $G=25$. (b) Selection frequency of the absolute band
+            powers in the front subsets per scalp region. (c) Selection frequency of HR and RMSSD (dots: seeds;
+            mean $\pm$ SD); grey: top EEG feature. (b, c): $p_c=0.5$, $p_m=1/P$, $G=100$, five seeds (within: one).}
       \label{fig:fig1}
 \end{figure*}
 
@@ -297,13 +322,11 @@ report each subject's best validation accuracy averaged over subjects.
       \begin{subfigure}{0pt}\phantomcaption\label{fig:pairs}\end{subfigure}%
       \begin{subfigure}{0pt}\phantomcaption\label{fig:mpairs}\end{subfigure}%
       \begin{subfigure}{0pt}\phantomcaption\label{fig:cross}\label{fig:cos}\label{fig:mcross}\label{fig:mcos}\end{subfigure}
-      \caption{Session (day) effects (knee subsets, seed 0, nine subjects). (a) BA for each pair of sessions on the
-            MATB and the PVT; small symbols: subjects, large: mean $\pm$ SD. (b) MATB day pairs without detrending
-            (baseline), after PVT detrending and with relative power only, under LSSO/LOSO (left) and LSSO/LSSO
-            (right). (c) Top: BA of a classifier trained on one task and tested on the other (within: the same
-            subject's held-out half; orange line: classifier trained on the test task). Middle: cosine between the
-            MATB and PVT LDA weights of the same subject or fold and of different ones. Bottom: cross-task BA under
-            LSSO/LSSO with baseline, PVT-detrended and relative-power features.}
+      \caption{Session (day) effects (knee subsets, seed 0). (a) BA for each session pair on the MATB and the PVT
+            (small: subjects; large: mean $\pm$ SD). (b) MATB session pairs for baseline, PVT-detrended and
+            relative-power features. (c) Top: cross-task BA (orange: classifier trained on the test task). Middle:
+            cosine of MATB and PVT LDA weights, same vs.\ different subject or fold. Bottom: cross-task BA under
+            LSSO/LSSO for the three feature sets.}
       \label{fig:fig3}
 \end{figure*}
 
@@ -316,12 +339,10 @@ report each subject's best validation accuracy averaged over subjects.
       \begin{subfigure}{0pt}\phantomcaption\label{fig:l1diag}\end{subfigure}%
       \begin{subfigure}{0pt}\phantomcaption\label{fig:rhv}\label{fig:rbar}\end{subfigure}%
       \begin{subfigure}{0pt}\phantomcaption\label{fig:rknee}\end{subfigure}
-      \caption{NSGA-II against sparse (L1) and random selection (proficiency, LSSO/LSSO, five seeds). (a) Held-out
-            BA of each fold's best subset with at most $k$ features, without (solid) and with (dashed) PVT
-            detrending; markers: knees. (b) Held-out BA and size of the fold knees (small) and their mean $\pm$ SD
-            over seeds (large). (c) L1 model against LDA refitted on the same L1 subset. (d) Hypervolume at
-            generation 0 (hatched) and at the end (solid) for NSGA-II and a random search with the same budget.
-            (e) Held-out BA and size of the knees of NSGA-II and the random search (per seed and mean $\pm$ SD).}
+      \caption{NSGA-II against L1 and random selection (proficiency, LSSO/LSSO, five seeds). (a) Held-out BA of the
+            best subset with at most $k$ features, without (solid) and with (dashed) PVT detrending. (b) Held-out BA
+            and size of the knees (small: folds; large: mean $\pm$ SD). (c) L1 model vs.\ LDA on the L1 subset.
+            (d) Hypervolume at generation 0 and at the end, NSGA-II vs.\ same-budget random search. (e) Their knees.}
       \label{fig:fig5}
 \end{figure*}
 
@@ -331,11 +352,9 @@ report each subject's best validation accuracy averaged over subjects.
       % sub-labels (a) selection topomaps, (b) confusion matrices
       \begin{subfigure}{0pt}\phantomcaption\label{fig:ctopo}\end{subfigure}%
       \begin{subfigure}{0pt}\phantomcaption\label{fig:cconf}\end{subfigure}
-      \caption{LDA against an RBF-kernel SVM as the fitness classifier (LSSO/LSSO, $p_c=0.5$, $p_m=1/P$, $\mu=50$,
-            $G=50$, two seeds). (a) Selection frequency of the most selected absolute band powers in the front
-            subsets, mapped onto the scalp regions; (i) proficiency, (ii) difficulty. (b) Confusion matrices of the
-            knee classifiers on the held-out subjects, summed over folds and seeds; rows: true class (each row sums
-            to 100\%).}
+      \caption{LDA vs.\ RBF-kernel SVM as fitness classifier (LSSO/LSSO, $G=50$, two seeds). (a) Selection frequency
+            of the top absolute band powers per scalp region; (i) proficiency, (ii) difficulty. (b) Held-out
+            confusion matrices of the knee classifiers, summed over folds and seeds (rows sum to 100\%).}
       \label{fig:clf}
 \end{figure*}
 
@@ -566,8 +585,7 @@ is shared by all classes and is not confounded with the label.
 \end{table}
 
 \subsection{Effect of PVT detrending}\label{sec:detrend_results}
-Unless stated otherwise, results in this subsection are for LSSO/LSSO, which matches the held-out accuracy of
-LSSO/LOSO at less than half its runtime (Tab.~\ref{tab:schemes}). As mentioned in Sec.~\ref{sec:pvt}, we project
+Unless stated otherwise, results in this subsection are for LSSO/LSSO. As mentioned in Sec.~\ref{sec:pvt}, we project
 the session-to-session shift of the PVT epochs, learned strictly from the same training fold, out of the MATB
 epochs. With detrending, MATB$\rightarrow$PVT transfer drops from 0.716 to 0.539 (Fig.~\ref{fig:mcross}), and
 the cosine of the cross-task LDA weights falls from 0.41 to the same level on the same and on different folds
@@ -575,9 +593,7 @@ the cosine of the cross-task LDA weights falls from 0.41 to the same level on th
 under LSSO/LOSO a residual remains (0.617, $p=0.027$; Fig.~\ref{fig:mpairs}). Using relative band powers alone
 removes the MATB S1--S3 difference too (0.544) but keeps the day signal: the PVT stays separable (0.649), and
 transfer (0.600) and weight cosine (0.37) barely change. Across five seeds, detrending lowers the held-out
-accuracy from 0.739 to 0.624 and enlarges the knee from 6--9 to 11--14 features (Tab.~\ref{tab:detrend}). Most of
-the cross-subject proficiency signal is therefore shared with the PVT; the residual may contain learning, but
-because the projection may also remove task-general changes, these data cannot attribute it to learning.
+accuracy from 0.739 to 0.624 and enlarges the knee from 6--9 to 11--14 features (Tab.~\ref{tab:detrend}). 
 
 % Projecting the PVT day direction out of the MATB features (Sec.~\ref{sec:pvt}) removed most of the cross-task
 % transfer and much of the MATB accuracy with it (Fig.~\ref{fig:fig4}). Under LSSO/LOSO, MATB S1--S3 at the fold
@@ -641,9 +657,7 @@ below all 52 features (0.658 against 0.677).
 The random search isolates what the evolutionary operators add. Its hypervolume rises from 0.701 to 0.763,
 against 0.721 to 0.791 for NSGA-II (Figs.~\ref{fig:rhv} and~\ref{fig:app_rhv}), but on the held-out subjects the gap is small: 0.733
 with 9.6 features against 0.739 with 7.5 (Fig.~\ref{fig:rknee}), with NSGA-II ahead in four of the five seeds on
-both. The 25 absolute band powers reach the same accuracy (0.743) with over three times as many features. The
-search, not the classifier, therefore gives NSGA-II its smaller knees (RQ3); its main benefit is a smaller subset
-at the same accuracy, not a higher accuracy.
+both. The 25 absolute band powers reach the same accuracy (0.743) with over three times as many features.
 
 \begin{table}[!htbp]
       \centering\footnotesize
@@ -679,8 +693,7 @@ difficulty. The SVM selects RMSSD more often for proficiency (0.63 against 0.22)
 The confusion matrices (Fig.~\ref{fig:cconf}) show where the errors lie. For proficiency, both classifiers
 recognise S1 and S3 about equally well (LDA 73\% and 78\%, SVM 80\% and 75\%). For difficulty, both recognise the
 easy (68\%) and difficult (63--67\%) levels, but the medium level is at chance (31--33\%) and is taken for either
-neighbour about equally often. A non-linear boundary thus changes neither the selected features nor the accuracy
-beyond the spread between seeds, and the cheaper LDA remains a reasonable fitness classifier.
+neighbour about equally often.
 
 
 % =====================================================================
@@ -810,8 +823,7 @@ validated across subjects and checked against a same-day task that has nothing t
 
 \FloatBarrier
 \section*{Availability of data and materials}\label{sec:run}
-The COG-BCI database is openly available on Zenodo (record 7413650) \citep{cogbcizenodo}. The analysis code is
-written in Python with NumPy, SciPy and scikit-learn \citep{pedregosa2011}; NSGA-II, the validation schemes and the
+The COG-BCI database is openly available on Zenodo (record 7413650) \citep{cogbcizenodo}. NSGA-II, the validation schemes and the
 baselines were implemented for this project. \code{experiments/run_nsga2.py} runs the feature selection,
 \code{experiments/day_confound_cross.py} the session checks and \code{experiments/sparse_lr_baseline.py} the L1
 baseline.
@@ -871,6 +883,67 @@ baseline.
             \label{fig:app_clf}
       \end{minipage}
 \end{center}\medskip
+
+
+\section*{Appendix: Running the Code}\label{app:code}
+\small
+The code is in the submitted folder (Python 3.12). All commands run from the project root; results go to
+\code{results/}. Seeds 0--4 were used for the five-seed runs; replace \code{$s} by each seed.
+
+\noindent\textbf{1. Setup and data.} Install the environment with \href{https://docs.astral.sh/uv/}{uv}, then
+download COG-BCI (Zenodo 7413650) into \code{datasets/cog_bci/}:
+\begin{verbatim}
+uv sync
+bash scripts/download_datasets.sh          # PowerShell: .\scripts\download_datasets.ps1
+\end{verbatim}
+Preprocessing and features (Sec.~\ref{sec:preprocessing}) are computed in memory by
+\code{utils/data_preparation.py} at the start of every run; no separate step is needed.
+
+\noindent\textbf{2. Grid search} (Sec.~\ref{sec:NSGA-II}, Fig.~\ref{fig:grid}); add \code{--target difficulty} for
+difficulty, and use \code{--cv lsso --inner-cv loso}, \code{--cv final} and \code{--cv within} for the other schemes:
+\begin{verbatim}
+uv run python experiments/grid_search.py --cv lsso --inner-cv lsso --inner-folds 3 --pop 50 --gen 25 \
+    --pc 0.3 0.5 0.7 --pm 1/P 0.3 0.5 0.7
+\end{verbatim}
+
+\noindent\textbf{3. Validation schemes, five seeds} (Tab.~\ref{tab:validation}, Fig.~\ref{fig:fig1});
+same \code{--target} and \code{--cv} variants as above:
+\begin{verbatim}
+uv run python experiments/run_nsga2.py --cv lsso --inner-cv lsso --inner-folds 3 --pop 50 --gen 100 \
+    --pc 0.5 --seed $s --out results/nested_schemes_nsga_seeds
+\end{verbatim}
+
+\noindent\textbf{4. Session effects and PVT detrending} (Secs.~\ref{sec:dayeffect}--\ref{sec:detrend_results},
+Fig.~\ref{fig:fig3}, Tab.~\ref{tab:detrend}). Within-subject and nested checks; add \code{--rel-power} for
+relative power only, and \code{--pvt-detrend} to \code{day_confound_cross.py} or to the step-3 command for
+detrending:
+\begin{verbatim}
+uv run python experiments/day_confound_check.py --pop 50 --gen 100 --pc 0.5 --pm 1/P \
+    --out results/session_effects/within
+uv run python experiments/day_confound_cross.py --inner-cv lsso --pop 50 --gen 100 --pc 0.5 --pm 1/P \
+    --out results/session_effects/lsso_lsso       # --inner-cv loso: LSSO/LOSO
+\end{verbatim}
+
+\noindent\textbf{5. Sparse and random baselines} (Sec.~\ref{sec:l1_results}, Tab.~\ref{tab:baselines},
+Fig.~\ref{fig:fig5}); add \code{--pvt-detrend} for the detrended L1 runs:
+\begin{verbatim}
+uv run python experiments/sparse_lr_baseline.py --seed $s
+uv run python experiments/summarize_sparse_lr.py
+uv run python experiments/run_nsga2.py --cv baselines --inner-cv lsso --inner-folds 3 --pop 50 --gen 100 \
+    --seed $s --out results/nested_schemes_nsga_seeds
+\end{verbatim}
+
+\noindent\textbf{6. LDA versus SVM} (Sec.~\ref{sec:clf_results}, Tab.~\ref{tab:clf}, Fig.~\ref{fig:clf}); seeds 0
+and 1, \code{--classifier lda} and \code{svm}, each target:
+\begin{verbatim}
+uv run python experiments/run_nsga2.py --classifier svm --cv lsso --inner-cv lsso --inner-folds 3 \
+    --pop 50 --gen 50 --pc 0.5 --seed $s --out results/classifier_comparison
+uv run python experiments/knee_confusion.py          # confusion matrices of the knee classifiers
+\end{verbatim}
+
+\noindent\textbf{7. Figures.} Every run writes its own figures and CSV summaries. \code{experiments/make_figures.py}
+redraws them from saved results without recomputing, and the report panels are drawn from the saved results in
+\code{notebooks/new_analysis.ipynb}. \code{README.md} lists every option.
 
 % =====================================================================
 % Appendix commented out for the 10-page limit (restore by deleting \iffalse and \fi).

@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="160mm" height="37.2mm" viewBox="0 0 1600 372">
+<defs>
+<marker id="ah" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto" markerUnits="strokeWidth">
+<path d="M0,0 L8,4 L0,8 z" fill="#333"/></marker>
+<pattern id="hat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+<rect width="8" height="8" fill="#eeeeee"/><line x1="0" y1="0" x2="0" y2="8" stroke="#bbbbbb" stroke-width="3"/></pattern>
+</defs>
+<rect width="1600" height="372" fill="#ffffff"/>
+<rect x="0" y="0" width="1600" height="372" rx="0" fill="#f6f6f6" stroke="none" stroke-width="0" />
+<text x="800" y="34" style="font-family:'EB Garamond',Garamond,serif;font-size:26px;font-weight:bold;fill:#222;text-anchor:middle;">Nested cross-subject validation: LSSO/LSSO and LSSO/LOSO (outer/inner)</text>
+<text x="170.0" y="68" style="font-family:'EB Garamond',Garamond,serif;font-size:18px;font-weight:bold;fill:#222;text-anchor:middle;">Outer loop: LSSO-5</text>
+<text x="170.0" y="86" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#555;text-anchor:middle;">same in both schemes</text>
+<text x="88.0" y="106" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:middle;">F1</text>
+<text x="128.0" y="106" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:middle;">F2</text>
+<text x="168.0" y="106" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:middle;">F3</text>
+<text x="208.0" y="106" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:middle;">F4</text>
+<text x="248.0" y="106" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:middle;">F5</text>
+<text x="57" y="128.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">1</text>
+<rect x="70" y="112" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="110" y="112" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="150" y="112" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="190" y="112" width="36" height="20" rx="3" fill="#e05a5a" stroke="none" stroke-width="0" />
+<rect x="230" y="112" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="57" y="152.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">2</text>
+<rect x="70" y="136" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="110" y="136" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="150" y="136" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="190" y="136" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="230" y="136" width="36" height="20" rx="3" fill="#e05a5a" stroke="none" stroke-width="0" />
+<text x="57" y="176.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">3</text>
+<rect x="70" y="160" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="110" y="160" width="36" height="20" rx="3" fill="#e05a5a" stroke="none" stroke-width="0" />
+<rect x="150" y="160" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="190" y="160" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="230" y="160" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="57" y="200.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">4</text>
+<rect x="70" y="184" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="110" y="184" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="150" y="184" width="36" height="20" rx="3" fill="#e05a5a" stroke="none" stroke-width="0" />
+<rect x="190" y="184" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="230" y="184" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="57" y="224.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">5</text>
+<rect x="70" y="208" width="36" height="20" rx="3" fill="#e05a5a" stroke="none" stroke-width="0" />
+<rect x="110" y="208" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="150" y="208" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="190" y="208" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="230" y="208" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="57" y="248.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">6</text>
+<rect x="70" y="232" width="36" height="20" rx="3" fill="#e05a5a" stroke="none" stroke-width="0" />
+<rect x="110" y="232" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="150" y="232" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="190" y="232" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="230" y="232" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="57" y="272.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">7</text>
+<rect x="70" y="256" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="110" y="256" width="36" height="20" rx="3" fill="#e05a5a" stroke="none" stroke-width="0" />
+<rect x="150" y="256" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="190" y="256" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="230" y="256" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="57" y="296.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">8</text>
+<rect x="70" y="280" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="110" y="280" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="150" y="280" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="190" y="280" width="36" height="20" rx="3" fill="#e05a5a" stroke="none" stroke-width="0" />
+<rect x="230" y="280" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="57" y="320.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">9</text>
+<rect x="70" y="304" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="110" y="304" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="150" y="304" width="36" height="20" rx="3" fill="#e05a5a" stroke="none" stroke-width="0" />
+<rect x="190" y="304" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="230" y="304" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="66" y="88" width="44" height="238" fill="none" stroke="#222" stroke-width="2" stroke-dasharray="6,4" rx="5"/>
+<text x="170.0" y="348" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#444;text-anchor:middle;">rows: subjects · red: held out</text>
+<text x="430.0" y="68" style="font-family:'EB Garamond',Garamond,serif;font-size:18px;font-weight:bold;fill:#222;text-anchor:middle;">Inner of F1: LSSO-3</text>
+<text x="430.0" y="86" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#555;text-anchor:middle;">LSSO/LSSO</text>
+<text x="388.0" y="106" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:middle;">i1</text>
+<text x="428.0" y="106" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:middle;">i2</text>
+<text x="468.0" y="106" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:middle;">i3</text>
+<text x="357" y="128.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">1</text>
+<rect x="370" y="112" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="410" y="112" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="450" y="112" width="36" height="20" rx="3" fill="#f0b13a" stroke="none" stroke-width="0" />
+<text x="357" y="152.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">2</text>
+<rect x="370" y="136" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="410" y="136" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="450" y="136" width="36" height="20" rx="3" fill="#f0b13a" stroke="none" stroke-width="0" />
+<text x="357" y="176.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">3</text>
+<rect x="370" y="160" width="36" height="20" rx="3" fill="#f0b13a" stroke="none" stroke-width="0" />
+<rect x="410" y="160" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="450" y="160" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="357" y="200.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">4</text>
+<rect x="370" y="184" width="36" height="20" rx="3" fill="#f0b13a" stroke="none" stroke-width="0" />
+<rect x="410" y="184" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="450" y="184" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="357" y="224.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">5</text>
+<rect x="370" y="208" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<rect x="410" y="208" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<rect x="450" y="208" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<text x="357" y="248.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">6</text>
+<rect x="370" y="232" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<rect x="410" y="232" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<rect x="450" y="232" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<text x="357" y="272.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">7</text>
+<rect x="370" y="256" width="36" height="20" rx="3" fill="#f0b13a" stroke="none" stroke-width="0" />
+<rect x="410" y="256" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="450" y="256" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="357" y="296.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">8</text>
+<rect x="370" y="280" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="410" y="280" width="36" height="20" rx="3" fill="#f0b13a" stroke="none" stroke-width="0" />
+<rect x="450" y="280" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="357" y="320.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">9</text>
+<rect x="370" y="304" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="410" y="304" width="36" height="20" rx="3" fill="#f0b13a" stroke="none" stroke-width="0" />
+<rect x="450" y="304" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="695.0" y="68" style="font-family:'EB Garamond',Garamond,serif;font-size:18px;font-weight:bold;fill:#222;text-anchor:middle;">Inner of F1: LOSO</text>
+<text x="695.0" y="86" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#555;text-anchor:middle;">LSSO/LOSO</text>
+<text x="573.0" y="106" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:middle;">i1</text>
+<text x="613.0" y="106" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:middle;">i2</text>
+<text x="653.0" y="106" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:middle;">i3</text>
+<text x="693.0" y="106" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:middle;">i4</text>
+<text x="733.0" y="106" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:middle;">i5</text>
+<text x="773.0" y="106" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:middle;">i6</text>
+<text x="813.0" y="106" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:middle;">i7</text>
+<text x="542" y="128.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">1</text>
+<rect x="555" y="112" width="36" height="20" rx="3" fill="#f0b13a" stroke="none" stroke-width="0" />
+<rect x="595" y="112" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="635" y="112" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="675" y="112" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="715" y="112" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="755" y="112" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="795" y="112" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="542" y="152.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">2</text>
+<rect x="555" y="136" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="595" y="136" width="36" height="20" rx="3" fill="#f0b13a" stroke="none" stroke-width="0" />
+<rect x="635" y="136" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="675" y="136" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="715" y="136" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="755" y="136" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="795" y="136" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="542" y="176.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">3</text>
+<rect x="555" y="160" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="595" y="160" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="635" y="160" width="36" height="20" rx="3" fill="#f0b13a" stroke="none" stroke-width="0" />
+<rect x="675" y="160" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="715" y="160" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="755" y="160" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="795" y="160" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="542" y="200.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">4</text>
+<rect x="555" y="184" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="595" y="184" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="635" y="184" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="675" y="184" width="36" height="20" rx="3" fill="#f0b13a" stroke="none" stroke-width="0" />
+<rect x="715" y="184" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="755" y="184" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="795" y="184" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="542" y="224.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">5</text>
+<rect x="555" y="208" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<rect x="595" y="208" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<rect x="635" y="208" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<rect x="675" y="208" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<rect x="715" y="208" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<rect x="755" y="208" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<rect x="795" y="208" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<text x="542" y="248.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">6</text>
+<rect x="555" y="232" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<rect x="595" y="232" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<rect x="635" y="232" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<rect x="675" y="232" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<rect x="715" y="232" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<rect x="755" y="232" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<rect x="795" y="232" width="36" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<text x="542" y="272.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">7</text>
+<rect x="555" y="256" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="595" y="256" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="635" y="256" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="675" y="256" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="715" y="256" width="36" height="20" rx="3" fill="#f0b13a" stroke="none" stroke-width="0" />
+<rect x="755" y="256" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="795" y="256" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="542" y="296.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">8</text>
+<rect x="555" y="280" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="595" y="280" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="635" y="280" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="675" y="280" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="715" y="280" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="755" y="280" width="36" height="20" rx="3" fill="#f0b13a" stroke="none" stroke-width="0" />
+<rect x="795" y="280" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="542" y="320.0" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#333;text-anchor:end;">9</text>
+<rect x="555" y="304" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="595" y="304" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="635" y="304" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="675" y="304" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="715" y="304" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="755" y="304" width="36" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<rect x="795" y="304" width="36" height="20" rx="3" fill="#f0b13a" stroke="none" stroke-width="0" />
+<text x="602.5" y="348" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#444;text-anchor:middle;">fitness BA<tspan baseline-shift="sub" style="font-size:70%">in</tspan> = mean BA over the inner validation folds</text>
+<path d="M 868,170 L 925,170" fill="none" stroke="#333" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="935" y="56" width="205" height="86" rx="6" fill="#ffffff" stroke="#cfcfcf" stroke-width="1.2" />
+<rect x="935" y="56" width="8" height="86" rx="2" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="955" y="81" style="font-family:'EB Garamond',Garamond,serif;font-size:17px;font-weight:bold;fill:#222;text-anchor:start;">1  NSGA-II search</text>
+<text x="955" y="106" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#444;text-anchor:start;">on the selection subjects,</text>
+<text x="955" y="127" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#444;text-anchor:start;">minimise (1 <tspan style="font-family:DejaVu Sans;font-size:85%">−</tspan> BA<tspan baseline-shift="sub" style="font-size:70%">in</tspan>, |m|)</text>
+<rect x="1153" y="56" width="205" height="86" rx="6" fill="#ffffff" stroke="#cfcfcf" stroke-width="1.2" />
+<rect x="1153" y="56" width="8" height="86" rx="2" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="1173" y="81" style="font-family:'EB Garamond',Garamond,serif;font-size:17px;font-weight:bold;fill:#222;text-anchor:start;">2  Pareto front</text>
+<text x="1173" y="106" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#444;text-anchor:start;">best inner BA for</text>
+<text x="1173" y="127" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#444;text-anchor:start;">each subset size k</text>
+<rect x="1371" y="56" width="205" height="86" rx="6" fill="#ffffff" stroke="#cfcfcf" stroke-width="1.2" />
+<rect x="1371" y="56" width="8" height="86" rx="2" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="1391" y="81" style="font-family:'EB Garamond',Garamond,serif;font-size:17px;font-weight:bold;fill:#222;text-anchor:start;">3  Knee</text>
+<text x="1391" y="106" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#444;text-anchor:start;">smallest k within 0.01</text>
+<text x="1391" y="127" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#444;text-anchor:start;">of the best inner BA</text>
+<rect x="935" y="168" width="205" height="86" rx="6" fill="#ffffff" stroke="#cfcfcf" stroke-width="1.2" />
+<rect x="935" y="168" width="8" height="86" rx="2" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="955" y="193" style="font-family:'EB Garamond',Garamond,serif;font-size:17px;font-weight:bold;fill:#222;text-anchor:start;">4  Refit LDA</text>
+<text x="955" y="218" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#444;text-anchor:start;">knee mask, trained on all</text>
+<text x="955" y="239" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#444;text-anchor:start;">selection subjects</text>
+<rect x="1153" y="168" width="205" height="86" rx="6" fill="#ffffff" stroke="#cfcfcf" stroke-width="1.2" />
+<rect x="1153" y="168" width="8" height="86" rx="2" fill="#e05a5a" stroke="none" stroke-width="0" />
+<text x="1173" y="193" style="font-family:'EB Garamond',Garamond,serif;font-size:17px;font-weight:bold;fill:#222;text-anchor:start;">5  Test once</text>
+<text x="1173" y="218" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#444;text-anchor:start;">on the held-out subjects</text>
+<text x="1173" y="239" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#444;text-anchor:start;"><tspan style="font-family:DejaVu Sans;font-size:85%">→</tspan> held-out BA</text>
+<rect x="1371" y="168" width="205" height="86" rx="6" fill="#ffffff" stroke="#cfcfcf" stroke-width="1.2" />
+<rect x="1371" y="168" width="8" height="86" rx="2" fill="#444" stroke="none" stroke-width="0" />
+<text x="1391" y="193" style="font-family:'EB Garamond',Garamond,serif;font-size:17px;font-weight:bold;fill:#222;text-anchor:start;">6  Repeat for F1–F5</text>
+<text x="1391" y="218" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#444;text-anchor:start;">mean held-out BA,</text>
+<text x="1391" y="239" style="font-family:'EB Garamond',Garamond,serif;font-size:15px;font-weight:normal;fill:#444;text-anchor:start;">median k</text>
+<path d="M 1140,99.0 L 1152,99.0" fill="none" stroke="#333" stroke-width="2" marker-end="url(#ah)"/>
+<path d="M 1358,99.0 L 1370,99.0" fill="none" stroke="#333" stroke-width="2" marker-end="url(#ah)"/>
+<path d="M 1140,211.0 L 1152,211.0" fill="none" stroke="#333" stroke-width="2" marker-end="url(#ah)"/>
+<path d="M 1358,211.0 L 1370,211.0" fill="none" stroke="#333" stroke-width="2" marker-end="url(#ah)"/>
+<path d="M 1473.5,142 L 1473.5,154 L 1037.5,154 L 1037.5,166" fill="none" stroke="#333" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="935" y="284" width="30" height="20" rx="3" fill="#4a78a8" stroke="none" stroke-width="0" />
+<text x="973" y="300" style="font-family:'EB Garamond',Garamond,serif;font-size:16px;font-weight:normal;fill:#222;text-anchor:start;">selection / inner train</text>
+<rect x="1235" y="284" width="30" height="20" rx="3" fill="#f0b13a" stroke="none" stroke-width="0" />
+<text x="1273" y="300" style="font-family:'EB Garamond',Garamond,serif;font-size:16px;font-weight:normal;fill:#222;text-anchor:start;">inner validation</text>
+<rect x="935" y="316" width="30" height="20" rx="3" fill="#e05a5a" stroke="none" stroke-width="0" />
+<text x="973" y="332" style="font-family:'EB Garamond',Garamond,serif;font-size:16px;font-weight:normal;fill:#222;text-anchor:start;">held-out (outer test)</text>
+<rect x="1235" y="316" width="30" height="20" rx="3" fill="url(#hat)" stroke="none" stroke-width="0" />
+<text x="1273" y="332" style="font-family:'EB Garamond',Garamond,serif;font-size:16px;font-weight:normal;fill:#222;text-anchor:start;">locked: not in the inner loop</text>
+</svg>
