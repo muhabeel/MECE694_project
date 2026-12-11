@@ -927,8 +927,9 @@ uv run python experiments/day_confound_cross.py --inner-cv lsso --pop 50 --gen 1
 \noindent\textbf{5. Sparse and random baselines} (Sec.~\ref{sec:l1_results}, Tab.~\ref{tab:baselines},
 Fig.~\ref{fig:fig5}); add \code{--pvt-detrend} for the detrended L1 runs:
 \begin{verbatim}
-uv run python experiments/sparse_lr_baseline.py --seed $s
-uv run python experiments/summarize_sparse_lr.py
+uv run python experiments/sparse_lr_baseline.py --seed $s     # -> results/sparse_lr/session/seed-$s
+uv run python experiments/summarize_sparse_lr.py --group baseline=results/sparse_lr/session \
+    --group detrended=results/sparse_lr/session_detrend --out results/sparse_lr/session_seeds
 uv run python experiments/run_nsga2.py --cv baselines --inner-cv lsso --inner-folds 3 --pop 50 --gen 100 \
     --seed $s --out results/nested_schemes_nsga_seeds
 \end{verbatim}
